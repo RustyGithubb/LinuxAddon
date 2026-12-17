@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Dorian" }],
+        "Category": "Windows and Tasks",
+        "Description": "Dock Entraille : applis épinglées et ouvertes, zoom au survol façon macOS",
+        "Icon": "preferences-system-windows",
+        "Id": "org.entraille.dock",
+        "License": "GPL-3.0",
+        "Name": "Entraille Dock",
+        "Version": "0.1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.multitasking"]
+}

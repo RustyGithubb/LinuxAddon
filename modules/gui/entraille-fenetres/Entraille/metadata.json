@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "aurorae",
+    "KPlugin": {
+        "Authors": [{ "Name": "Dorian" }],
+        "Category": "Plasma 6 Window Decorations",
+        "Description": "Décoration sombre et monochrome, inspirée de macOS",
+        "EnabledByDefault": true,
+        "Id": "Entraille",
+        "License": "GPL_V3",
+        "Name": "Entraille",
+        "ServiceTypes": ["aurorae"],
+        "Version": "0.1"
+    }
+}

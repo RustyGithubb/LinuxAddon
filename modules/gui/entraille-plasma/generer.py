@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Génère le thème Plasma Entraille (SVG) dans ./Entraille/.
+
+Les éléments absents retombent sur le thème Plasma par défaut (Breeze).
+Les couleurs du texte suivent le schéma de couleurs du système (module entraille-couleurs).
+Modifier les réglages ci-dessous, relancer, réinstaller.
+"""
+from pathlib import Path
+
+NOM = "Entraille"
+SORTIE = Path(__file__).resolve().parent / NOM
+
+# --- Réglages ---------------------------------------------------------------
+FOND = "28,28,28"         # fond des panneaux / popups
+CONTOUR = "255,255,255"   # contour fin, très transparent
+CONTOUR_ALPHA = 0.08
+OPACITE = 0.97            # popups
+OPACITE_FLOU = 0.97       # popups, dossier translucent/ (flou désactivé dans plasmarc)
+# Panneaux (barre du haut, dock) : toujours opaques, sans effet de verre.
+OMBRE = 18                # taille de l'ombre des popups
+OMBRE_ALPHA = 0.45
+
+FRAMES = {  # fichier : rayon des coins
+    "dialogs/background.svg": 10,        # menus, popups des widgets
+    "widgets/background.svg": 10,        # widgets posés sur le bureau
+    "widgets/tooltip.svg": 6,            # infobulles
+    "widgets/panel-background.svg": 10,  # dock (et panneaux flottants)
+}
+# ---------------------------------------------------------------------------
+
+C = 8  # taille des pièces centrales
+FONDU = [(0.0, 1.0), (0.25, 0.56), (0.5, 0.25), (0.75, 0.06), (1.0, 0.0)]
+
+
+def quart(cx, cy, r, sx, sy):
+    b = 1 if sx * sy > 0 else 0
+    return f"M{cx},{cy} L{cx + sx * r},{cy} A{r},{r} 0 0 {b} {cx},{cy + sy * r} Z"
+
+
+def neuf(prefixe, ox, oy, r, fond, alpha, contour=True, masque=False):
+    """9 pièces d'un rectangle arrondi de rayon r (r=0 : carré)."""
+    f = max(r, 2)
+    o = []
+    remplissage = 'fill="#000"' if masque else f'fill="rgb({fond})" fill-opacity="{alpha}"'
+    ligne = f'fill="rgb({CONTOUR})" fill-opacity="{CONTOUR_ALPHA}"'
+    borne = 'fill="#000" fill-opacity="0.001"'
+    x = [ox, ox + f, ox + f + C]
+    y = [oy, oy + f, oy + f + C]
+    noms = [["topleft", "top", "topright"], ["left", "center", "right"],
+            ["bottomleft", "bottom", "bottomright"]]
+    for j in range(3):
+        for i in range(3):
+            nom = noms[j][i]
+            w = C if i == 1 else f
+            h = C if j == 1 else f
+            px, py = x[i], y[j]
+            contenu = [f'<rect x="{px}" y="{py}" width="{w}" height="{h}" {borne}/>']
+            if i != 1 and j != 1 and r > 0:  # coin arrondi
+                sx, sy = (-1 if i == 0 else 1), (-1 if j == 0 else 1)
+                cx, cy = (px + f if i == 0 else px), (py + f if j == 0 else py)
+                contenu.append(f'<path d="{quart(cx, cy, r, sx, sy)}" {remplissage}/>')
+                if contour and not masque:
+                    contenu.append(f'<path d="{quart(cx, cy, r, sx, sy)} {quart(cx, cy, r - 1, sx, sy)}" '
+                                   f'fill-rule="evenodd" {ligne}/>')
+            else:
+                contenu.append(f'<rect x="{px}" y="{py}" width="{w}" height="{h}" {remplissage}/>')
+                if contour and not masque and nom != "center":
+                    lx = px if i == 0 else (px + w - 1 if i == 2 else px)
+                    ly = py if j == 0 else (py + h - 1 if j == 2 else py)
+                    lw = 1 if i != 1 else w
+                    lh = 1 if j != 1 else h
+                    if i != 1 and j != 1:  # coin carré : deux traits
+                        contenu.append(f'<rect x="{px}" y="{ly}" width="{w}" height="1" {ligne}/>')
+                        contenu.append(f'<rect x="{lx}" y="{py}" width="1" height="{h}" {ligne}/>')
+                    else:
+                        contenu.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {ligne}/>')
+            o.append(f'<g id="{prefixe}{nom}">{"".join(contenu)}</g>')
+    return o, 2 * f + C
+
+
+def ombre(prefixe, ox, oy, defs):
+    """Pièces shadow-* : dessinées par KWin autour de la popup."""
+    s, o = OMBRE, []
+    a = OMBRE_ALPHA
+
+    def st():
+        return "".join(f'<stop offset="{t}" stop-color="#000" stop-opacity="{a * k:.3f}"/>' for t, k in FONDU)
+
+    x = [ox, ox + s, ox + s + C]
+    y = [oy, oy + s, oy + s + C]
+    for j, rang in enumerate((("topleft", "top", "topright"), ("left", None, "right"),
+                              ("bottomleft", "bottom", "bottomright"))):
+        for i, nom in enumerate(rang):
+            if nom is None:
+                continue
+            w = C if i == 1 else s
+            h = C if j == 1 else s
+            px, py = x[i], y[j]
+            gid = f"g-{prefixe}{nom}".replace("/", "")
+            if i != 1 and j != 1:
+                cx = px + s if i == 0 else px
+                cy = py + s if j == 0 else py
+                defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" '
+                            f'r="{s}">{st()}</radialGradient>')
+            else:
+                if j == 1:
+                    x1, x2 = (px + s, px) if i == 0 else (px, px + s)
+                    y1 = y2 = 0
+                else:
+                    y1, y2 = (py + s, py) if j == 0 else (py, py + s)
+                    x1 = x2 = 0
+                defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" '
+                            f'x2="{x2}" y2="{y2}">{st()}</linearGradient>')
+            o.append(f'<g id="{prefixe}shadow-{nom}"><rect x="{px}" y="{py}" width="{w}" height="{h}" '
+                     f'fill="url(#{gid})"/></g>')
+    return o
+
+
+def fichier(r, alpha, panneau=False):
+    defs, corps, ox = [], [], 0
+    for prefixe, rayon, masque in (("", r, False), ("mask-", r, True)):
+        pieces, taille = neuf(prefixe, ox, 0, rayon, FOND, alpha, masque=masque)
+        corps += pieces
+        ox += taille + 10
+    if panneau:
+        # Barre du haut : collée au bord, sans arrondi (préfixe north-).
+        for prefixe, masque in (("north-", False), ("north-mask-", True)):
+            pieces, taille = neuf(prefixe, ox, 0, 0, FOND, alpha, masque=masque)
+            corps += pieces
+            ox += taille + 10
+    if not panneau:
+        # Pas d'ombre KWin sur les panneaux : la barre du haut n'en a pas besoin et
+        # le dock (entraille-dock) dessine la sienne, son panneau étant transparent en haut.
+        corps += ombre("", ox, 0, defs)
+    largeur = ox + 2 * OMBRE + C
+    hauteur = 2 * (2 * OMBRE + C) + 10
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{largeur}" height="{hauteur}">'
+            f'<defs>{"".join(defs)}</defs>{"".join(corps)}</svg>\n')
+
+
+def taches():
+    """Gestionnaire de tâches : aucun fond derrière les icônes (ouvertes, actives, survolées)."""
+    borne = 'fill="#000" fill-opacity="0.001"'
+    corps, ox = [], 0
+    for etat in ("normal", "focus", "hover", "attention", "minimized"):
+        f = 2
+        x = [ox, ox + f, ox + f + C]
+        for j, rang in enumerate((("topleft", "top", "topright"), ("left", "center", "right"),
+                                  ("bottomleft", "bottom", "bottomright"))):
+            for i, nom in enumerate(rang):
+                w = C if i == 1 else f
+                h = C if j == 1 else f
+                y = [0, f, f + C][j]
+                corps.append(f'<g id="{etat}-{nom}"><rect x="{x[i]}" y="{y}" width="{w}" height="{h}" {borne}/></g>')
+        ox += 2 * f + C + 4
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{ox}" height="{2 * 2 + C}">'
+            f'{"".join(corps)}</svg>\n')
+
+
+def main():
+    for chemin, r in FRAMES.items():
+        panneau = chemin.endswith("panel-background.svg")
+        for dossier, alpha in (("", OPACITE), ("translucent/", OPACITE_FLOU), ("opaque/", 1.0)):
+            cible = SORTIE / dossier / chemin
+            cible.parent.mkdir(parents=True, exist_ok=True)
+            cible.write_text(fichier(r, 1.0 if panneau else alpha, panneau))
+    (SORTIE / "widgets/tasks.svg").write_text(taches())
+    print(f"Thème généré dans {SORTIE}")
+
+
+if __name__ == "__main__":
+    main()

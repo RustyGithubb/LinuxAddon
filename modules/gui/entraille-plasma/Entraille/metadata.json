@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [{ "Name": "Dorian" }],
+        "Category": "",
+        "Description": "Thème Plasma sombre et monochrome, inspiré de macOS",
+        "EnabledByDefault": true,
+        "Id": "Entraille",
+        "License": "GPL_V3",
+        "Name": "Entraille",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "5.0"
+}

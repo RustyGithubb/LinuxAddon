@@ -1,0 +1,9 @@
+# Pas d'effet de verre : ni flou ni contraste derrière les panneaux et popups.
+[BlurBehindEffect]
+enabled=false
+
+[ContrastEffect]
+enabled=false
+
+[AdaptiveTransparency]
+enabled=false

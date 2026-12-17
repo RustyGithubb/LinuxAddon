@@ -1,0 +1,56 @@
+# entraille-dock
+
+Widget Plasma **Entraille Dock** (`org.entraille.dock`) : remplace le gestionnaire de tâches du dock
+et ajoute le **zoom au survol façon macOS**.
+
+## Fonctionnement
+- Applis épinglées + applis ouvertes, regroupées par application.
+- Clic : lance l'appli, la met au premier plan, ou la réduit si elle est déjà active.
+- Clic du milieu : nouvelle fenêtre. Clic droit : nouvelle fenêtre, garder dans le dock / retirer, fermer.
+- Point sous les applis ouvertes (plus clair pour l'appli active).
+- Nom de l'appli survolée affiché au-dessus de l'icône, dessiné dans le dock (pas d'infobulle Plasma).
+- **Zoom** : l'icône sous la souris grossit (×1,7), ses voisines un peu moins (courbe en cloche),
+  le zoom accélère puis décélère en douceur vers la souris (ressort amorti critique, sans rebond) ;
+  vague large qui fait grossir progressivement les voisines.
+
+## Comment le zoom déborde
+Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas est donc plus haut
+(≈ 7 × gridUnit) que le dock visible : sa partie haute est transparente et accueille les icônes agrandies.
+- Le widget dessine lui-même le fond et l'ombre du dock, et **masque le fond du panneau Plasma**
+  (vérifié au démarrage et quand la hauteur du panneau change).
+- Comme sur macOS, le point survolé reste exactement sous la souris : les icônes sont placées à la main et
+  la rangée s'étend autour du curseur (pas de glissement des icônes sous la souris).
+- Performance : icônes dessinées une fois à taille maximale (texture avec mipmaps) puis mises à l'échelle,
+  ombre sans flou, disposition calculée une seule fois par image.
+- Le panneau passe en mode **« éviter les fenêtres »** : il s'efface quand une fenêtre le chevauche
+  (réapparaît en touchant le bas de l'écran). Ainsi la zone transparente ne bloque pas les clics sur les fenêtres.
+
+## Installation
+```
+./install.sh     # installe le widget, sauvegarde le panneau, remplace le gestionnaire de tâches
+./uninstall.sh   # remet le gestionnaire de tâches Plasma et l'état d'origine du panneau
+```
+- Sans `sudo`.
+- Dépendances : `kpackagetool6`, `qdbus-qt6`.
+- **Requiert** :
+  - un panneau en bas de l'écran (par ex. `entraille-disposition`) ;
+  - `entraille-plasma` : il retire l'ombre et le flou des panneaux. Avec un autre thème, un rectangle
+    d'ombre ou de flou apparaît autour de la zone transparente.
+- Les applis épinglées sont reprises du gestionnaire de tâches remplacé, et rendues à la désinstallation.
+
+## Modifier
+- Zoom : clé `zoom` (défaut 1.7) dans `contents/config/main.xml`.
+- Marges, écarts, arrondi, douceur du zoom (`tempsSuivi`, `tempsApparition`, `largeurVague`) : réglages en haut de `org.entraille.dock/contents/ui/main.qml`.
+- Hauteur du panneau : `remplacer.js`. Après modification : `./install.sh` puis, si besoin,
+  `systemctl --user restart plasma-plasmashell`.
+
+## Fichiers touchés
+- `~/.local/share/plasma/plasmoids/org.entraille.dock/` (ajouté)
+- `~/.config/plasma-org.kde.plasma.desktop-appletsrc` (via Plasma : widget et réglages du panneau du bas)
+- `~/.local/state/linuxaddon/entraille-dock/panneau.json` (hauteur, flottant, masquage d'origine)
+
+## Limites
+- Pas de glisser-déposer pour réordonner les icônes (premier jet).
+- Pas de liste des fenêtres pour une appli qui en a plusieurs : un clic active la plus récente.
+- Le fond du panneau est masqué par une astuce (recherche de l'élément `panel-background`) :
+  peut casser avec une future version de Plasma.

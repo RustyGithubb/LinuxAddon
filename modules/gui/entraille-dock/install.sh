@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Installe Entraille Dock et le met à la place du gestionnaire de tâches du panneau du bas.
+set -euo pipefail
+
+ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ID="org.entraille.dock"
+ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-dock"
+QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus)"
+script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
+
+# 1. Installe ou met à jour le widget.
+if kpackagetool6 --type Plasma/Applet --show "$ID" >/dev/null 2>&1; then
+    kpackagetool6 --type Plasma/Applet --upgrade "$ICI/$ID"
+else
+    kpackagetool6 --type Plasma/Applet --install "$ICI/$ID"
+fi
+
+# 2. Sauvegarde l'état du panneau du bas (une seule fois).
+if [[ ! -f "$ETAT/panneau.json" ]]; then
+    mkdir -p "$ETAT"
+    etat="$(script "$(cat "$ICI/lire.js")")"
+    if [[ -z "$etat" ]]; then
+        echo "Aucun panneau en bas de l'écran : installe d'abord entraille-disposition." >&2
+        exit 1
+    fi
+    echo "$etat" > "$ETAT/panneau.json"
+    echo "État du panneau sauvegardé dans $ETAT/panneau.json"
+fi
+
+# 3. Remplacement et réglage du panneau.
+resultat="$(script "$(cat "$ICI/remplacer.js")")"
+echo "$resultat"
+[[ "$resultat" == OK* ]] || exit 1
+
+# Une mise à jour du widget n'est prise en compte qu'au redémarrage de plasmashell.
+echo "Si le dock n'a pas changé après une mise à jour : systemctl --user restart plasma-plasmashell"
