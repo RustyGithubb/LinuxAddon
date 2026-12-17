@@ -244,6 +244,9 @@ PlasmoidItem {
     }
 
     function finirGlissement(x, y) {
+        if (glisseIndex < 0) {
+            return;                         // glisser déjà annulé
+        }
         const de = glisseIndex;
         const vers = cibleIndex;
         // L'icône part de sous le curseur et glisse vers sa place.
@@ -361,7 +364,13 @@ PlasmoidItem {
         }
     }
 
-    onNombreChanged: calculer(0)
+    onNombreChanged: {
+        // Une appli ouverte ou fermée pendant un glisser : les numéros ont changé, on annule.
+        if (glisseIndex >= 0) {
+            annulerGlissement();
+        }
+        calculer(0);
+    }
     onBaseChanged: calculer(0)
     onWidthChanged: calculer(0)
     Component.onCompleted: calculer(0)
@@ -769,7 +778,10 @@ PlasmoidItem {
                 const uuid = root.uuidAReduire;
                 fluxCapture.grabToImage(resultat => {
                     root.memoriserCapture(uuid, resultat);
-                    root.terminerReduction();
+                    // Arrivée trop tard (délai dépassé, autre réduction lancée) : ne rien réduire.
+                    if (root.uuidAReduire === uuid) {
+                        root.terminerReduction();
+                    }
                 });
             }
         }
@@ -809,6 +821,41 @@ PlasmoidItem {
             }
         }
         listeApercu = liste;
+        // Plus aucune fenêtre (fermée depuis la bulle…) : fermeture propre, l'étiquette du nom revient.
+        if (liste.length === 0 && indexApercu >= 0) {
+            fermerApercu(true);
+        }
+    }
+
+    // Supprime les captures des fenêtres qui n'existent plus (sinon la mémoire grossit sans fin).
+    function nettoyerCaptures() {
+        const vivantes = {};
+        const role = TaskManager.AbstractTasksModel;
+        const noter = mi => {
+            for (const id of (tasksModel.data(mi, role.WinIdList) || [])) {
+                vivantes[String(id)] = true;
+            }
+        };
+        for (let i = 0; i < tasksModel.count; i++) {
+            const mi = tasksModel.makeModelIndex(i);
+            noter(mi);
+            const nb = tasksModel.data(mi, role.ChildCount) || 0;
+            for (let k = 0; k < nb; k++) {
+                noter(tasksModel.makeModelIndex(i, k));     // fenêtres d'une appli groupée
+            }
+        }
+        const c = {};
+        let change = false;
+        for (const uuid in capturesApercu) {
+            if (vivantes[uuid]) {
+                c[uuid] = capturesApercu[uuid];
+            } else {
+                change = true;
+            }
+        }
+        if (change) {
+            capturesApercu = c;
+        }
     }
 
     // Fermeture : animée (les aperçus s'estompent en flou, puis la bulle se ferme) ou immédiate
@@ -826,6 +873,17 @@ PlasmoidItem {
         } else if (!sortieApercu) {
             sortieApercu = true;
             finSortieApercu.restart();
+        }
+    }
+
+    function modeleChange(parent) {
+        if (parent && parent.valid) {
+            if (indexApercu >= 0) {
+                Qt.callLater(majApercu);
+            }
+        } else {
+            fermerApercu(true);
+            indexSurvol = -1;
         }
     }
 
@@ -959,9 +1017,17 @@ PlasmoidItem {
     // Titres, fenêtres ouvertes ou fermées : la bulle se met à jour.
     Connections {
         target: tasksModel
+        // Titres, état réduit/actif : mise à jour du contenu de la bulle.
         function onDataChanged() { if (root.indexApercu >= 0) Qt.callLater(root.majApercu); }
-        function onRowsInserted() { if (root.indexApercu >= 0) Qt.callLater(root.majApercu); }
-        function onRowsRemoved() { if (root.indexApercu >= 0) Qt.callLater(root.majApercu); }
+        // Une appli ajoutée, retirée ou déplacée décale les numéros de ligne : la bulle et l'icône
+        // survolée ne correspondent plus. On ferme la bulle (le survol se recalcule au prochain mouvement).
+        // Fenêtre d'une appli (ligne enfant) : on met simplement la bulle à jour.
+        function onRowsInserted(parent, first, last) { root.modeleChange(parent); }
+        function onRowsRemoved(parent, first, last) {
+            root.modeleChange(parent);
+            Qt.callLater(root.nettoyerCaptures);
+        }
+        function onRowsMoved(parent, start, end, destination, row) { root.modeleChange(parent); }
     }
 
     PlasmaCore.Dialog {
@@ -1274,23 +1340,34 @@ PlasmoidItem {
                                 }
                             }
 
-                            // Croix de fermeture, au survol (coin haut droit de l'image).
+                            // Bouton de fermeture : même style que celui des fenêtres (module entraille-fenetres) —
+                            // rond rouge, contour sombre, croix sombre au survol du bouton, plus foncé au clic.
                             Rectangle {
+                                readonly property int taille: 22
+                                readonly property color rouge: Qt.rgba(236 / 255, 95 / 255, 88 / 255, 1)
                                 visible: apercu.survole
-                                x: boite.x + (boite.width + cadre.width) / 2 - width / 2 - 2
-                                y: boite.y + (boite.height - cadre.height) / 2 - height / 2 + 2
-                                width: 18
-                                height: 18
-                                radius: 9
-                                color: zoneFermer.containsMouse ? "#ec5f58" : "#3a3a3a"
+                                x: boite.x + (boite.width + cadre.width) / 2 - width / 2 - 3
+                                y: boite.y + (boite.height - cadre.height) / 2 - height / 2 + 3
+                                width: taille
+                                height: taille
+                                radius: taille / 2
+                                color: zoneFermer.pressed ? Qt.darker(rouge, 1.25) : rouge
                                 border.width: 1
-                                border.color: Qt.rgba(0, 0, 0, 0.3)
+                                border.color: Qt.rgba(0, 0, 0, 0.25)
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "×"
-                                    color: "white"
-                                    font.pixelSize: 13
+                                // Croix : deux traits, visibles au survol du bouton.
+                                Repeater {
+                                    model: [45, -45]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        anchors.centerIn: parent
+                                        width: parent.taille * 0.48
+                                        height: 1.8
+                                        radius: 0.9
+                                        rotation: modelData
+                                        color: Qt.rgba(50 / 255, 30 / 255, 28 / 255, 1)
+                                        visible: zoneFermer.containsMouse
+                                    }
                                 }
                                 MouseArea {
                                     id: zoneFermer

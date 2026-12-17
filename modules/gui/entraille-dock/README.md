@@ -15,7 +15,8 @@ et ajoute le **zoom au survol façon macOS**.
 - Nom de l'appli survolée affiché au-dessus de l'icône, dessiné dans le dock (pas d'infobulle Plasma).
 - **Aperçu des fenêtres** : survol prolongé (0,45 s) d'une appli ouverte → bulle au-dessus de l'icône avec
   l'aperçu en direct de chacune de ses fenêtres et leur titre. Passer à une autre appli change la bulle
-  immédiatement. Clic : met la fenêtre au premier plan ; croix ou clic du milieu : la ferme.
+  immédiatement. Clic : met la fenêtre au premier plan ; bouton rouge (style des boutons de fenêtre, croix au survol)
+  ou clic du milieu : la ferme.
   Fenêtre réduite (KWin ne la dessine plus) : dernière capture mémorisée par le dock quand son aperçu
   était visible ou **juste avant sa réduction par un clic sur le dock**, sinon icône de l'appli.
   (Une fenêtre réduite par le bouton de sa barre de titre n'est capturée que si son aperçu a déjà été vu.)
