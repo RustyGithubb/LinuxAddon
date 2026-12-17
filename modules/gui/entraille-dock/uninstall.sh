@@ -17,6 +17,17 @@ fi
 js="$(cat "$ICI/restaurer.js")"
 "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${js//__ETAT__/$etat}"
 
+# Réglage KWin d'origine (bords d'écran en plein écran).
+if [[ -f "$ETAT/kwin-plein-ecran" ]]; then
+    ancien="$(cat "$ETAT/kwin-plein-ecran")"
+    if [[ -n "$ancien" ]]; then
+        kwriteconfig6 --file kwinrc --group ScreenEdges --key RemainActiveOnFullscreen "$ancien"
+    else
+        kwriteconfig6 --file kwinrc --group ScreenEdges --key RemainActiveOnFullscreen --delete
+    fi
+    "$QDBUS" org.kde.KWin /KWin reconfigure
+fi
+
 kpackagetool6 --type Plasma/Applet --remove "$ID" || true
 rm -rf "$ETAT"
 echo "Entraille Dock retiré."

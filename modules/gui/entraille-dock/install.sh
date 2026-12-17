@@ -27,7 +27,16 @@ if [[ ! -f "$ETAT/panneau.json" ]]; then
     echo "État du panneau sauvegardé dans $ETAT/panneau.json"
 fi
 
-# 3. Remplacement et réglage du panneau.
+# 3. Bords d'écran actifs en plein écran (KWin) : le dock masqué peut réapparaître au-dessus
+#    d'une fenêtre en plein écran. Valeur d'origine sauvegardée une seule fois.
+if [[ ! -f "$ETAT/kwin-plein-ecran" ]]; then
+    mkdir -p "$ETAT"
+    kreadconfig6 --file kwinrc --group ScreenEdges --key RemainActiveOnFullscreen > "$ETAT/kwin-plein-ecran" || true
+fi
+kwriteconfig6 --file kwinrc --group ScreenEdges --key RemainActiveOnFullscreen true
+"$QDBUS" org.kde.KWin /KWin reconfigure
+
+# 4. Remplacement et réglage du panneau.
 resultat="$(script "$(cat "$ICI/remplacer.js")")"
 echo "$resultat"
 [[ "$resultat" == OK* ]] || exit 1

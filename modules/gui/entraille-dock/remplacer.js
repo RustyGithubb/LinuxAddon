@@ -1,5 +1,5 @@
 // Remplace le gestionnaire de tâches du panneau du bas par Entraille Dock (applis épinglées conservées)
-// et règle le panneau : plus haut (place du zoom), non flottant, s'efface devant les fenêtres.
+// et règle le panneau : plus haut (place du zoom), non flottant, masquage automatique.
 var bas = panels().filter(function (p) { return p.location == "bottom"; })[0];
 if (!bas) {
     print("ERREUR : aucun panneau en bas de l'écran.");
@@ -21,7 +21,7 @@ if (!bas) {
         }
     }
     bas.floating = false;
-    bas.hiding = "dodgewindows";
+    bas.hiding = "autohide";          // masquage automatique façon macOS
     bas.height = Math.round(gridUnit * 7);   // zoom + nom de l’appli survolée
     print("OK");
 }
