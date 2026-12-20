@@ -57,7 +57,7 @@ void main() {
     float rb = rayonPilule * (1.0 - ph);
     float d = forme(p, x0, x1, y0, y1, rb);
     float a = clamp(0.5 - d, 0.0, 1.0);
-    if (y1 > basBarre) {
+    if (ph > 0.0 && y1 > basBarre) {     // barre en cours d'extension ou étendue seulement (pas l'îlot déplié)
         a *= step(p.y, basBarre);
     }
     // Oreilles : quart de cercle creux qui raccorde chaque côté de l'encoche au bord haut, s'effacent

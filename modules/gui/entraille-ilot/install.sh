@@ -10,10 +10,15 @@ QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
 script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
 
 # 1. Installe ou met à jour le widget (« --show » ne signale pas un widget absent : on teste son dossier).
+# Copie aux valeurs du thème (module entraille-variables), installée à la place des sources.
+RENDU="$(mktemp -d)"
+trap 'rm -rf "$RENDU"' EXIT
+cp -r "$ICI/$ID" "$RENDU/$ID"
+python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$ID" ]]; then
-    kpackagetool6 --type Plasma/Applet --upgrade "$ICI/$ID"
+    kpackagetool6 --type Plasma/Applet --upgrade "$RENDU/$ID"
 else
-    kpackagetool6 --type Plasma/Applet --install "$ICI/$ID"
+    kpackagetool6 --type Plasma/Applet --install "$RENDU/$ID"
 fi
 
 # 2. Barre du haut → îlot ; état d'origine sauvegardé une seule fois.
@@ -43,11 +48,12 @@ kwriteconfig6 --file kwinrc --group Plugins --key "${OSD}Enabled" true
 "$QDBUS" org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "$OSD" >/dev/null 2>&1 || true
 "$QDBUS" org.kde.KWin /KWin reconfigure
 
-# 4. Bulles de notification de KDE (invisibles) en haut au centre, sous l'îlot ; valeur d'origine sauvegardée.
+# 4. Bulles de notification de KDE (invisibles), position de theme.json (en haut au centre) ; valeur
+#    d'origine sauvegardée.
 mkdir -p "$ETAT"
 if [[ ! -f "$ETAT/popupposition" ]]; then
     kreadconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition > "$ETAT/popupposition"
 fi
-kwriteconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition TopCenter
+kwriteconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition "$(python3 "$ICI/../entraille-variables/theme.py" valeur position_notifs)"
 
 echo "Îlot Entraille installé. Redémarre Plasma : systemctl --user restart plasma-plasmashell"

@@ -8,7 +8,7 @@
         "Id": "org.entraille.ilot",
         "License": "GPL",
         "Name": "Entraille — îlot",
-        "Version": "0.58"
+        "Version": "0.68"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

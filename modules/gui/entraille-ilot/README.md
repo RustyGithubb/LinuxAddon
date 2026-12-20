@@ -54,7 +54,7 @@
 ## Étape 6 : applis en arrière-plan
 - La zone de notification de KDE (`org.kde.plasma.systemtray`) est déplacée dans la fenêtre de l'îlot (invisible
   en pilule, affichée en barre étendue) : elle reçoit les notifications (son applet de notifications interne) et suit les applis en arrière-plan.
-- L'îlot déplié affiche leurs icônes (`systemTrayModel`, éléments `StatusNotifier` non masqués) ; nom au survol.
+- L'îlot déplié affiche leurs icônes (`systemTrayModel`, éléments `StatusNotifier` non masqués), sans texte au survol.
   Clic = ouvrir l'appli, clic droit = son menu, clic milieu = action secondaire. Le menu s'ouvre sous la pilule
   et l'îlot se replie aussitôt.
 
@@ -63,25 +63,25 @@
   - îlot déplié : rond bleu en haut à droite, à côté de la batterie et du réseau ;
   - barre longue : même icône à droite de la barre, juste avant la date et l'heure ; un clic déplie
     l'îlot directement sur le hub.
-  L'îlot prend la forme d'un centre de contrôle (grille 4 colonnes de cases de 76 px, tuiles grises
+  L'îlot prend la forme d'un centre de contrôle (grille de 5 colonnes × 3 rangées, cases déduites de la largeur
+  de l'îlot (`cote`, ~70 px) ; boutons et icônes proportionnels à la case ; tuiles grises
   translucides très arrondies, même ressort ; retour par la flèche, refermé avec l'îlot).
 - Style commun : `Style.qml` (singleton, `qmldir`) — palette, gris, textes, ronds, rayons, durées.
 - Tuiles (fichiers `Tuile.qml`, `Rond.qml`, `CurseurVertical.qml`) :
   - connexions (2 × 2) : Wi-Fi, Bluetooth (bleus), mode avion (orange), économie d'énergie (jaune) ;
-  - Ne pas déranger (2 × 1, violet) ;
-  - éclairage nocturne (suspend / reprend l'éclairage nocturne de KWin), écrans (sélecteur d'affichage de KDE) ;
-  - sortie audio (2 × 1 : nom du périphérique ; choix à l'étape suivante) ;
-  - grands curseurs verticaux luminosité (premier écran) et volume ;
-  - batterie, réglages système.
+  - écrans (sélecteur d'affichage de KDE), réglages système (1 × 1) ;
+  - Ne pas déranger (3 × 1, violet) ;
+  - grands curseurs verticaux luminosité (premier écran) et volume (1 × 3, remplissage découpé par un masque arrondi) ; clic droit sur le volume
+    (chevron en haut) = liste des sorties audio.
 - API : `org.kde.plasma.networkmanagement` (Handler, EnabledConnections, Configuration), `org.kde.bluezqt`,
-  `NotificationManager.Settings`, `brightnesscontrolplugin` (NightLightInhibitor),
+  `NotificationManager.Settings`, `brightnesscontrolplugin`,
   `org.kde.plasma.private.batterymonitor` (PowerProfilesControl), moteur `executable` (kscreen, systemsettings).
 - Sous-pages (A3), même largeur que le hub, retour vers le hub par la flèche :
   - Wi-Fi : clic droit / appui long sur le rond Wi-Fi ; liste des réseaux (scan à l'ouverture), coche sur le réseau
     connecté, cadenas si protégé ; clic = connecter / déconnecter (réseau inconnu : mot de passe demandé par KDE) ;
   - Bluetooth : clic droit / appui long sur le rond Bluetooth ; appareils appairés, clic = connecter / déconnecter
     (l'appairage reste dans les réglages système) ;
-  - Sortie audio : clic sur la tuile ; clic sur une sortie = sortie par défaut.
+  - Sortie audio : clic droit sur le curseur de volume ; clic sur une sortie = sortie par défaut.
   - Plus de 6 lignes : la liste défile.
 - Finition (A4) :
   - glissement latéral façon iOS entre l'îlot, le hub et les sous-pages (en plus du fondu) ;
@@ -118,7 +118,7 @@
   (MultiEffect) ; au retour, le contenu se brouille et s'efface pendant que la forme se rétracte (en parallèle, ~150 ms). Le
   menu global n'est affiché qu'en barre longue ; fenêtre restaurée → pilule flottante, aussitôt (synchronisée avec la
   restauration). Durée et courbe de la forme lues dans `kwinrc` `[Effect-entraille_agrandir] Duree / Courbe`,
-  les mêmes que l'étirement des fenêtres de `entraille-animations` (défaut sans ce module : 300 ms, InOutCubic). Barre unique : la fenêtre de l'îlot (taille
+  les mêmes que l'étirement des fenêtres de `entraille-animations` (défaut sans ce module : `duree_agrandir` / `courbe_agrandir` de `entraille-variables`). Barre unique : la fenêtre de l'îlot (taille
   fixe : largeur de l'écran × 36 px) dessine la pilule comme la barre étendue ; la zone de
   notification et le menu global y sont déplacés, rendus au panneau à la désinstallation. La barre du panneau
   ne dessine plus rien et reste toujours visible (36 px réservés) : plus de changement de mode ni
@@ -133,7 +133,6 @@
   de saisie, KDE Connect, clavier, imprimantes, caméra) ; ceux déjà couverts par l'îlot sont écartés :
   - actifs (clé USB branchée, impression en cours, presse-papiers rempli…) : dans la rangée des applis de
     l'îlot déplié ;
-  - tous (sauf cachés) : rangée « Plus » en bas du hub, défilante (molette) ;
   - clic : leur fenêtre habituelle s'ouvre sous l'îlot (fenêtre surgissante de la zone de notification
     rattachée à la pilule).
 
@@ -151,6 +150,8 @@ réaffiche l'icône du lanceur, retire l'îlot et le script KWin, remet la zone 
 remet la position d'origine des bulles de notification. Redémarrer Plasma après chaque opération.
 
 ## Dépendances
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
 - `entraille-lanceur` (facultatif) : s'il est dans la barre, il y reste, icône cachée. **Nécessite sa version avec
   le réglage `iconeCachee`.**
 - Une barre en haut de l'écran (`entraille-disposition`).
