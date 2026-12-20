@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Windows and Tasks",
+        "Description": "Îlot Entraille : pilule noire en haut de l'écran (heure, batterie, activités)",
+        "FormFactors": ["horizontal"],
+        "Icon": "preferences-desktop-notification",
+        "Id": "org.entraille.ilot",
+        "License": "GPL",
+        "Name": "Entraille — îlot",
+        "Version": "0.58"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

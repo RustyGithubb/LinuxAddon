@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Description": "Rend invisibles les bulles de KDE (volume, luminosité, notifications…) : l'îlot Entraille les remplace",
+        "Id": "entraille_ilot_osd",
+        "License": "GPL",
+        "Name": "Entraille — bulles masquées",
+        "Version": "0.4"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
