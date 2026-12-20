@@ -83,3 +83,9 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 - Les aperçus passent par PipeWire (comme le dock de Plasma) : nécessite une session Wayland.
 - Le fond du panneau est masqué par une astuce (recherche de l'élément `panel-background`) :
   peut casser avec une future version de Plasma.
+
+## Position des icônes (réduction en génie)
+Le dock publie à KWin la position de chaque icône d'appli ouverte (`requestPublishDelegateGeometry`) :
+au repos (zoom retombé), après tout changement d'applis ou de taille, et juste avant une réduction depuis le dock.
+L'effet de réduction (lampe magique, cf. `entraille-animations`) aspire ainsi la fenêtre dans son icône.
+- Fond du dock : noir uni #000000 et liseré blanc à 8 %, mêmes valeurs que la pilule et la barre du haut (`entraille-ilot`, `Style.fond` / `Style.contour`) : à changer ensemble.

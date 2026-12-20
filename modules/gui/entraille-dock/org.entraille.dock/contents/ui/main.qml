@@ -364,7 +364,41 @@ PlasmoidItem {
         }
     }
 
+    // --- Position des icônes pour KWin ---------------------------------------
+    // KWin s'en sert pour la réduction façon génie (effet « lampe magique ») : la fenêtre est
+    // aspirée dans son icône du dock et en ressort à la restauration. Publiée au repos (zoom
+    // retombé), après chaque changement d'applis ou de taille, et juste avant une réduction.
+    function publierGeometries() {
+        const role = TaskManager.AbstractTasksModel;
+        for (let i = 0; i < nombre; i++) {
+            const d = repTaches.itemAt(i);
+            const idx = tasksModel.makeModelIndex(i);
+            if (!d || tasksModel.data(idx, role.IsLauncher) === true) {
+                continue;
+            }
+            const p = d.mapToGlobal(0, 0);
+            tasksModel.requestPublishDelegateGeometry(idx, Qt.rect(p.x, p.y, d.width, d.height), d);
+        }
+    }
+    Timer {
+        id: publication
+        interval: 250
+        // Seulement au repos : pendant le zoom, les icônes sont agrandies. Republié quand le zoom retombe
+        // (onIntensiteChanged). La réduction appelle publierGeometries() directement.
+        onTriggered: {
+            if (root.intensite === 0) {
+                root.publierGeometries();
+            }
+        }
+    }
+    onIntensiteChanged: {
+        if (intensite === 0) {
+            publication.restart();
+        }
+    }
+
     onNombreChanged: {
+        publication.restart();
         // Une appli ouverte ou fermée pendant un glisser : les numéros ont changé, on annule.
         if (glisseIndex >= 0) {
             annulerGlissement();
@@ -372,7 +406,10 @@ PlasmoidItem {
         calculer(0);
     }
     onBaseChanged: calculer(0)
-    onWidthChanged: calculer(0)
+    onWidthChanged: {
+        calculer(0);
+        publication.restart();
+    }
     Component.onCompleted: calculer(0)
 
     // Suivi de la souris sur toute la zone du widget (ne bloque pas les clics des icônes).
@@ -465,7 +502,9 @@ PlasmoidItem {
         width: root.disposition.largeur + 2 * root.pad
         height: root.base + 2 * root.pad
         radius: root.rayon
-        color: Kirigami.Theme.backgroundColor
+        // Même fond et même liseré que la pilule et la barre du haut (entraille-ilot, Style.fond /
+        // Style.contour) : noir uni #000000, liseré blanc à 8 %. À changer ensemble.
+        color: "#000000"
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.08)
     }
@@ -738,6 +777,7 @@ PlasmoidItem {
 
     function terminerReduction() {
         delaiMaxCapture.stop();
+        publierGeometries();        // le génie part vers l'icône telle qu'elle est affichée
         if (indexAReduire) {
             tasksModel.requestToggleMinimized(indexAReduire);
         }
@@ -1018,7 +1058,14 @@ PlasmoidItem {
     Connections {
         target: tasksModel
         // Titres, état réduit/actif : mise à jour du contenu de la bulle.
-        function onDataChanged() { if (root.indexApercu >= 0) Qt.callLater(root.majApercu); }
+        function onDataChanged() {
+            // Une appli lancée devient une fenêtre, etc. Pas de relance si le minuteur tourne déjà : un
+            // titre qui change sans arrêt (terminal) repousserait la publication indéfiniment.
+            if (!publication.running) {
+                publication.start();
+            }
+            if (root.indexApercu >= 0) Qt.callLater(root.majApercu);
+        }
         // Une appli ajoutée, retirée ou déplacée décale les numéros de ligne : la bulle et l'icône
         // survolée ne correspondent plus. On ferme la bulle (le survol se recalcule au prochain mouvement).
         // Fenêtre d'une appli (ligne enfant) : on met simplement la bulle à jour.
@@ -1419,7 +1466,10 @@ PlasmoidItem {
             root.masquerFondPanneau();
         }
     }
-    onHeightChanged: Qt.callLater(masquerFondPanneau)
+    onHeightChanged: {
+        Qt.callLater(masquerFondPanneau);
+        publication.restart();
+    }
 
     Component.onDestruction: {
         for (const item of fondsMasques) {
