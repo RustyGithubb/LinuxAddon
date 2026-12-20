@@ -18,6 +18,7 @@ if [[ ! -d "$ETAT" ]]; then
 fi
 
 # 2. Application via plasmashell.
-QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus)"
+QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
+[[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
 "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$ICI/disposition.js")"
 echo "Disposition Entraille appliquée."

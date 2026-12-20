@@ -31,6 +31,7 @@ ecrire ButtonsOnLeft ""
 ecrire ButtonsOnRight "IAX"
 
 # 4. Recharge KWin.
-QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus)"
+QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
+[[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
 "$QDBUS" org.kde.KWin /KWin reconfigure
 echo "Décoration $NOM appliquée."

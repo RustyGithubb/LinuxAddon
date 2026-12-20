@@ -22,7 +22,8 @@ else
     done
 fi
 
-QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus)"
+QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
+[[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
 "$QDBUS" org.kde.KWin /KWin reconfigure
 
 rm -rf "$DEST" "$ETAT"
