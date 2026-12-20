@@ -16,7 +16,9 @@ Décoration de fenêtres **Entraille** (Aurorae) : sombre, monochrome, inspirée
 ```
 - Sans `sudo`.
 - Dépendances : KWin avec le moteur Aurorae (`org.kde.kwin.aurorae.v2`), `kreadconfig6`, `kwriteconfig6`, `qdbus-qt6`.
-- Aucun autre module requis (s'accorde avec `entraille-couleurs`).
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- S'accorde avec `entraille-couleurs`.
 
 ## Modifier l'aspect
 Les SVG sont générés : modifier les réglages en haut de `generer.py`, puis

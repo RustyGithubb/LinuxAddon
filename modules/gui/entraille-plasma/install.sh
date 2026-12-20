@@ -20,6 +20,8 @@ fi
 rm -rf "$DEST"
 mkdir -p "$(dirname "$DEST")"
 cp -r "$ICI/$NOM" "$DEST"
+python3 "$ICI/generer.py" "$DEST" >/dev/null   # SVG aux valeurs du thème (module entraille-variables)
+python3 "$ICI/../entraille-variables/theme.py" rendre "$DEST/plasmarc"   # flou des popups
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_"$NOM"*.kcache \
       "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements-"$NOM"*
 

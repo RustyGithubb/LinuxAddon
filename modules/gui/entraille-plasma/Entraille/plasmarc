@@ -1,6 +1,6 @@
 # Pas d'effet de verre : ni flou ni contraste derrière les panneaux et popups.
 [BlurBehindEffect]
-enabled=false
+enabled=@@flou_popups@@
 
 [ContrastEffect]
 enabled=false

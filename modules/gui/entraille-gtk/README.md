@@ -17,7 +17,9 @@ Applique le thème Entraille aux applis **GTK 3**, **GTK 4 / libadwaita** (appli
   (`flatpak override --user --filesystem=…:ro`) → les applis libadwaita en Flatpak prennent la palette.
 
 ## Dépendances
-- Aucun autre module requis. Prévu avec `entraille-couleurs` (c'est lui qui fournit la palette de `colors.css`).
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- Prévu avec `entraille-couleurs` (c'est lui qui fournit la palette de `colors.css`).
 - Thème GTK Breeze (`/usr/share/themes/Breeze-Dark`, paquet de KDE), `kde-gtk-config`, `qdbus`.
 - Pas de `sudo`.
 

@@ -4,6 +4,7 @@ set -euo pipefail
 
 NOM="Entraille"
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
 KV="${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum"
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-kvantum"
 
@@ -26,6 +27,8 @@ fi
 rm -rf "${KV:?}/$NOM"
 mkdir -p "$KV"
 cp -r "$ICI/$NOM" "$KV/$NOM"
+python3 "$ICI/generer.py" "$KV/$NOM/$NOM.svg" >/dev/null   # SVG aux valeurs du thème
+python3 "$VARS" rendre "$KV/$NOM"
 
 # 3. Application.
 kwriteconfig6 --file "$KV/kvantum.kvconfig" --group General --key theme "$NOM"

@@ -1,28 +1,37 @@
 #!/usr/bin/env python3
 """Génère le thème Aurorae Entraille (SVG) dans ./Entraille/.
 
-Tous les réglages visuels sont en haut du fichier : modifier, relancer, réinstaller.
+Couleurs, rayon, ombre et boutons : variables du thème (module entraille-variables, mêmes valeurs que la
+décoration native entraille-decoration). Usage : generer.py [dossier de sortie] (par défaut ./Entraille).
 """
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "entraille-variables"))
+import theme  # noqa: E402  (variables du thème : module entraille-variables)
+
+V = theme.charger()
+
 NOM = "Entraille"
-SORTIE = Path(__file__).resolve().parent / NOM
+SORTIE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / NOM
 
 # --- Réglages ---------------------------------------------------------------
-P = 24          # taille de l'ombre (px)
-R = 10          # rayon des coins hauts
+P = V["ombre_fenetre"]     # taille de l'ombre (px)
+R = V["rayon_fenetre"]     # rayon des coins hauts
 C = 8           # taille des pièces centrales (étirées par KWin)
 
-ACTIF = dict(fond="32,32,32", reflet="46,46,46", contour="10,10,10", ombre=0.55)
-INACTIF = dict(fond="28,28,28", reflet="38,38,38", contour="12,12,12", ombre=0.30)
+ACTIF = dict(fond=theme.rgb(V["fond_barre_titre"]), reflet=theme.rgb(V["reflet_actif"]),
+             contour=theme.rgb(V["contour_fenetre_actif"]), ombre=V["ombre_active"])
+INACTIF = dict(fond=theme.rgb(V["fond_fenetre"]), reflet=theme.rgb(V["reflet_inactif"]),
+               contour=theme.rgb(V["contour_fenetre_inactif"]), ombre=V["ombre_inactive"])
 
-BOUTON = 14     # diamètre des boutons
+BOUTON = V["bouton_fenetre"]     # diamètre des boutons
 BTN = {         # couleurs des boutons (RGB)
-    "couleur": {"close": "236,95,88", "minimize": "236,170,60", "maximize": "88,190,90",
-                "restore": "88,190,90"},      # fenêtre active : rouge / orange / vert
-    "inactif": "58,58,58",                  # fenêtre inactive : gris
-    "desactive": "46,46,46",
-    "glyphe": "50,30,28",                   # symbole affiché au survol
+    "couleur": {"close": theme.rgb(V["rouge"]), "minimize": theme.rgb(V["orange"]),
+                "maximize": theme.rgb(V["vert"]), "restore": theme.rgb(V["vert"])},   # active : rouge / orange / vert
+    "inactif": theme.rgb(V["bouton_inactif"]),       # fenêtre inactive : gris
+    "desactive": theme.rgb(V["bouton_desactive"]),
+    "glyphe": theme.rgb(V["glyphe"]),                # symbole affiché au survol
 }
 # ---------------------------------------------------------------------------
 

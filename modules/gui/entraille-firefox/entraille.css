@@ -20,9 +20,9 @@
     padding: 0 !important;
     margin: 0 4px !important;
     border-radius: 50% !important;
-    border: 1px solid rgba(0, 0, 0, 0.25) !important;
+    border: 1px solid rgba(0, 0, 0, @@bord_bouton_alpha@@) !important;
     box-sizing: border-box !important;
-    background-color: rgb(58, 58, 58) !important;
+    background-color: rgb(@@bouton_inactif:rgbe@@) !important;
     background-repeat: no-repeat !important;
     background-position: center !important;
     background-size: 14px 14px !important;
@@ -33,32 +33,32 @@
 }
 
 /* Couleurs (fenêtre active) */
-:root:not(:-moz-window-inactive) .titlebar-min   { background-color: rgb(236, 170, 60) !important; }
+:root:not(:-moz-window-inactive) .titlebar-min   { background-color: rgb(@@orange:rgbe@@) !important; }
 :root:not(:-moz-window-inactive) .titlebar-max,
-:root:not(:-moz-window-inactive) .titlebar-restore { background-color: rgb(88, 190, 90) !important; }
-:root:not(:-moz-window-inactive) .titlebar-close { background-color: rgb(236, 95, 88) !important; }
+:root:not(:-moz-window-inactive) .titlebar-restore { background-color: rgb(@@vert:rgbe@@) !important; }
+:root:not(:-moz-window-inactive) .titlebar-close { background-color: rgb(@@rouge:rgbe@@) !important; }
 
 /* Au survol de la rangée : couleurs même fenêtre inactive, et symboles */
-.titlebar-buttonbox:hover .titlebar-min   { background-color: rgb(236, 170, 60) !important; }
+.titlebar-buttonbox:hover .titlebar-min   { background-color: rgb(@@orange:rgbe@@) !important; }
 .titlebar-buttonbox:hover .titlebar-max,
-.titlebar-buttonbox:hover .titlebar-restore { background-color: rgb(88, 190, 90) !important; }
-.titlebar-buttonbox:hover .titlebar-close { background-color: rgb(236, 95, 88) !important; }
+.titlebar-buttonbox:hover .titlebar-restore { background-color: rgb(@@vert:rgbe@@) !important; }
+.titlebar-buttonbox:hover .titlebar-close { background-color: rgb(@@rouge:rgbe@@) !important; }
 
 .titlebar-buttonbox:hover .titlebar-close {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.8,3.8 L10.2,10.2 M10.2,3.8 L3.8,10.2' stroke='rgb(50,30,28)' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.8,3.8 L10.2,10.2 M10.2,3.8 L3.8,10.2' stroke='rgb(@@glyphe:rgb@@)' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
 }
 .titlebar-buttonbox:hover .titlebar-min {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.2,7 L10.8,7' stroke='rgb(50,30,28)' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.2,7 L10.8,7' stroke='rgb(@@glyphe:rgb@@)' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
 }
 .titlebar-buttonbox:hover .titlebar-max {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.4,3.4 L8,3.4 L3.4,8 Z M10.6,10.6 L6,10.6 L10.6,6 Z' fill='rgb(50,30,28)'/%3E%3C/svg%3E") !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.4,3.4 L8,3.4 L3.4,8 Z M10.6,10.6 L6,10.6 L10.6,6 Z' fill='rgb(@@glyphe:rgb@@)'/%3E%3C/svg%3E") !important;
 }
 .titlebar-buttonbox:hover .titlebar-restore {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M6.5,6.5 L3.4,6.5 L6.5,3.4 Z M7.5,7.5 L10.6,7.5 L7.5,10.6 Z' fill='rgb(50,30,28)'/%3E%3C/svg%3E") !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M6.5,6.5 L3.4,6.5 L6.5,3.4 Z M7.5,7.5 L10.6,7.5 L7.5,10.6 Z' fill='rgb(@@glyphe:rgb@@)'/%3E%3C/svg%3E") !important;
 }
 
 /* Appui : plus foncé */
-.titlebar-min:active   { background-color: rgb(189, 136, 48) !important; }
+.titlebar-min:active   { background-color: rgb(@@orange:fonce:rgbe@@) !important; }
 .titlebar-max:active,
-.titlebar-restore:active { background-color: rgb(70, 152, 72) !important; }
-.titlebar-close:active { background-color: rgb(189, 76, 70) !important; }
+.titlebar-restore:active { background-color: rgb(@@vert:fonce:rgbe@@) !important; }
+.titlebar-close:active { background-color: rgb(@@rouge:fonce:rgbe@@) !important; }

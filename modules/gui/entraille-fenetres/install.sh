@@ -4,6 +4,7 @@ set -euo pipefail
 
 NOM="Entraille"
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/aurorae/themes/$NOM"
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-fenetres"
 GROUPE="org.kde.kdecoration2"
@@ -23,6 +24,8 @@ fi
 rm -rf "$DEST"
 mkdir -p "$(dirname "$DEST")"
 cp -r "$ICI/$NOM" "$DEST"
+python3 "$ICI/generer.py" "$DEST" >/dev/null   # SVG aux valeurs du thème
+python3 "$VARS" rendre "$DEST"
 
 # 3. Application : Aurorae + boutons réduire / agrandir / fermer à droite, rien à gauche.
 ecrire library "org.kde.kwin.aurorae.v2"

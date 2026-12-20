@@ -14,7 +14,9 @@ Feuille statique lue une fois au démarrage : **aucun coût en performance**.
 L'ordre des boutons suit le réglage GTK (`gtk-decoration-layout`, déjà `:minimize,maximize,close`).
 
 ## Dépendances
-- Aucun module requis. Prévu avec `entraille-fenetres` (mêmes boutons) et `entraille-gtk`.
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- Prévu avec `entraille-fenetres` (mêmes boutons) et `entraille-gtk`.
 - Firefox installé en paquet (profil dans le dossier personnel). Pas de `sudo`.
 
 ## Fichiers touchés

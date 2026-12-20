@@ -3,44 +3,53 @@
 
 Chaque cadre est un rectangle arrondi découpé en 9 pièces, décliné par état.
 Les paramètres de comportement (tailles, marges, couleurs du texte) sont dans Entraille/Entraille.kvconfig.
+Rayons des cadres : variables du thème (module entraille-variables). Usage : generer.py [fichier SVG de sortie].
 """
+import sys
 from pathlib import Path
 
-SORTIE = Path(__file__).resolve().parent / "Entraille" / "Entraille.svg"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "entraille-variables"))
+import theme  # noqa: E402  (variables du thème : module entraille-variables)
+
+V = theme.charger()
+
+SORTIE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "Entraille" / "Entraille.svg"
+RP, RM = V["rayon_petit"], V["rayon_popup"]     # boutons, champs, onglets, infobulles / menus
 
 # --- Réglages ---------------------------------------------------------------
 # État : (gris du fond, opacité du fond, opacité du contour blanc). None = rien.
 BLANC = "255,255,255"
 CADRES = {  # élément : (rayon, {état: style})
-    "button":      (6, {"normal": (52, 1, .07), "focused": (62, 1, .09), "pressed": (78, 1, .10),
-                        "toggled": (88, 1, .10), "disabled": (36, 1, .03)}),
-    "tbutton":     (6, {"normal": None, "focused": (52, 1, .06), "pressed": (70, 1, .08),
+    "button":      (RP, {"normal": (V["gris_bouton_qt"], 1, V["contour_bouton_qt"]), "focused": (V["gris_bouton_survol_qt"], 1, .09),
+                        "pressed": (V["gris_bouton_appui_qt"], 1, V["contour_bouton_actif_qt"]),
+                        "toggled": (V["gris_bouton_coche_qt"], 1, V["contour_bouton_actif_qt"]), "disabled": (36, 1, .03)}),
+    "tbutton":     (RP, {"normal": None, "focused": (52, 1, .06), "pressed": (70, 1, .08),
                         "toggled": (62, 1, .08), "disabled": None}),
-    "lineedit":    (6, {"normal": (20, 1, .10), "focused": (20, 1, .35), "pressed": (20, 1, .35),
-                        "toggled": (20, 1, .35), "disabled": (24, 1, .04)}),
-    "tab":         (6, {"normal": None, "focused": (40, 1, 0), "pressed": (58, 1, .06),
+    "lineedit":    (RP, {"normal": (20, 1, .10), "focused": (20, 1, V["contour_champ_actif_qt"]),
+                        "pressed": (20, 1, V["contour_champ_actif_qt"]), "toggled": (20, 1, V["contour_champ_actif_qt"]), "disabled": (24, 1, .04)}),
+    "tab":         (RP, {"normal": None, "focused": (40, 1, 0), "pressed": (58, 1, .06),
                         "toggled": (58, 1, .06), "disabled": None}),
     "tabframe":    (8, {"normal": (24, 1, .07)}),
-    "menu":        (10, {"normal": (30, 1, .10)}),
+    "menu":        (RM, {"normal": (30, 1, .10)}),
     "menuitem":    (5, {"normal": None, "focused": (88, 1, 0), "pressed": (88, 1, 0),
                         "toggled": (88, 1, 0)}),
     "menubaritem": (5, {"normal": None, "focused": (58, 1, 0), "pressed": (70, 1, 0),
                         "toggled": (70, 1, 0)}),
-    "tooltip":     (6, {"normal": (36, 1, .10)}),
+    "tooltip":     (RP, {"normal": (36, 1, .10)}),
     "itemview":    (5, {"normal": None, "focused": (40, 1, 0), "pressed": (88, 1, 0),
                         "toggled": (70, 1, 0)}),
-    "scrollbarslider": (3, {"normal": (255, .22, 0), "focused": (255, .38, 0),
-                            "pressed": (255, .52, 0), "disabled": (255, .08, 0)}),
+    "scrollbarslider": (3, {"normal": (255, V["defilement_alpha"], 0), "focused": (255, V["defilement_survol_alpha"], 0),
+                            "pressed": (255, V["defilement_appui_alpha"], 0), "disabled": (255, .08, 0)}),
     "slider":      (2, {"normal": (64, 1, 0), "toggled": (190, 1, 0), "focused": (64, 1, 0),
                         "disabled": (40, 1, 0)}),
     "progress":    (3, {"normal": (46, 1, 0)}),
     "progress-pattern": (3, {"normal": (190, 1, 0)}),
     "header":      (0, {"normal": (32, 1, .05), "focused": (40, 1, .05), "pressed": (46, 1, .05)}),
     "group":       (8, {"normal": (255, .03, .07)}),
-    "common":      (6, {"normal": (0, 0, .08)}),
+    "common":      (RP, {"normal": (0, 0, .08)}),
 }
-INDIC = 200        # gris des symboles (flèches, coches)
-INDIC_OFF = 90     # symboles désactivés
+INDIC = V["symboles_qt"]          # gris des symboles (flèches, coches)
+INDIC_OFF = V["symboles_off_qt"]  # symboles désactivés
 COCHE_FOND = 200   # case cochée / radio cochée
 # ---------------------------------------------------------------------------
 

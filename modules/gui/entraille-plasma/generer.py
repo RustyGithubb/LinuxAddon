@@ -3,28 +3,35 @@
 
 Les éléments absents retombent sur le thème Plasma par défaut (Breeze).
 Les couleurs du texte suivent le schéma de couleurs du système (module entraille-couleurs).
-Modifier les réglages ci-dessous, relancer, réinstaller.
+Couleurs, contour et rayons : variables du thème (module entraille-variables). Le reste : réglages ci-dessous.
+Usage : generer.py [dossier de sortie] (par défaut ./Entraille).
 """
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "entraille-variables"))
+import theme  # noqa: E402  (variables du thème : module entraille-variables)
+
+V = theme.charger()
+
 NOM = "Entraille"
-SORTIE = Path(__file__).resolve().parent / NOM
+SORTIE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / NOM
 
 # --- Réglages ---------------------------------------------------------------
-FOND = "28,28,28"         # fond des panneaux / popups
+FOND = theme.rgb(V["fond_fenetre"])   # fond des panneaux / popups
 CONTOUR = "255,255,255"   # contour fin, très transparent
-CONTOUR_ALPHA = 0.08
-OPACITE = 0.97            # popups
-OPACITE_FLOU = 0.97       # popups, dossier translucent/ (flou désactivé dans plasmarc)
+CONTOUR_ALPHA = V["contour_alpha"]
+OPACITE = V["opacite_popups"]         # popups
+OPACITE_FLOU = V["opacite_popups"]      # popups, dossier translucent/ (flou désactivé dans plasmarc)
 # Panneaux (barre du haut, dock) : toujours opaques, sans effet de verre.
-OMBRE = 18                # taille de l'ombre des popups
-OMBRE_ALPHA = 0.45
+OMBRE = V["ombre_popups"]             # taille de l'ombre des popups
+OMBRE_ALPHA = V["ombre_popups_alpha"]
 
 FRAMES = {  # fichier : rayon des coins
-    "dialogs/background.svg": 10,        # menus, popups des widgets
-    "widgets/background.svg": 10,        # widgets posés sur le bureau
-    "widgets/tooltip.svg": 6,            # infobulles
-    "widgets/panel-background.svg": 10,  # dock (et panneaux flottants)
+    "dialogs/background.svg": V["rayon_popup"],        # menus, popups des widgets
+    "widgets/background.svg": V["rayon_popup"],        # widgets posés sur le bureau
+    "widgets/tooltip.svg": V["rayon_petit"],           # infobulles
+    "widgets/panel-background.svg": V["rayon_popup"],  # dock (et panneaux flottants)
 }
 # ---------------------------------------------------------------------------
 

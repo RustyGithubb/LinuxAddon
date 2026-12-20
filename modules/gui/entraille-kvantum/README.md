@@ -16,7 +16,9 @@ barres de défilement, cases à cocher… Étape 4 du thème Entraille.
 ```
 - Sans `sudo` (sauf pour installer Kvantum s'il manque : `sudo dnf install kvantum`).
 - Les applications déjà ouvertes doivent être relancées.
-- Aucun autre module requis ; prévu pour aller avec `entraille-couleurs`.
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- Prévu pour aller avec `entraille-couleurs`.
 
 ## Modifier l'aspect
 - Formes et couleurs des contrôles : réglages en haut de `generer.py`, puis `python3 generer.py && ./install.sh`.

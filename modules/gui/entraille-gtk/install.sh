@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-gtk"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 OVERRIDES="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/overrides/global"
@@ -25,6 +26,7 @@ for v in 3 4; do
     dossier="$CONF/gtk-$v.0"
     mkdir -p "$dossier"
     cp "$ICI/entraille-gtk$v.css" "$dossier/entraille.css"
+    python3 "$VARS" rendre "$dossier/entraille.css"
     # gtk.css absent avant l'installation : noté, pour le supprimer à la désinstallation.
     if [[ ! -e "$dossier/gtk.css" && ! -e "$ETAT/gtk$v.css.absent" ]]; then
         touch "$ETAT/gtk$v.css.absent"

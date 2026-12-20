@@ -24,7 +24,8 @@ La mise en avant est un gris neutre : aucune couleur vive hors messages d'état.
 ```
 - Sans `sudo`.
 - Dépendances : `plasma-apply-colorscheme`, `kreadconfig6`, `kwriteconfig6` (fournis avec Plasma 6).
-- Aucun autre module requis.
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
 
 ## Fichiers touchés
 - `~/.local/share/color-schemes/Entraille.colors` (ajouté)

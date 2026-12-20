@@ -6,62 +6,62 @@
 
 /* --- Palette Entraille -------------------------------------------------- */
 :root {
-    --accent-color: #c8c8c8;
-    --accent-bg-color: #585858;
+    --accent-color: @@accent@@;
+    --accent-bg-color: @@selection@@;
     --accent-fg-color: #ffffff;
-    --window-bg-color: #1c1c1c;
-    --window-fg-color: #e6e6e6;
-    --view-bg-color: #141414;
-    --view-fg-color: #e6e6e6;
-    --headerbar-bg-color: #202020;
-    --headerbar-fg-color: #e6e6e6;
-    --headerbar-backdrop-color: #1c1c1c;
+    --window-bg-color: @@fond_fenetre@@;
+    --window-fg-color: @@texte@@;
+    --view-bg-color: @@fond_vue@@;
+    --view-fg-color: @@texte@@;
+    --headerbar-bg-color: @@fond_barre_titre@@;
+    --headerbar-fg-color: @@texte@@;
+    --headerbar-backdrop-color: @@fond_fenetre@@;
     --headerbar-shade-color: rgba(0, 0, 0, 0.36);
-    --sidebar-bg-color: #181818;
-    --sidebar-fg-color: #e6e6e6;
-    --sidebar-backdrop-color: #161616;
-    --secondary-sidebar-bg-color: #161616;
-    --card-bg-color: rgba(255, 255, 255, 0.04);
-    --card-fg-color: #e6e6e6;
-    --dialog-bg-color: #242424;
-    --dialog-fg-color: #e6e6e6;
-    --popover-bg-color: #242424;
-    --popover-fg-color: #e6e6e6;
-    --thumbnail-bg-color: #242424;
-    --destructive-bg-color: #b8524c;
+    --sidebar-bg-color: @@barre_laterale_gtk@@;
+    --sidebar-fg-color: @@texte@@;
+    --sidebar-backdrop-color: @@barre_laterale_gtk_2@@;
+    --secondary-sidebar-bg-color: @@barre_laterale_gtk_2@@;
+    --card-bg-color: rgba(255, 255, 255, @@cartes_gtk@@);
+    --card-fg-color: @@texte@@;
+    --dialog-bg-color: @@fond_dialogue@@;
+    --dialog-fg-color: @@texte@@;
+    --popover-bg-color: @@fond_dialogue@@;
+    --popover-fg-color: @@texte@@;
+    --thumbnail-bg-color: @@fond_dialogue@@;
+    --destructive-bg-color: @@fond_destructif_gtk@@;
     --destructive-fg-color: #ffffff;
-    --destructive-color: #e06c6c;
-    --success-color: #82be82;
-    --warning-color: #deb464;
-    --error-color: #e06c6c;
+    --destructive-color: @@negatif@@;
+    --success-color: @@positif@@;
+    --warning-color: @@neutre@@;
+    --error-color: @@negatif@@;
 }
 
-@define-color accent_color #c8c8c8;
-@define-color accent_bg_color #585858;
+@define-color accent_color @@accent@@;
+@define-color accent_bg_color @@selection@@;
 @define-color accent_fg_color #ffffff;
-@define-color window_bg_color #1c1c1c;
-@define-color window_fg_color #e6e6e6;
-@define-color view_bg_color #141414;
-@define-color view_fg_color #e6e6e6;
-@define-color headerbar_bg_color #202020;
-@define-color headerbar_fg_color #e6e6e6;
-@define-color headerbar_backdrop_color #1c1c1c;
-@define-color sidebar_bg_color #181818;
-@define-color sidebar_fg_color #e6e6e6;
-@define-color card_bg_color rgba(255, 255, 255, 0.04);
-@define-color dialog_bg_color #242424;
-@define-color popover_bg_color #242424;
-@define-color popover_fg_color #e6e6e6;
-@define-color destructive_bg_color #b8524c;
+@define-color window_bg_color @@fond_fenetre@@;
+@define-color window_fg_color @@texte@@;
+@define-color view_bg_color @@fond_vue@@;
+@define-color view_fg_color @@texte@@;
+@define-color headerbar_bg_color @@fond_barre_titre@@;
+@define-color headerbar_fg_color @@texte@@;
+@define-color headerbar_backdrop_color @@fond_fenetre@@;
+@define-color sidebar_bg_color @@barre_laterale_gtk@@;
+@define-color sidebar_fg_color @@texte@@;
+@define-color card_bg_color rgba(255, 255, 255, @@cartes_gtk@@);
+@define-color dialog_bg_color @@fond_dialogue@@;
+@define-color popover_bg_color @@fond_dialogue@@;
+@define-color popover_fg_color @@texte@@;
+@define-color destructive_bg_color @@fond_destructif_gtk@@;
 
 /* --- Boutons fermer / réduire / agrandir : ronds Entraille ------------------ */
 windowcontrols > button {
-    min-width: 16px;
-    min-height: 16px;
+    min-width: @@bouton_titre_gtk@@px;
+    min-height: @@bouton_titre_gtk@@px;
     padding: 0;
-    margin: 0 3px;
+    margin: 0 @@ecart_titre_gtk@@px;
     border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(0, 0, 0, @@bord_bouton_alpha@@);
     background-image: none;
     box-shadow: none;
 }
@@ -72,11 +72,11 @@ windowcontrols > button > image {
     color: transparent;          /* symbole caché au repos */
     -gtk-icon-size: 10px;
 }
-windowcontrols > button.close    { background-color: rgb(236, 95, 88); }
-windowcontrols > button.minimize { background-color: rgb(236, 170, 60); }
-windowcontrols > button.maximize { background-color: rgb(88, 190, 90); }
-windowcontrols > button:hover > image { color: rgb(50, 30, 28); }   /* symbole au survol */
-windowcontrols > button.close:active    { background-color: rgb(189, 76, 70); }
-windowcontrols > button.minimize:active { background-color: rgb(189, 136, 48); }
-windowcontrols > button.maximize:active { background-color: rgb(70, 152, 72); }
-window:backdrop windowcontrols > button:not(:hover) { background-color: rgb(58, 58, 58); }
+windowcontrols > button.close    { background-color: rgb(@@rouge:rgbe@@); }
+windowcontrols > button.minimize { background-color: rgb(@@orange:rgbe@@); }
+windowcontrols > button.maximize { background-color: rgb(@@vert:rgbe@@); }
+windowcontrols > button:hover > image { color: rgb(@@glyphe:rgbe@@); }   /* symbole au survol */
+windowcontrols > button.close:active    { background-color: rgb(@@rouge:fonce:rgbe@@); }
+windowcontrols > button.minimize:active { background-color: rgb(@@orange:fonce:rgbe@@); }
+windowcontrols > button.maximize:active { background-color: rgb(@@vert:fonce:rgbe@@); }
+window:backdrop windowcontrols > button:not(:hover) { background-color: rgb(@@bouton_inactif:rgbe@@); }

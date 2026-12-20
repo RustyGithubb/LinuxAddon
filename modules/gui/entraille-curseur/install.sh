@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Applique le curseur macOS noir (MacTahoe-cursors) à KDE, aux applis GTK / XWayland et aux Flatpak.
+# Applique le curseur macOS noir (theme_curseur de theme.json, MacTahoe-cursors par défaut) à KDE, aux applis GTK / XWayland et aux Flatpak.
 set -euo pipefail
 
-THEME="MacTahoe-cursors"
+ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+THEME="$(python3 "$ICI/../entraille-variables/theme.py" valeur theme_curseur)"   # theme.json
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-curseur"
 DEFAUT="${XDG_DATA_HOME:-$HOME/.local/share}/icons/default"
 

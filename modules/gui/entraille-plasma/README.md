@@ -20,7 +20,9 @@ Thème Plasma **Entraille** : fonds des panneaux, du dock, des menus et popups d
 ```
 - Sans `sudo`.
 - Dépendances : `plasma-apply-desktoptheme`, `kreadconfig6`.
-- Aucun autre module requis ; prévu pour aller avec `entraille-couleurs`.
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- Prévu pour aller avec `entraille-couleurs`.
 
 ## Modifier l'aspect
 Réglages en haut de `generer.py`, puis `python3 generer.py && ./install.sh`.

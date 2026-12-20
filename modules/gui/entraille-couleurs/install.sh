@@ -4,6 +4,7 @@ set -euo pipefail
 
 NOM="Entraille"
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes"
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-couleurs"
 
@@ -23,6 +24,7 @@ fi
 # 2. Copie du schéma.
 mkdir -p "$DEST"
 install -m 644 "$ICI/$NOM.colors" "$DEST/$NOM.colors"
+python3 "$VARS" rendre "$DEST/$NOM.colors"
 
 # 3. Désactive la couleur d'accentuation, sinon elle recolore la sélection grise.
 kwriteconfig6 --file kdeglobals --group General --key AccentColor --delete

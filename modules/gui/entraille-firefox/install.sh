@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-firefox"
 IMPORT='@import url("entraille.css");'
 PREF='user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true); // entraille-firefox'
@@ -42,6 +43,7 @@ while IFS= read -r p; do
     # 2. Feuille Entraille, importée en tête de userChrome.css (@import doit être en premier).
     mkdir -p "$p/chrome"
     cp "$ICI/entraille.css" "$p/chrome/entraille.css"
+    python3 "$VARS" rendre "$p/chrome/entraille.css"
     if ! grep -qxF "$IMPORT" "$p/chrome/userChrome.css" 2>/dev/null; then
         { echo "$IMPORT"; cat "$p/chrome/userChrome.css" 2>/dev/null || true; } > "$p/chrome/userChrome.css.tmp"
         mv "$p/chrome/userChrome.css.tmp" "$p/chrome/userChrome.css"

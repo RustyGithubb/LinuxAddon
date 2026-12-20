@@ -6,34 +6,34 @@
 
 /* --- Formes ------------------------------------------------------------ */
 button, entry, spinbutton, combobox > box > button, .linked > button {
-    border-radius: 6px;
+    border-radius: @@rayon_petit@@px;
 }
 popover, popover.background, menu, .menu, .context-menu, tooltip, tooltip.background {
-    border-radius: 10px;
+    border-radius: @@rayon_popup@@px;
 }
 tooltip, tooltip.background {
-    border-radius: 6px;
+    border-radius: @@rayon_petit@@px;
 }
 
 /* --- Barres de titre (fenêtres qui dessinent la leur) --------------------- */
 headerbar, .titlebar:not(headerbar) {
     background-image: none;
-    background-color: #202020;
+    background-color: @@fond_barre_titre@@;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: none;
 }
 headerbar:backdrop, .titlebar:not(headerbar):backdrop {
-    background-color: #1c1c1c;
+    background-color: @@fond_fenetre@@;
 }
 
 /* --- Boutons fermer / réduire / agrandir : ronds Entraille ------------------ */
 headerbar button.titlebutton, .titlebar button.titlebutton {
-    min-width: 16px;
-    min-height: 16px;
+    min-width: @@bouton_titre_gtk@@px;
+    min-height: @@bouton_titre_gtk@@px;
     padding: 0;
-    margin: 0 3px;
+    margin: 0 @@ecart_titre_gtk@@px;
     border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(0, 0, 0, @@bord_bouton_alpha@@);
     background-image: none;
     box-shadow: none;
     color: transparent;          /* symbole caché au repos */
@@ -41,11 +41,11 @@ headerbar button.titlebutton, .titlebar button.titlebutton {
 headerbar button.titlebutton image, .titlebar button.titlebutton image {
     -gtk-icon-transform: scale(0.6);
 }
-button.titlebutton.close    { background-color: rgb(236, 95, 88); }
-button.titlebutton.minimize { background-color: rgb(236, 170, 60); }
-button.titlebutton.maximize { background-color: rgb(88, 190, 90); }
-button.titlebutton:hover    { color: rgb(50, 30, 28); }   /* symbole au survol */
-button.titlebutton.close:active    { background-color: rgb(189, 76, 70); }
-button.titlebutton.minimize:active { background-color: rgb(189, 136, 48); }
-button.titlebutton.maximize:active { background-color: rgb(70, 152, 72); }
-button.titlebutton:backdrop:not(:hover) { background-color: rgb(58, 58, 58); }
+button.titlebutton.close    { background-color: rgb(@@rouge:rgbe@@); }
+button.titlebutton.minimize { background-color: rgb(@@orange:rgbe@@); }
+button.titlebutton.maximize { background-color: rgb(@@vert:rgbe@@); }
+button.titlebutton:hover    { color: rgb(@@glyphe:rgbe@@); }   /* symbole au survol */
+button.titlebutton.close:active    { background-color: rgb(@@rouge:fonce:rgbe@@); }
+button.titlebutton.minimize:active { background-color: rgb(@@orange:fonce:rgbe@@); }
+button.titlebutton.maximize:active { background-color: rgb(@@vert:fonce:rgbe@@); }
+button.titlebutton:backdrop:not(:hover) { background-color: rgb(@@bouton_inactif:rgbe@@); }
