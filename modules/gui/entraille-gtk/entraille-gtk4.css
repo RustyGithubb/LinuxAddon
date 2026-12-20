@@ -1,0 +1,82 @@
+/*
+ * Entraille — GTK 4 et libadwaita.
+ * libadwaita ignore les thèmes GTK : on redéfinit ses couleurs (variables CSS depuis
+ * libadwaita 1.6, et anciennes couleurs nommées pour les versions précédentes).
+ */
+
+/* --- Palette Entraille -------------------------------------------------- */
+:root {
+    --accent-color: #c8c8c8;
+    --accent-bg-color: #585858;
+    --accent-fg-color: #ffffff;
+    --window-bg-color: #1c1c1c;
+    --window-fg-color: #e6e6e6;
+    --view-bg-color: #141414;
+    --view-fg-color: #e6e6e6;
+    --headerbar-bg-color: #202020;
+    --headerbar-fg-color: #e6e6e6;
+    --headerbar-backdrop-color: #1c1c1c;
+    --headerbar-shade-color: rgba(0, 0, 0, 0.36);
+    --sidebar-bg-color: #181818;
+    --sidebar-fg-color: #e6e6e6;
+    --sidebar-backdrop-color: #161616;
+    --secondary-sidebar-bg-color: #161616;
+    --card-bg-color: rgba(255, 255, 255, 0.04);
+    --card-fg-color: #e6e6e6;
+    --dialog-bg-color: #242424;
+    --dialog-fg-color: #e6e6e6;
+    --popover-bg-color: #242424;
+    --popover-fg-color: #e6e6e6;
+    --thumbnail-bg-color: #242424;
+    --destructive-bg-color: #b8524c;
+    --destructive-fg-color: #ffffff;
+    --destructive-color: #e06c6c;
+    --success-color: #82be82;
+    --warning-color: #deb464;
+    --error-color: #e06c6c;
+}
+
+@define-color accent_color #c8c8c8;
+@define-color accent_bg_color #585858;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color #1c1c1c;
+@define-color window_fg_color #e6e6e6;
+@define-color view_bg_color #141414;
+@define-color view_fg_color #e6e6e6;
+@define-color headerbar_bg_color #202020;
+@define-color headerbar_fg_color #e6e6e6;
+@define-color headerbar_backdrop_color #1c1c1c;
+@define-color sidebar_bg_color #181818;
+@define-color sidebar_fg_color #e6e6e6;
+@define-color card_bg_color rgba(255, 255, 255, 0.04);
+@define-color dialog_bg_color #242424;
+@define-color popover_bg_color #242424;
+@define-color popover_fg_color #e6e6e6;
+@define-color destructive_bg_color #b8524c;
+
+/* --- Boutons fermer / réduire / agrandir : ronds Entraille ------------------ */
+windowcontrols > button {
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
+    margin: 0 3px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    background-image: none;
+    box-shadow: none;
+}
+windowcontrols > button > image {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    color: transparent;          /* symbole caché au repos */
+    -gtk-icon-size: 10px;
+}
+windowcontrols > button.close    { background-color: rgb(236, 95, 88); }
+windowcontrols > button.minimize { background-color: rgb(236, 170, 60); }
+windowcontrols > button.maximize { background-color: rgb(88, 190, 90); }
+windowcontrols > button:hover > image { color: rgb(50, 30, 28); }   /* symbole au survol */
+windowcontrols > button.close:active    { background-color: rgb(189, 76, 70); }
+windowcontrols > button.minimize:active { background-color: rgb(189, 136, 48); }
+windowcontrols > button.maximize:active { background-color: rgb(70, 152, 72); }
+window:backdrop windowcontrols > button:not(:hover) { background-color: rgb(58, 58, 58); }

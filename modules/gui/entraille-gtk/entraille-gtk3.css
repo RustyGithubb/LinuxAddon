@@ -1,0 +1,51 @@
+/*
+ * Entraille — retouches GTK 3, chargées par-dessus le thème Breeze-Dark.
+ * Breeze-Dark reprend déjà la palette Entraille (colors.css écrit par KDE) :
+ * ici, seulement les formes, les barres de titre et leurs boutons.
+ */
+
+/* --- Formes ------------------------------------------------------------ */
+button, entry, spinbutton, combobox > box > button, .linked > button {
+    border-radius: 6px;
+}
+popover, popover.background, menu, .menu, .context-menu, tooltip, tooltip.background {
+    border-radius: 10px;
+}
+tooltip, tooltip.background {
+    border-radius: 6px;
+}
+
+/* --- Barres de titre (fenêtres qui dessinent la leur) --------------------- */
+headerbar, .titlebar:not(headerbar) {
+    background-image: none;
+    background-color: #202020;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: none;
+}
+headerbar:backdrop, .titlebar:not(headerbar):backdrop {
+    background-color: #1c1c1c;
+}
+
+/* --- Boutons fermer / réduire / agrandir : ronds Entraille ------------------ */
+headerbar button.titlebutton, .titlebar button.titlebutton {
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
+    margin: 0 3px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    background-image: none;
+    box-shadow: none;
+    color: transparent;          /* symbole caché au repos */
+}
+headerbar button.titlebutton image, .titlebar button.titlebutton image {
+    -gtk-icon-transform: scale(0.6);
+}
+button.titlebutton.close    { background-color: rgb(236, 95, 88); }
+button.titlebutton.minimize { background-color: rgb(236, 170, 60); }
+button.titlebutton.maximize { background-color: rgb(88, 190, 90); }
+button.titlebutton:hover    { color: rgb(50, 30, 28); }   /* symbole au survol */
+button.titlebutton.close:active    { background-color: rgb(189, 76, 70); }
+button.titlebutton.minimize:active { background-color: rgb(189, 136, 48); }
+button.titlebutton.maximize:active { background-color: rgb(70, 152, 72); }
+button.titlebutton:backdrop:not(:hover) { background-color: rgb(58, 58, 58); }

@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.entraille.decoration",
+        "Name": "Entraille",
+        "Description": "Décoration de fenêtres Entraille : sobre, sombre, boutons ronds façon macOS, coins arrondis.",
+        "License": "GPL",
+        "Version": "0.4"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "kcmodule": false,
+        "recommendedBorderSize": "None"
+    }
+}
