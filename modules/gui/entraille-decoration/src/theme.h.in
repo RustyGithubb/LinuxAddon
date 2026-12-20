@@ -1,0 +1,36 @@
+// Variables du thème Entraille (module entraille-variables), écrites à la construction par install.sh :
+// theme.py rendre → <dossier de construction>/theme.h. Mêmes valeurs que la décoration Aurorae (entraille-fenetres).
+#pragma once
+
+#include <QColor>
+
+namespace Entraille::Theme
+{
+constexpr qreal RAYON = @@rayon_fenetre@@;          // coins de la fenêtre
+constexpr qreal BOUTON = @@bouton_fenetre@@;         // diamètre des boutons
+constexpr int OMBRE = @@ombre_fenetre@@;             // étendue de l'ombre
+constexpr qreal OMBRE_ACTIVE = @@ombre_active@@;     // opacité de l'ombre, fenêtre active / inactive
+constexpr qreal OMBRE_INACTIVE = @@ombre_inactive@@;
+constexpr qreal HAUTEUR = @@hauteur_barre_titre@@;     // barre de titre
+constexpr qreal ECART = @@ecart_boutons_fenetre@@;     // entre deux boutons
+constexpr qreal MARGE = @@marge_boutons_fenetre@@;     // bord droit → premier bouton
+constexpr qreal POIGNEE = @@poignee_fenetre@@;         // zone invisible de redimensionnement
+constexpr int DECALAGE = @@decalage_ombre@@;           // ombre décalée vers le bas
+
+inline const QColor FOND_ACTIF(@@fond_barre_titre:rgb@@);
+inline const QColor FOND_INACTIF(@@fond_fenetre:rgb@@);
+inline const QColor REFLET_ACTIF(@@reflet_actif:rgb@@);
+inline const QColor REFLET_INACTIF(@@reflet_inactif:rgb@@);
+inline const QColor CONTOUR_ACTIF(@@contour_fenetre_actif:rgb@@);
+inline const QColor CONTOUR_INACTIF(@@contour_fenetre_inactif:rgb@@);
+inline const QColor TEXTE_ACTIF(@@texte_titre_actif:rgb@@);     // titre de la fenêtre
+inline const QColor TEXTE_INACTIF(@@texte_titre_inactif:rgb@@);
+
+inline const QColor ROUGE(@@rouge:rgb@@);
+inline const QColor ORANGE(@@orange:rgb@@);
+inline const QColor VERT(@@vert:rgb@@);
+inline const QColor GRIS_INACTIF(@@bouton_inactif:rgb@@);
+inline const QColor GRIS_DESACTIVE(@@bouton_desactive:rgb@@);
+inline const QColor GLYPHE(@@glyphe:rgb@@);
+inline const QColor SEPARATION(@@separation_barre:rgb@@);   // barre de titre / contenu
+}

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Réglages facultatifs, lus dans kwinrc [Effect-entraille_ouverture] (sinon valeurs de main.js). -->
+<!-- Réglages facultatifs, lus dans kwinrc [Effect-entraille_ouverture] (sinon valeurs de main.js).
+     Valeurs par défaut : variables du thème (module entraille-variables), écrites par install.sh. -->
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
     <kcfgfile name=""/>
     <group name="">
-        <entry name="DureeOuverture" type="UInt"><default>250</default></entry>
-        <entry name="DureeFermeture" type="UInt"><default>180</default></entry>
-        <entry name="EchelleOuverture" type="Double"><default>0.9</default></entry>
-        <entry name="EchelleFermeture" type="Double"><default>0.94</default></entry>
+        <entry name="DureeOuverture" type="UInt"><default>@@duree_ouverture@@</default></entry>
+        <entry name="DureeFermeture" type="UInt"><default>@@duree_fermeture@@</default></entry>
+        <entry name="EchelleOuverture" type="Double"><default>@@echelle_ouverture@@</default></entry>
+        <entry name="EchelleFermeture" type="Double"><default>@@echelle_fermeture@@</default></entry>
     </group>
 </kcfg>

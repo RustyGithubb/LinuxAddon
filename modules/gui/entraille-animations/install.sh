@@ -4,15 +4,16 @@ set -euo pipefail
 
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ID="entraille_ouverture"
-AGRANDIR="entraille_agrandir"   # étirement à l'agrandissement, 300 ms (remplace « maximize » de KWin)
+AGRANDIR="entraille_agrandir"   # étirement à l'agrandissement (remplace « maximize » de KWin)
 ETAT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxaddon/entraille-animations"
 QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
 [[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
-DUREE_GENIE=450     # ms : réduction / restauration (lampe magique)
+VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
+DUREE_GENIE="$(python3 "$VARS" valeur duree_genie)"     # ms : réduction / restauration (lampe magique)
 # Mouvement d'agrandissement PARTAGÉ : étirement des fenêtres ET extension de la barre de entraille-ilot
 # (qui lit les mêmes clés). Courbe = nom QEasingCurve (InOutCubic, OutCubic, InOutSine…).
-DUREE_AGRANDIR=400
-COURBE_AGRANDIR=InOutCubic
+DUREE_AGRANDIR="$(python3 "$VARS" valeur duree_agrandir)"
+COURBE_AGRANDIR="$(python3 "$VARS" valeur courbe_agrandir)"
 
 # Clés kwinrc touchées : "groupe|clé"
 CLES=(
@@ -25,11 +26,17 @@ CLES=(
 
 # 1. Installe ou met à jour les effets.
 # (« --show » ne signale pas un paquet absent : on teste son dossier.)
+# Copie aux valeurs du thème (module entraille-variables), installée à la place des sources.
+RENDU="$(mktemp -d)"
+trap 'rm -rf "$RENDU"' EXIT
+cp -r "$ICI/$ID" "$RENDU/$ID"
+cp -r "$ICI/$AGRANDIR" "$RENDU/$AGRANDIR"
+python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 for e in "$ID" "$AGRANDIR"; do
     if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/kwin/effects/$e" ]]; then
-        kpackagetool6 --type KWin/Effect --upgrade "$ICI/$e"
+        kpackagetool6 --type KWin/Effect --upgrade "$RENDU/$e"
     else
-        kpackagetool6 --type KWin/Effect --install "$ICI/$e"
+        kpackagetool6 --type KWin/Effect --install "$RENDU/$e"
     fi
 done
 

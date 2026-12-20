@@ -25,7 +25,9 @@ puis sélectionne la décoration (`kwinrc [org.kde.kdecoration2] library=org.ent
 - **Nécessite `sudo`** (installation du greffon).
 - Paquets : `kdecoration-devel`, `extra-cmake-modules`, `kf6-kcoreaddons-devel` (EPEL), `qt6-qtbase-devel`,
   `cmake`, `gcc-c++`.
-- Aucun autre module requis ; `entraille-fenetres` reste disponible en repli.
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à la construction
+  (`src/theme.h.in` → `theme.h`) par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- `entraille-fenetres` reste disponible en repli.
 
 ## Fichiers touchés
 - `/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.entraille.decoration.so`

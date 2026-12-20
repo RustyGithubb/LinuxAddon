@@ -12,6 +12,9 @@ GROUPE="org.kde.kdecoration2"
 
 # 1. Compilation (dossier de construction hors du dépôt).
 cmake -S "$ICI/src" -B "$CONSTRUCTION" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+# Variables du thème (module entraille-variables) → theme.h dans le dossier de construction.
+cp "$ICI/src/theme.h.in" "$CONSTRUCTION/theme.h"
+python3 "$ICI/../entraille-variables/theme.py" rendre "$CONSTRUCTION/theme.h"
 cmake --build "$CONSTRUCTION" -j"$(nproc)"
 
 # 2. Installation du greffon.

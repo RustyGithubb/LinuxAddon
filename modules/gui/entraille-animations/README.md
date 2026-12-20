@@ -20,7 +20,9 @@ Animations des fenêtres façon macOS.
 Les durées suivent le réglage global de vitesse des animations de KDE.
 
 ## Dépendances
-- Aucun module requis. Avec `entraille-dock` (≥ publication des positions d'icônes) pour que le génie vise le dock ;
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+- Avec `entraille-dock` (≥ publication des positions d'icônes) pour que le génie vise le dock ;
   sinon il vise le gestionnaire de tâches en place.
 - Pas de `sudo`.
 

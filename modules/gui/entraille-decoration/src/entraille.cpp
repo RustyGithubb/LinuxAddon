@@ -1,4 +1,5 @@
 #include "entraille.h"
+#include "theme.h"     // variables du thème, écrit par install.sh depuis theme.h.in
 
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/DecorationSettings>
@@ -17,35 +18,11 @@ K_PLUGIN_FACTORY_WITH_JSON(EntrailleFactory, "metadata.json", registerPlugin<Ent
 namespace Entraille
 {
 
-// --- Réglages (mêmes valeurs que le module entraille-fenetres) ----------------
+// --- Réglages propres à la décoration (tailles, couleurs, boutons, ombre : theme.h) ---
 namespace
 {
-constexpr qreal HAUTEUR = 28;        // barre de titre
-constexpr qreal RAYON = 10;          // coins de la fenêtre
-constexpr qreal BOUTON = 14;         // diamètre des boutons
-constexpr qreal ECART = 8;           // entre deux boutons
-constexpr qreal MARGE = 12;          // bord droit → premier bouton
-constexpr qreal POIGNEE = 5;         // zone invisible de redimensionnement autour de la fenêtre
-constexpr int OMBRE = 24;            // étendue de l'ombre
-constexpr int DECALAGE = 4;          // ombre décalée vers le bas
-
-const QColor FOND_ACTIF(32, 32, 32);
-const QColor FOND_INACTIF(28, 28, 28);
-const QColor REFLET_ACTIF(46, 46, 46);
-const QColor REFLET_INACTIF(38, 38, 38);
-const QColor SEPARATION(18, 18, 18);
+using namespace Theme;
 constexpr qreal EPAISSEUR_CONTOUR = 1;     // px
-const QColor CONTOUR_ACTIF(10, 10, 10);     // fin contour autour de la fenêtre (comme la version Aurorae)
-const QColor CONTOUR_INACTIF(12, 12, 12);
-const QColor TEXTE_ACTIF(220, 220, 220);
-const QColor TEXTE_INACTIF(120, 120, 120);
-
-const QColor ROUGE(236, 95, 88);
-const QColor ORANGE(236, 170, 60);
-const QColor VERT(88, 190, 90);
-const QColor GRIS_INACTIF(58, 58, 58);
-const QColor GRIS_DESACTIVE(46, 46, 46);
-const QColor GLYPHE(50, 30, 28);
 
 // Ombre : un carré arrondi flouté (trois flous en boîte ≈ flou gaussien), calculé une seule fois.
 std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(qreal force)
@@ -119,12 +96,12 @@ std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(qreal force)
 
 std::shared_ptr<KDecoration3::DecorationShadow> ombreActive()
 {
-    static auto o = creerOmbre(0.55);
+    static auto o = creerOmbre(OMBRE_ACTIVE);
     return o;
 }
 std::shared_ptr<KDecoration3::DecorationShadow> ombreInactive()
 {
-    static auto o = creerOmbre(0.30);
+    static auto o = creerOmbre(OMBRE_INACTIVE);
     return o;
 }
 } // namespace

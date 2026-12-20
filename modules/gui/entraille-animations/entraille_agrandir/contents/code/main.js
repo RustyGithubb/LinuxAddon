@@ -24,8 +24,8 @@ class MaximizeEffect {
     // Durée et courbe PARTAGÉES avec l'extension de la barre de entraille-ilot : une seule source,
     // ~/.config/kwinrc [Effect-entraille_agrandir] Duree (ms) / Courbe (nom QEasingCurve, ex. InOutCubic).
     loadConfig() {
-        this.duration = animationTime(effect.readConfig("Duree", 300));
-        const courbe = QEasingCurve[effect.readConfig("Courbe", "InOutCubic")];
+        this.duration = animationTime(effect.readConfig("Duree", @@duree_agrandir@@));
+        const courbe = QEasingCurve[effect.readConfig("Courbe", "@@courbe_agrandir@@")];
         this.courbe = (typeof courbe === "number") ? courbe : QEasingCurve.InOutCubic;
     }
 

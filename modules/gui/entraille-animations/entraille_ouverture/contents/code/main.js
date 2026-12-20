@@ -7,10 +7,11 @@
 "use strict";
 
 // --- Réglages par défaut (modifiables dans kwinrc [Effect-entraille_ouverture]) ---
-const DUREE_OUVERTURE = 250;     // ms
-const DUREE_FERMETURE = 180;     // ms
-const ECHELLE_OUVERTURE = 0.9;   // taille de départ
-const ECHELLE_FERMETURE = 0.94;  // taille d'arrivée
+// Valeurs entre doubles arobases : variables du thème (module entraille-variables), écrites par install.sh.
+const DUREE_OUVERTURE = @@duree_ouverture@@;     // ms
+const DUREE_FERMETURE = @@duree_fermeture@@;     // ms
+const ECHELLE_OUVERTURE = @@echelle_ouverture@@;   // taille de départ
+const ECHELLE_FERMETURE = @@echelle_fermeture@@;  // taille d'arrivée
 // ---------------------------------------------------------------------------------
 
 const exclus = {
