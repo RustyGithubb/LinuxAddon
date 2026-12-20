@@ -1,0 +1,20 @@
+[package]
+name = "visceral-settings"
+description = "Visceral Settings : réglages du thème Entraille (KDE Plasma)"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+
+[dependencies]
+eframe = { version = "0.37.0", features = ["glow"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+directories = "6.0.0"
+# Capture de la fenêtre par l'app elle-même (développement : VISCERAL_CAPTURE).
+image = { version = "0.25", default-features = false, features = ["png"] }
+# Démarrage en X11 (main.rs) : même version que celle d'eframe.
+winit = { version = "0.30", default-features = false, features = ["x11"] }
+
+# `cargo run` : dépendances optimisées (interface fluide), code de l'app compilé vite.
+[profile.dev.package."*"]
+opt-level = 2

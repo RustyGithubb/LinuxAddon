@@ -1,0 +1,694 @@
+//! Description des réglages du thème Entraille (PARAMETRES.md, racine du dépôt) : un onglet = une
+//! liste de sections, une section = une liste de réglages. Les onglets ne codent aucun réglage en
+//! dur : ils parcourent ce schéma.
+
+use crate::app::Tab;
+
+/// Contrôle d'un réglage.
+#[derive(Clone, Copy)]
+pub enum Ctrl {
+    Color,
+    /// Curseur : bornes, pas, unité, décimales.
+    Slider {
+        min: f64,
+        max: f64,
+        step: f64,
+        unit: &'static str,
+        decimals: usize,
+    },
+    Toggle,
+    Choice(&'static [&'static str]),
+    Text,
+}
+
+/// Ce qu'il faut pour qu'un changement s'applique.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Apply {
+    /// Réinstallation du module.
+    Reinstall,
+    /// Réinstallation et redémarrage de Plasma.
+    Plasma,
+    /// Clés KWin lues à chaud.
+    Kwin,
+    /// Recompilation (sudo).
+    Compile,
+}
+
+impl Apply {
+    pub fn label(self) -> &'static str {
+        match self {
+            Apply::Reinstall => t!("Réinstallation", "Reinstall"),
+            Apply::Plasma => t!("Réinstallation, redémarre Plasma", "Reinstall, restarts Plasma"),
+            Apply::Kwin => t!("Direct", "Live"),
+            Apply::Compile => t!("Recompilation, sudo", "Rebuild, sudo"),
+        }
+    }
+}
+
+pub struct Param {
+    /// Clé de theme.json ; `None` : valeur encore en dur dans un module (pas encore migrée).
+    pub key: Option<&'static str>,
+    pub label: &'static str,
+    pub hint: &'static str,
+    pub ctrl: Ctrl,
+    pub apply: Apply,
+    /// Modules à réinstaller quand la valeur change.
+    pub modules: &'static [&'static str],
+    /// Valeur affichée tant que le réglage n'est pas migré.
+    pub fixed: &'static str,
+}
+
+pub struct Section {
+    pub title: &'static str,
+    pub params: &'static [Param],
+}
+
+const fn p(key: &'static str, label: &'static str, hint: &'static str, ctrl: Ctrl, apply: Apply, modules: &'static [&'static str]) -> Param {
+    Param { key: Some(key), label, hint, ctrl, apply, modules, fixed: "" }
+}
+
+/// Réglage pas encore migré dans theme.json (valeur affichée, grisée).
+const fn fixe(label: &'static str, hint: &'static str, fixed: &'static str, ctrl: Ctrl, apply: Apply) -> Param {
+    Param { key: None, label, hint, ctrl, apply, modules: &[], fixed }
+}
+
+const fn px(min: f64, max: f64) -> Ctrl {
+    Ctrl::Slider { min, max, step: 1.0, unit: " px", decimals: 0 }
+}
+const fn ms(min: f64, max: f64) -> Ctrl {
+    Ctrl::Slider { min, max, step: 10.0, unit: " ms", decimals: 0 }
+}
+const fn ratio(min: f64, max: f64) -> Ctrl {
+    Ctrl::Slider { min, max, step: 0.01, unit: "", decimals: 2 }
+}
+
+use Apply::*;
+use Ctrl::{Color, Toggle};
+
+// Modules par famille de fichiers.
+const COULEURS_QT_GTK: &[&str] = &["entraille-couleurs", "entraille-kvantum", "entraille-gtk"];
+const FENETRES: &[&str] = &["entraille-decoration", "entraille-fenetres"];
+const BOUTONS: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur"];
+const ANIMATIONS: &[&str] = &["entraille-animations"];
+
+const GENERAL: &[Section] = &[
+    Section {
+        title: "Partagés",
+        params: &[
+            p(
+                "fond_fenetre",
+                "Fond des fenêtres",
+                "Applis, panneaux, popups, Spotlight",
+                Color,
+                Compile,
+                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-plasma", "entraille-decoration", "entraille-fenetres", "entraille-lanceur"],
+            ),
+            p("texte", "Texte", "Applis, dock, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-lanceur"]),
+            p("texte_discret", "Texte secondaire", "Applis, points du dock, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-dock", "entraille-lanceur"]),
+            p("selection", "Sélection", "Applis, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-lanceur"]),
+            p("fond_ilot", "Fond de la pilule et du dock", "Pilule, barre, déplié, dock", Color, Plasma, ILOT_DOCK),
+            p(
+                "rouge",
+                "Rouge (bouton fermer)",
+                "Fenêtres, GTK, Firefox, pilule, dock, Spotlight",
+                Color,
+                Compile,
+                &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-ilot"],
+            ),
+            p("orange", "Orange (bouton réduire)", "Fenêtres, GTK, Firefox, Spotlight", Color, Compile, BOUTONS),
+            p(
+                "vert",
+                "Vert (bouton agrandir)",
+                "Fenêtres, GTK, Firefox, pilule, Spotlight",
+                Color,
+                Compile,
+                &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-ilot"],
+            ),
+            p("glyphe", "Symbole des boutons ronds", "Croix, tiret au survol ; texte des boutons de Spotlight", Color, Compile, BOUTONS),
+            p("contour_alpha", "Contour blanc", "Popups, pilule, dock", ratio(0.0, 0.3), Reinstall, &["entraille-plasma", "entraille-ilot", "entraille-dock"]),
+            p(
+                "bord_bouton_alpha",
+                "Contour des boutons ronds",
+                "GTK, Firefox, dock, Spotlight",
+                ratio(0.0, 0.6),
+                Reinstall,
+                &["entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur"],
+            ),
+            p(
+                "rayon_popup",
+                "Rayon des menus et popups",
+                "Plasma, GTK, Qt, fond du dock",
+                px(0.0, 20.0),
+                Reinstall,
+                &["entraille-plasma", "entraille-gtk", "entraille-kvantum", "entraille-dock"],
+            ),
+            p("duree_agrandir", "Agrandissement", "Fenêtres et étalement de la pilule", ms(100.0, 800.0), Kwin, &["entraille-animations", "entraille-ilot"]),
+            p(
+                "courbe_agrandir",
+                "Courbe de l'agrandissement",
+                "Fenêtres et pilule",
+                Ctrl::Choice(&["Linear", "InOutCubic", "OutCubic", "InOutQuad", "OutQuad", "InOutSine", "OutBack"]),
+                Kwin,
+                &["entraille-animations", "entraille-ilot"],
+            ),
+        ],
+    },
+    Section {
+        title: "Couleurs du thème",
+        params: &[
+            p(
+                "fond_barre_titre",
+                "Fond de la barre de titre",
+                "Barre de titre, en-têtes",
+                Color,
+                Compile,
+                &["entraille-couleurs", "entraille-gtk", "entraille-decoration", "entraille-fenetres"],
+            ),
+            p("fond_vue", "Fond des contenus", "Listes, champs de saisie", Color, Reinstall, COULEURS_QT_GTK),
+            p("fond_dialogue", "Fond des dialogues", "Dialogues, popovers, infobulles", Color, Reinstall, COULEURS_QT_GTK),
+            p("fond_complementaire", "Fond complémentaire", "Panneaux KDE", Color, Reinstall, &["entraille-couleurs"]),
+            p("fond_bouton_qt", "Fond des boutons Qt", "Repos", Color, Reinstall, &["entraille-couleurs"]),
+            p("fond_bouton_qt_alt", "Fond des boutons Qt (alterné)", "Alterné, Kvantum", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum"]),
+            p("texte_inactif_qt", "Texte inactif (Qt)", "Fenêtre inactive", Color, Reinstall, &["entraille-kvantum"]),
+            p("texte_desactive_qt", "Texte désactivé (Qt)", "Éléments grisés", Color, Reinstall, &["entraille-kvantum"]),
+            p("accent", "Accent", "Liens, focus", Color, Reinstall, COULEURS_QT_GTK),
+            p("negatif", "Erreur", "Messages d'erreur", Color, Reinstall, &["entraille-couleurs", "entraille-gtk"]),
+            p("neutre", "Avertissement", "Messages d'avertissement", Color, Reinstall, &["entraille-couleurs", "entraille-gtk"]),
+            p("positif", "Succès", "Messages de réussite", Color, Reinstall, &["entraille-couleurs", "entraille-gtk"]),
+            p("fond_destructif_gtk", "Fond destructif GTK", "Boutons « Supprimer »", Color, Reinstall, &["entraille-gtk"]),
+        ],
+    },
+    Section {
+        title: "Fenêtres",
+        params: &[
+            p("rayon_fenetre", "Rayon des coins", "Décoration native et Aurorae", px(0.0, 20.0), Compile, FENETRES),
+            p("hauteur_barre_titre", "Hauteur de la barre de titre", "Décoration native", px(22.0, 40.0), Compile, &["entraille-decoration"]),
+            p("bouton_fenetre", "Diamètre des boutons", "Fermer, réduire, agrandir", px(10.0, 20.0), Compile, FENETRES),
+            p("ecart_boutons_fenetre", "Écart entre boutons", "Barre de titre", px(0.0, 24.0), Compile, FENETRES),
+            p("marge_boutons_fenetre", "Marge du bord", "Bord → premier bouton", px(0.0, 24.0), Compile, FENETRES),
+            fixe("Côté des boutons", "Décoration native : toujours à droite", "Droite", Ctrl::Choice(&["Gauche", "Droite"]), Reinstall),
+            p("bouton_inactif", "Boutons d'une fenêtre inactive", "Gris", Color, Compile, BOUTONS),
+            p("bouton_desactive", "Boutons désactivés", "Gris foncé", Color, Compile, FENETRES),
+            p("reflet_actif", "Reflet (fenêtre active)", "Haut de la barre de titre", Color, Compile, FENETRES),
+            p("reflet_inactif", "Reflet (fenêtre inactive)", "Haut de la barre de titre", Color, Compile, FENETRES),
+            p("contour_fenetre_actif", "Contour (fenêtre active)", "Liseré de 1 px", Color, Compile, FENETRES),
+            p("contour_fenetre_inactif", "Contour (fenêtre inactive)", "Liseré de 1 px", Color, Compile, FENETRES),
+            p("separation_barre", "Séparation barre / contenu", "Décoration native", Color, Compile, &["entraille-decoration"]),
+            p("texte_titre_actif", "Titre (fenêtre active)", "Texte de la barre de titre", Color, Compile, FENETRES),
+            p("texte_titre_inactif", "Titre (fenêtre inactive)", "Texte de la barre de titre", Color, Compile, FENETRES),
+            p("alignement_titre", "Alignement du titre", "Aurorae", Ctrl::Choice(&["Left", "Center", "Right"]), Reinstall, &["entraille-fenetres"]),
+            p("ombre_fenetre", "Taille de l'ombre", "Autour des fenêtres", px(0.0, 48.0), Compile, FENETRES),
+            p("decalage_ombre", "Décalage de l'ombre", "Vers le bas, décoration native", px(0.0, 12.0), Compile, &["entraille-decoration"]),
+            p("ombre_active", "Opacité de l'ombre (active)", "0 à 1", ratio(0.0, 1.0), Compile, FENETRES),
+            p("ombre_inactive", "Opacité de l'ombre (inactive)", "0 à 1", ratio(0.0, 1.0), Compile, FENETRES),
+            p("poignee_fenetre", "Zone de redimensionnement", "Invisible, autour de la fenêtre", px(0.0, 12.0), Compile, &["entraille-decoration"]),
+        ],
+    },
+    Section {
+        title: "Menus et popups",
+        params: &[
+            p("rayon_petit", "Rayon des petits éléments", "Infobulles, boutons, champs", px(0.0, 12.0), Reinstall, &["entraille-plasma", "entraille-gtk", "entraille-kvantum"]),
+            p("opacite_popups", "Opacité des popups", "Thème Plasma", ratio(0.8, 1.0), Reinstall, &["entraille-plasma"]),
+            p("ombre_popups", "Ombre des popups", "Taille", px(0.0, 40.0), Reinstall, &["entraille-plasma"]),
+            p("ombre_popups_alpha", "Opacité de l'ombre des popups", "0 à 1", ratio(0.0, 1.0), Reinstall, &["entraille-plasma"]),
+            p("flou_popups", "Flou derrière les popups", "Thème Plasma", Toggle, Reinstall, &["entraille-plasma"]),
+        ],
+    },
+    Section {
+        title: "Applications Qt",
+        params: &[
+            p(
+                "gris_bouton_qt",
+                "Gris des boutons : repos",
+                "Niveau de gris 0–255",
+                Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
+                Reinstall,
+                &["entraille-kvantum"],
+            ),
+            p(
+                "gris_bouton_survol_qt",
+                "Gris des boutons : survol",
+                "Niveau de gris 0–255",
+                Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
+                Reinstall,
+                &["entraille-kvantum"],
+            ),
+            p(
+                "gris_bouton_appui_qt",
+                "Gris des boutons : appui",
+                "Niveau de gris 0–255",
+                Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
+                Reinstall,
+                &["entraille-kvantum"],
+            ),
+            p(
+                "gris_bouton_coche_qt",
+                "Gris des boutons : coché",
+                "Niveau de gris 0–255",
+                Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
+                Reinstall,
+                &["entraille-kvantum"],
+            ),
+            p("contour_bouton_qt", "Contour des boutons", "Opacité au repos", ratio(0.0, 0.3), Reinstall, &["entraille-kvantum"]),
+            p("contour_bouton_actif_qt", "Contour des boutons (appui, coché)", "Opacité", ratio(0.0, 0.3), Reinstall, &["entraille-kvantum"]),
+            p("contour_champ_actif_qt", "Contour d'un champ actif", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum"]),
+            p("defilement_qt", "Barre de défilement", "Largeur", px(4.0, 16.0), Reinstall, &["entraille-kvantum"]),
+            p("defilement_alpha", "Barre de défilement : opacité", "Repos", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum"]),
+            p("defilement_survol_alpha", "Barre de défilement : survol", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum"]),
+            p("defilement_appui_alpha", "Barre de défilement : appui", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum"]),
+            p("curseur_qt", "Curseurs (sliders) : épaisseur", "Rail", px(2.0, 12.0), Reinstall, &["entraille-kvantum"]),
+            p("poignee_curseur_qt", "Curseurs (sliders) : poignée", "Taille", px(8.0, 24.0), Reinstall, &["entraille-kvantum"]),
+            p("icones_petites_qt", "Petites icônes", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum"]),
+            p("icones_grandes_qt", "Grandes icônes", "Qt", px(24.0, 64.0), Reinstall, &["entraille-kvantum"]),
+            p("icones_boutons_qt", "Icônes des boutons", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum"]),
+            p("espacement_qt", "Espacement des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
+            p("marge_qt", "Marge des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
+            p("ombre_menus_qt", "Ombre des menus", "Profondeur", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
+            p("symboles_qt", "Gris des symboles", "Flèches, coches", Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 }, Reinstall, &["entraille-kvantum"]),
+            p(
+                "symboles_off_qt",
+                "Gris des symboles désactivés",
+                "Flèches, coches",
+                Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
+                Reinstall,
+                &["entraille-kvantum"],
+            ),
+        ],
+    },
+    Section {
+        title: "GTK, Firefox, Rider",
+        params: &[
+            p("bouton_titre_gtk", "Boutons de barre de titre GTK", "Diamètre", px(10.0, 24.0), Reinstall, &["entraille-gtk"]),
+            p("ecart_titre_gtk", "Écart des boutons GTK", "De chaque côté", px(0.0, 8.0), Reinstall, &["entraille-gtk"]),
+            p("cartes_gtk", "Fond des cartes GTK", "Blanc translucide", ratio(0.0, 0.2), Reinstall, &["entraille-gtk"]),
+            p("barre_laterale_gtk", "Barre latérale GTK", "Fond", Color, Reinstall, &["entraille-gtk"]),
+            p("barre_laterale_gtk_2", "Barre latérale GTK (secondaire)", "Fond, fenêtre inactive", Color, Reinstall, &["entraille-gtk"]),
+            fixe("Boutons ronds dans Firefox", "Module entraille-firefox", "Activé", Toggle, Reinstall),
+            fixe("Barre de titre native dans Rider", "Module entraille-rider", "Activée", Toggle, Reinstall),
+        ],
+    },
+    Section {
+        title: "Animations",
+        params: &[
+            p("duree_ouverture", "Ouverture d'une fenêtre", "Durée", ms(0.0, 600.0), Kwin, ANIMATIONS),
+            p("duree_fermeture", "Fermeture d'une fenêtre", "Durée", ms(0.0, 600.0), Kwin, ANIMATIONS),
+            p("echelle_ouverture", "Taille au début de l'ouverture", "Échelle", ratio(0.5, 1.0), Kwin, ANIMATIONS),
+            p("echelle_fermeture", "Taille à la fin de la fermeture", "Échelle", ratio(0.5, 1.0), Kwin, ANIMATIONS),
+            p("duree_genie", "Effet génie (réduction)", "Durée", ms(100.0, 1000.0), Kwin, ANIMATIONS),
+            fixe("Effets KDE remplacés", "scale, glide, fade, squash, maximize", "Désactivés", Toggle, Kwin),
+        ],
+    },
+    Section {
+        title: "Curseur et disposition",
+        params: &[
+            p("theme_curseur", "Thème de curseur", "Nom d'un thème installé", Ctrl::Text, Reinstall, &["entraille-curseur"]),
+            fixe("Hauteur de la barre du haut", "En unités de grille KDE", "1,6", ratio(1.0, 3.0), Reinstall),
+            fixe("Hauteur du dock", "= taille des icônes", "3,5", ratio(2.0, 6.0), Reinstall),
+            fixe("Dock flottant", "Jamais masqué", "Activé", Toggle, Reinstall),
+        ],
+    },
+];
+
+const ILOT: &[&str] = &["entraille-ilot"];
+const ILOT_DOCK: &[&str] = &["entraille-ilot", "entraille-dock"];
+const DOCK: &[&str] = &["entraille-dock"];
+const LANCEUR: &[&str] = &["entraille-lanceur"];
+const fn alpha() -> Ctrl {
+    ratio(0.0, 1.0)
+}
+
+const PILULE: &[Section] = &[
+    Section {
+        title: "Forme et apparence",
+        params: &[
+            p("largeur_ilot", "Largeur de l'îlot", "Pilule, déplié, hub", px(320.0, 600.0), Plasma, ILOT),
+            p("hauteur_pilule", "Hauteur de la pilule", "Repliée", px(24.0, 36.0), Plasma, ILOT),
+            p("ecart_haut", "Écart avec le haut de l'écran", "Pilule détachée", px(0.0, 12.0), Plasma, ILOT),
+            p("ilot_colle", "Pilule collée au bord", "Façon encoche", Toggle, Plasma, ILOT),
+            p("oreille_encoche", "Raccords de l'encoche", "Rayon", px(0.0, 24.0), Plasma, ILOT),
+            p("rayon_ilot", "Rayon de l'îlot déplié", "Coins", px(0.0, 40.0), Plasma, ILOT),
+            p("ombre_pilule", "Ombre sous la pilule", "Pilule et déplié", Toggle, Plasma, ILOT),
+            p("marge_ombre", "Marge de l'ombre", "Place réservée autour de l'îlot", px(0.0, 16.0), Plasma, ILOT),
+            p("portee_ombre_pilule", "Portée de l'ombre (pilule)", "Repliée", px(0.0, 16.0), Plasma, ILOT),
+            p("portee_ombre_deplie", "Portée de l'ombre (déplié)", "Îlot déplié", px(0.0, 16.0), Plasma, ILOT),
+            p("zoom_pilule", "Zoom au survol de la pilule", "Échelle", ratio(1.0, 1.1), Plasma, ILOT),
+            p("marge_pilule", "Marge intérieure (pilule)", "Repliée", px(8.0, 32.0), Plasma, ILOT),
+            p("marge_depliee", "Marge intérieure (déplié)", "Îlot déplié, hub", px(8.0, 32.0), Plasma, ILOT),
+        ],
+    },
+    Section {
+        title: "Fond aquarelle",
+        params: &[
+            p("fond_aquarelle", "Fond aquarelle", "Fond d'écran flouté derrière l'îlot", Toggle, Plasma, ILOT),
+            p("fond_voile_alpha", "Opacité du voile", "0 à 1", alpha(), Plasma, ILOT),
+            p("fond_flou", "Rayon du flou", "0 à 128", px(0.0, 128.0), Plasma, ILOT),
+            p("fond_saturation", "Saturation ajoutée", "0 à 1", alpha(), Plasma, ILOT),
+        ],
+    },
+    Section {
+        title: "Couleurs et styles",
+        params: &[
+            p("texte_ilot", "Texte", "Îlot", Color, Plasma, ILOT),
+            p("texte_doux_ilot", "Texte doux", "Légendes, secondaires", Color, Plasma, ILOT),
+            p("encre_ilot", "Encre", "Icône sur fond clair", Color, Plasma, ILOT),
+            p("bleu_ilot", "Bleu", "Contrôles actifs (Wi-Fi, Bluetooth…)", Color, Plasma, ILOT),
+            p("orange_ilot", "Orange", "Contrôles", Color, Plasma, ILOT),
+            p("jaune_ilot", "Jaune", "Contrôles", Color, Plasma, ILOT),
+            p("violet_ilot", "Violet", "Ne pas déranger", Color, Plasma, ILOT),
+            p("survol_alpha", "Gris de survol", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
+            p("tuile_alpha", "Gris des tuiles", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
+            p("tuile_survol_alpha", "Gris des tuiles (survol)", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
+            p("controle_alpha", "Gris des contrôles", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
+            p("controle_survol_alpha", "Gris des contrôles (survol)", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
+            p("remplissage_alpha", "Remplissage des grands curseurs", "Volume, luminosité", alpha(), Plasma, ILOT),
+            p("police_legende", "Texte : légende", "Taille", px(8.0, 16.0), Plasma, ILOT),
+            p("police_corps", "Texte : corps", "Taille", px(10.0, 18.0), Plasma, ILOT),
+            p("police_titre", "Texte : titre", "Taille", px(12.0, 22.0), Plasma, ILOT),
+            p("police_heure", "Texte : heure", "Taille, déplié", px(24.0, 56.0), Plasma, ILOT),
+            p("rayon_tuile", "Rayon des tuiles", "Hub", px(0.0, 32.0), Plasma, ILOT),
+            p("rayon_ligne", "Rayon des lignes", "Listes", px(0.0, 24.0), Plasma, ILOT),
+            p("rayon_bouton", "Rayon des boutons", "Petits boutons", px(0.0, 16.0), Plasma, ILOT),
+            p("rond_petit", "Bouton rond : petit", "Diamètre", px(20.0, 40.0), Plasma, ILOT),
+            p("rond_moyen", "Bouton rond : moyen", "Diamètre", px(28.0, 52.0), Plasma, ILOT),
+            p("rond_grand", "Bouton rond : grand", "Diamètre", px(36.0, 64.0), Plasma, ILOT),
+            p("icone_ilot", "Icônes", "Taille", px(12.0, 28.0), Plasma, ILOT),
+        ],
+    },
+    Section {
+        title: "Mouvement",
+        params: &[
+            p("duree_ressort", "Ressort", "Dépliage, pages", ms(100.0, 1000.0), Plasma, ILOT),
+            p("duree_rapide", "Animation rapide", "Survols, petits changements", ms(50.0, 500.0), Plasma, ILOT),
+            p("duree_fondu", "Fondu", "Apparitions", ms(50.0, 800.0), Plasma, ILOT),
+            p("delai_repli", "Délai avant repli", "Souris sortie", ms(100.0, 1500.0), Plasma, ILOT),
+            p("delai_fermeture_hub", "Délai avant fermeture du hub", "Souris sortie", ms(200.0, 3000.0), Plasma, ILOT),
+            p("glissement_pages", "Glissement des pages", "Distance", px(0.0, 96.0), Plasma, ILOT),
+        ],
+    },
+    Section {
+        title: "Comportement",
+        params: &[
+            p("barre_etendue", "Barre étendue (fenêtre agrandie)", "La pilule s'étale en barre", Toggle, Plasma, ILOT),
+            p("duree_activite", "Volume / luminosité dans la pilule", "Durée d'affichage", ms(0.0, 5000.0), Plasma, ILOT),
+            p("duree_batterie", "Chargeur branché / débranché", "Durée d'affichage", ms(0.0, 5000.0), Plasma, ILOT),
+            p("seuil_faible_1", "Batterie faible : 1er seuil", "Pourcentage", Ctrl::Slider { min: 0.0, max: 50.0, step: 1.0, unit: " %", decimals: 0 }, Plasma, ILOT),
+            p("seuil_faible_2", "Batterie faible : 2e seuil", "Pourcentage", Ctrl::Slider { min: 0.0, max: 50.0, step: 1.0, unit: " %", decimals: 0 }, Plasma, ILOT),
+            p("seuil_faible_3", "Batterie faible : 3e seuil", "Pourcentage", Ctrl::Slider { min: 0.0, max: 50.0, step: 1.0, unit: " %", decimals: 0 }, Plasma, ILOT),
+            p("duree_faible", "Batterie faible : affichage", "Durée", ms(0.0, 10000.0), Plasma, ILOT),
+            p("duree_notif", "Notifications dans la pilule", "Durée (critique : 10 s)", ms(1000.0, 15000.0), Plasma, ILOT),
+            p("hauteur_notif", "Hauteur d'une notification", "Déplié", px(48.0, 120.0), Plasma, ILOT),
+            p(
+                "position_notifs",
+                "Position des notifications KDE",
+                "Bulles cachées sous l'îlot",
+                Ctrl::Choice(&["TopCenter", "TopRight", "TopLeft", "BottomCenter", "BottomRight", "BottomLeft"]),
+                Plasma,
+                ILOT,
+            ),
+            p("bouton_musique", "Bouton musique dans la pilule", "Note à gauche", Toggle, Plasma, ILOT),
+            p("format_date_pilule", "Format de la date (pilule)", "Format Qt", Ctrl::Text, Plasma, ILOT),
+            p("format_date_deplie", "Format de la date (déplié)", "Format Qt", Ctrl::Text, Plasma, ILOT),
+            p("lignes_max", "Lignes visibles des listes", "Wi-Fi, Bluetooth, audio", Ctrl::Slider { min: 3.0, max: 12.0, step: 1.0, unit: "", decimals: 0 }, Plasma, ILOT),
+            p("icones_arriere_plan", "Icônes des applis en arrière-plan", "Îlot déplié", Toggle, Plasma, ILOT),
+            fixe("Widgets KDE pris en charge", "Presse-papiers, clé USB…", "Liste fixe", Ctrl::Text, Plasma),
+        ],
+    },
+    Section {
+        title: "Hub de réglages",
+        params: &[
+            fixe("Tuiles affichées et ordre", "Grille du hub", "6 tuiles", Ctrl::Text, Plasma),
+            fixe("Colonnes de la grille", "Hub", "5", Ctrl::Slider { min: 3.0, max: 7.0, step: 1.0, unit: "", decimals: 0 }, Plasma),
+            p("ecart_hub", "Écart de la grille", "Hub", px(4.0, 24.0), Plasma, ILOT),
+            fixe("Ronds des connexions", "Wi-Fi, Bluetooth, avion, économie", "4", Ctrl::Text, Plasma),
+            p("icone_curseur", "Icônes des grands curseurs", "Part de la case", Ctrl::Slider { min: 0.3, max: 0.7, step: 0.005, unit: "", decimals: 3 }, Plasma, ILOT),
+        ],
+    },
+];
+
+const DOCK_SECTIONS: &[Section] = &[
+    Section {
+        title: "Zoom",
+        params: &[
+            p("zoom_dock", "Zoom au survol", "Taille max / repos", Ctrl::Slider { min: 1.0, max: 2.5, step: 0.05, unit: "", decimals: 2 }, Plasma, DOCK),
+            p("vague_dock", "Étendue de la vague", "En tailles d'icône", Ctrl::Slider { min: 0.5, max: 3.0, step: 0.1, unit: "", decimals: 1 }, Plasma, DOCK),
+            p("temps_suivi_dock", "Suivi de la souris", "Plus haut = plus doux", Ctrl::Slider { min: 0.0, max: 0.5, step: 0.01, unit: " s", decimals: 2 }, Plasma, DOCK),
+            p(
+                "temps_apparition_dock",
+                "Montée / descente du zoom",
+                "Entrée et sortie du dock",
+                Ctrl::Slider { min: 0.0, max: 0.5, step: 0.01, unit: " s", decimals: 2 },
+                Plasma,
+                DOCK,
+            ),
+            p(
+                "temps_ordre_dock",
+                "Glissement lors d'un déplacement",
+                "Icônes qui s'écartent",
+                Ctrl::Slider { min: 0.0, max: 0.5, step: 0.01, unit: " s", decimals: 2 },
+                Plasma,
+                DOCK,
+            ),
+        ],
+    },
+    Section {
+        title: "Fond",
+        params: &[
+            p("pad_dock", "Marge fond ↔ icônes", "Autour des icônes", px(0.0, 16.0), Plasma, DOCK),
+            p("ecart_dock", "Écart entre icônes", "Au repos", px(0.0, 16.0), Plasma, DOCK),
+            p("marge_dock", "Marge basse", "Sous le dock", px(0.0, 16.0), Plasma, DOCK),
+            p("ombre_dock_couches", "Ombre : couches", "Rectangles transparents", Ctrl::Slider { min: 0.0, max: 8.0, step: 1.0, unit: "", decimals: 0 }, Plasma, DOCK),
+            p("ombre_dock_alpha", "Ombre : opacité", "Couche intérieure", ratio(0.0, 0.3), Plasma, DOCK),
+            p("ombre_dock_pas", "Ombre : baisse par couche", "Opacité retirée", ratio(0.0, 0.1), Plasma, DOCK),
+        ],
+    },
+    Section {
+        title: "Icônes",
+        params: &[
+            p("nom_dock", "Nom de l'appli au survol", "Étiquette au-dessus de l'icône", Toggle, Plasma, DOCK),
+            p("etiquette_dock", "Place du nom au survol", "Réservée au-dessus des icônes", px(0.0, 40.0), Plasma, DOCK),
+            fixe("Applis épinglées", "Configuration du widget", "Liste", Ctrl::Text, Kwin),
+            p("genie_dock", "Le génie vise l'icône du dock", "Sinon : le bas de l'écran", Toggle, Plasma, DOCK),
+        ],
+    },
+    Section {
+        title: "Aperçus des fenêtres",
+        params: &[
+            p("apercus_dock", "Aperçus au survol", "Fenêtres de l'appli", Toggle, Plasma, DOCK),
+            p("delai_apercu", "Délai avant l'aperçu", "Survol", ms(0.0, 1500.0), Plasma, DOCK),
+            p("largeur_apercu", "Largeur d'un aperçu", "Case", px(120.0, 400.0), Plasma, DOCK),
+            p("hauteur_apercu", "Hauteur de l'image", "Case", px(80.0, 260.0), Plasma, DOCK),
+            p("rayon_apercu", "Rayon des aperçus", "Coins", px(0.0, 16.0), Plasma, DOCK),
+            p("duree_entree_apercu", "Apparition des aperçus", "Flou → net", ms(0.0, 800.0), Plasma, DOCK),
+            p("duree_sortie_apercu", "Disparition des aperçus", "Net → flou", ms(0.0, 800.0), Plasma, DOCK),
+            p("decalage_apercu", "Décalage entre aperçus", "À l'apparition", ms(0.0, 200.0), Plasma, DOCK),
+            p("bouton_apercu", "Bouton fermer de l'aperçu", "Diamètre", px(14.0, 32.0), Plasma, DOCK),
+        ],
+    },
+];
+
+const SPOTLIGHT: &[Section] = &[
+    Section {
+        title: "Palette",
+        params: &[
+            p("largeur_spotlight", "Largeur de la palette", "Centrée", px(480.0, 900.0), Plasma, LANCEUR),
+            p("position_spotlight", "Position verticale", "Part de l'écran depuis le haut", ratio(0.0, 0.5), Plasma, LANCEUR),
+            p("rayon_spotlight", "Rayon de la palette", "Coins", px(0.0, 28.0), Plasma, LANCEUR),
+            p("marge_spotlight", "Marge intérieure", "Palette", px(4.0, 28.0), Plasma, LANCEUR),
+            p("opacite_spotlight", "Opacité du fond", "Palette", ratio(0.8, 1.0), Plasma, LANCEUR),
+            p("voile_spotlight", "Voile derrière la palette", "Noir translucide", ratio(0.0, 0.6), Plasma, LANCEUR),
+            p("trait_spotlight", "Contour", "Blanc translucide", ratio(0.0, 0.3), Plasma, LANCEUR),
+            p("selection_spotlight", "Sélection", "Blanc translucide", ratio(0.0, 0.3), Plasma, LANCEUR),
+            p("ombre_spotlight", "Ombre de la palette", "Opacité", alpha(), Plasma, LANCEUR),
+            p("fondu_spotlight", "Durée du fondu", "Ouverture / fermeture", ms(0.0, 500.0), Plasma, LANCEUR),
+        ],
+    },
+    Section {
+        title: "Résultats",
+        params: &[
+            p("hauteur_resultats", "Hauteur max des résultats", "Part de l'écran", ratio(0.2, 0.9), Plasma, LANCEUR),
+            p("police_champ_spotlight", "Texte du champ", "Taille", px(12.0, 28.0), Plasma, LANCEUR),
+            p("police_resultats_spotlight", "Texte des résultats", "Taille", px(10.0, 20.0), Plasma, LANCEUR),
+            fixe("Texte des détails", "Taille", "11–12 px", px(8.0, 16.0), Plasma),
+            fixe("Mots-clés des sources", "app, fic, calc…", "Liste", Ctrl::Text, Plasma),
+            fixe("Types de fichiers", "PDF, PNG, JPG, Documents", "4 types", Ctrl::Text, Plasma),
+            fixe("Commandes rapides", "shutdown, restart, sleep", "3", Ctrl::Text, Plasma),
+        ],
+    },
+    Section {
+        title: "Sources",
+        params: &[
+            p("source_applis", "Applis", "Mot-clé « app »", Toggle, Plasma, LANCEUR),
+            p("source_fichiers", "Fichiers", "Mot-clé « fic »", Toggle, Plasma, LANCEUR),
+            p("source_dossiers", "Dossiers", "Mot-clé « dossier »", Toggle, Plasma, LANCEUR),
+            p("source_reglages", "Réglages", "Mot-clé « param »", Toggle, Plasma, LANCEUR),
+            p("source_calcul", "Calcul", "Mot-clé « calc »", Toggle, Plasma, LANCEUR),
+            p("source_conversion", "Conversion", "Mot-clé « conv »", Toggle, Plasma, LANCEUR),
+            p("source_fenetres", "Fenêtres", "Mot-clé « fen »", Toggle, Plasma, LANCEUR),
+            p("source_commande", "Commande", "Mot-clé « cmd »", Toggle, Plasma, LANCEUR),
+            p("source_recents", "Récents", "Mot-clé « recent »", Toggle, Plasma, LANCEUR),
+            p("source_web", "Web", "Mot-clé « web »", Toggle, Plasma, LANCEUR),
+        ],
+    },
+    Section {
+        title: "Affichage et accès",
+        params: &[
+            p("heure_spotlight", "Heure et date", "Bas de la palette", Toggle, Plasma, LANCEUR),
+            p("alim_verrouiller", "Bouton Verrouiller", "Alimentation", Toggle, Plasma, LANCEUR),
+            p("alim_veille", "Bouton Veille", "Alimentation", Toggle, Plasma, LANCEUR),
+            p("alim_deconnexion", "Bouton Déconnexion", "Alimentation", Toggle, Plasma, LANCEUR),
+            p("alim_redemarrer", "Bouton Redémarrer", "Alimentation", Toggle, Plasma, LANCEUR),
+            p("alim_eteindre", "Bouton Éteindre", "Alimentation", Toggle, Plasma, LANCEUR),
+            fixe("Icône dans la barre du haut", "Cachée par l'îlot", "Cachée", Toggle, Kwin),
+            fixe("Raccourci d'ouverture", "Raccourci global KDE", "Touche Windows", Ctrl::Text, Kwin),
+        ],
+    },
+];
+
+/// Réglages des éléments majeurs, seuls affichés au premier plan ; tous les autres sont sous
+/// « Paramètres avancés ».
+const MAJEURS: &[&str] = &[
+    // Partagés
+    "fond_fenetre",
+    "texte",
+    "fond_ilot",
+    "rouge",
+    "orange",
+    "vert",
+    "rayon_popup",
+    // Général
+    "fond_barre_titre",
+    "accent",
+    "rayon_fenetre",
+    "flou_popups",
+    // Pilule
+    "largeur_ilot",
+    "ilot_colle",
+    "rayon_ilot",
+    "ombre_pilule",
+    "fond_aquarelle",
+    "texte_ilot",
+    "duree_ressort",
+    "barre_etendue",
+    "bouton_musique",
+    // Dock
+    "zoom_dock",
+    "nom_dock",
+    "apercus_dock",
+    // Spotlight
+    "largeur_spotlight",
+    "rayon_spotlight",
+    "heure_spotlight",
+];
+
+/// Réglage d'un élément majeur (premier plan).
+pub fn is_major(key: &str) -> bool {
+    MAJEURS.contains(&key)
+}
+
+/// Sections d'un onglet.
+pub fn sections(tab: Tab) -> &'static [Section] {
+    match tab {
+        Tab::General => GENERAL,
+        Tab::Pilule => PILULE,
+        Tab::Dock => DOCK_SECTIONS,
+        Tab::Spotlight => SPOTLIGHT,
+        Tab::Settings => &[],
+    }
+}
+
+/// Réglage d'une clé (premier trouvé, tous onglets).
+pub fn find(key: &str) -> Option<&'static Param> {
+    Tab::ALL.into_iter().flat_map(sections).flat_map(|s| s.params).find(|p| p.key == Some(key))
+}
+
+/// Modules à réinstaller pour les clés données (tous onglets).
+pub fn modules_for(keys: &[&str]) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = Vec::new();
+    for tab in Tab::ALL {
+        for sec in sections(tab) {
+            for p in sec.params {
+                if p.key.is_some_and(|k| keys.contains(&k)) {
+                    for m in p.modules {
+                        if !out.contains(m) {
+                            out.push(m);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Chaque clé du schéma existe dans theme.json, et chaque clé de theme.json a un réglage.
+    #[test]
+    fn cles() {
+        let store = crate::store::Store::load();
+        let mut vues = Vec::new();
+        for tab in Tab::ALL {
+            for sec in sections(tab) {
+                for p in sec.params {
+                    if let Some(k) = p.key {
+                        assert!(store.reference(k).is_some(), "clé inconnue : {k}");
+                        assert!(!p.modules.is_empty(), "sans module : {k}");
+                        vues.push(k);
+                    }
+                }
+            }
+        }
+        for k in store.keys() {
+            assert!(vues.contains(&k), "sans réglage : {k}");
+        }
+        for k in MAJEURS {
+            assert!(vues.contains(k), "élément majeur inconnu : {k}");
+        }
+    }
+
+    /// Chaque module qui utilise une clé (« @@clé », « "clé" » ou « valeur clé ») est réinstallé par
+    /// le réglage : sinon « Appliquer » oublierait un module.
+    #[test]
+    fn modules_complets() {
+        let gui = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gui");
+        let mut textes: Vec<(String, String)> = Vec::new();
+        fn lire(dir: &std::path::Path, out: &mut String) {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    lire(&p, out);
+                } else if let Ok(t) = std::fs::read_to_string(&p) {
+                    out.push_str(&t);
+                }
+            }
+        }
+        for e in std::fs::read_dir(&gui).unwrap().flatten() {
+            let nom = e.file_name().to_string_lossy().to_string();
+            if nom == "entraille-variables" || !e.path().is_dir() {
+                continue;
+            }
+            let mut t = String::new();
+            lire(&e.path(), &mut t);
+            textes.push((nom, t));
+        }
+        let mut manques = Vec::new();
+        for tab in Tab::ALL {
+            for sec in sections(tab) {
+                for p in sec.params {
+                    let Some(k) = p.key else { continue };
+                    for (nom, t) in &textes {
+                        let utilise = t.contains(&format!("@@{k}@@")) || t.contains(&format!("@@{k}:")) || t.contains(&format!("\"{k}\"")) || t.contains(&format!("valeur {k}"));
+                        if utilise && !p.modules.contains(&nom.as_str()) {
+                            manques.push(format!("{k} → {nom}"));
+                        }
+                    }
+                }
+            }
+        }
+        manques.sort();
+        manques.dedup();
+        assert!(manques.is_empty(), "modules manquants : {manques:#?}");
+    }
+}
