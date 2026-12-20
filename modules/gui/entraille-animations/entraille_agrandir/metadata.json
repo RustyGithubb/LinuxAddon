@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Entraille : étirement des fenêtres à l'agrandissement et à la restauration, 300 ms (copie de l'effet « Étirer » de KWin)",
+        "EnabledByDefault": false,
+        "Id": "entraille_agrandir",
+        "License": "GPL",
+        "Name": "Entraille — agrandissement",
+        "Version": "0.1"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "maximize",
+    "X-Plasma-API": "javascript"
+}

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Window Open/Close Animation",
+        "Description": "Entraille : ouverture et fermeture des fenêtres façon macOS (agrandissement doux, fermeture vive)",
+        "EnabledByDefault": false,
+        "Id": "entraille_ouverture",
+        "License": "GPL",
+        "Name": "Entraille — ouverture et fermeture",
+        "Version": "0.1"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation",
+    "X-Plasma-API": "javascript"
+}
