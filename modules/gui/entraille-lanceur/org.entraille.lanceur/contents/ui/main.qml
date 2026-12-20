@@ -1,0 +1,708 @@
+// Entraille — lanceur centré façon Spotlight (inspiré de la recherche Ctrl+Espace de WorkTable).
+// La touche Windows (ou un clic sur l'icône de la barre) ouvre une fenêtre plein écran transparente
+// (sans flou) : voile léger, palette de recherche centrée à 16 % du haut. Recherche : moteur de KRunner (Milou).
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
+import org.kde.milou as Milou
+import org.kde.kitemmodels as KItemModels
+import org.kde.plasma.private.sessions as Sessions
+
+PlasmoidItem {
+    id: root
+
+    // --- Réglages (valeurs de la palette de WorkTable) -----------------------
+    readonly property int largeur: 640
+    readonly property real hauteurRelative: 0.16     // position verticale de la palette
+    readonly property int rayon: 16
+    readonly property int marge: 14
+    readonly property int fondu: 140                 // ms : ouverture / fermeture
+    readonly property color fond: Qt.rgba(28 / 255, 28 / 255, 28 / 255, 0.957)
+    readonly property color texte: "#e6e6e6"
+    readonly property color texteDoux: "#8c8c8c"
+    readonly property color selection: Qt.rgba(1, 1, 1, 0.08)
+    readonly property color trait: Qt.rgba(1, 1, 1, 0.07)
+    // -------------------------------------------------------------------------
+
+    // --- Mots-clés → tags (principe de WorkTable) ------------------------------
+    // Un mot-clé suivi d'une espace devient un tag qui précise la recherche.
+    // Un seul tag de source à la fois ; un tag de type de fichier peut s'y ajouter (fichiers seulement).
+    readonly property var sources: [
+        { nom: "Applis", runner: "krunner_services", mots: ["app", "apps", "appli", "applis", "application", "applications"] },
+        { nom: "Fichiers", runner: "baloosearch", mots: ["fichier", "fichiers", "fic", "file", "files"] },
+        { nom: "Dossiers", runner: "krunner_placesrunner", mots: ["dossier", "dossiers", "lieu", "lieux"] },
+        { nom: "Réglages", runner: "krunner_systemsettings", mots: ["reglage", "reglages", "param", "parametres", "settings"] },
+        { nom: "Calcul", runner: "calculator", mots: ["calc", "calcul"] },
+        { nom: "Conversion", runner: "unitconverter", mots: ["conv", "conversion", "convertir"] },
+        { nom: "Fenêtres", runner: "windows", mots: ["fen", "fenetre", "fenetres"] },
+        { nom: "Commande", runner: "krunner_shell", mots: ["cmd", "commande", "shell"] },
+        { nom: "Récents", runner: "krunner_recentdocuments", mots: ["recent", "recents"] },
+        { nom: "Web", runner: "krunner_webshortcuts", mots: ["web"] }
+    ]
+    readonly property var types: [
+        { nom: "PDF", ext: [".pdf"], mots: ["pdf"] },
+        { nom: "PNG", ext: [".png"], mots: ["png"] },
+        { nom: "JPG", ext: [".jpg", ".jpeg"], mots: ["jpg", "jpeg"] },
+        { nom: "Documents", ext: [".doc", ".docx", ".odt"], mots: ["doc", "docx", "odt"] }
+    ]
+    property var tags: []     // éléments de « sources » ou de « types », dans l'ordre d'ajout
+
+    // Source interrogée : celle du tag ; un tag de type seul implique les fichiers ; sinon tout.
+    readonly property string runnerActif: {
+        let r = "";
+        for (const t of tags) {
+            if (t.runner) {
+                r = t.runner;
+            } else if (t.ext && r === "") {
+                r = "baloosearch";
+            }
+        }
+        return r;
+    }
+    readonly property var extensions: {
+        for (const t of tags) {
+            if (t.ext) {
+                return t.ext;
+            }
+        }
+        return [];
+    }
+    onExtensionsChanged: filtre.invalidateFilter()
+
+    function normaliser(m) {
+        // Minuscules et sans accents (« Réglage » = « reglage »).
+        return m.toLowerCase()
+            .replace(/[éèêë]/g, "e").replace(/[àâä]/g, "a").replace(/[îï]/g, "i")
+            .replace(/[ôö]/g, "o").replace(/[ùûü]/g, "u").replace(/ç/g, "c");
+    }
+
+    function definition(m) {
+        const n = normaliser(m);
+        for (const d of sources.concat(types)) {
+            if (d.mots.indexOf(n) >= 0) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    // Ajoute un tag en respectant les règles (une source, un type, type ⇒ fichiers).
+    function ajouterTag(liste, d) {
+        let l = liste;
+        if (d.runner) {
+            l = l.filter(t => !t.runner && !(t.ext && d.runner !== "baloosearch"));
+        } else {
+            l = l.filter(t => !t.ext && !(t.runner && t.runner !== "baloosearch"));
+        }
+        l.push(d);
+        return l;
+    }
+
+    // Transforme en tags les mots-clés déjà suivis d'une espace (le mot en cours de frappe est ignoré).
+    function absorber() {
+        const mots = champ.text.split(" ");
+        if (mots.length < 2) {
+            return;
+        }
+        let liste = tags.slice();
+        const reste = [];
+        let change = false;
+        for (let k = 0; k < mots.length - 1; k++) {
+            const d = mots[k] !== "" ? definition(mots[k]) : null;
+            if (d) {
+                liste = ajouterTag(liste, d);
+                change = true;
+            } else {
+                reste.push(mots[k]);
+            }
+        }
+        if (!change) {
+            return;
+        }
+        reste.push(mots[mots.length - 1]);
+        tags = liste;
+        champ.text = reste.join(" ").replace(/^ +/, "");
+        champ.cursorPosition = champ.text.length;
+    }
+
+    // --- Heure et alimentation -------------------------------------------------
+    property date maintenant: new Date()
+    Timer {
+        interval: 1000
+        repeat: true
+        running: fenetre.visible
+        triggeredOnStart: true
+        onTriggered: root.maintenant = new Date()
+    }
+
+    Sessions.SessionManagement {
+        id: session
+    }
+    // Boutons d'alimentation : icône, nom, action, disponibilité. Les trois derniers passent par
+    // la confirmation habituelle de KDE.
+    readonly property color vert: Qt.rgba(88 / 255, 190 / 255, 90 / 255, 1)
+    readonly property color orange: Qt.rgba(236 / 255, 170 / 255, 60 / 255, 1)
+    readonly property color rouge: Qt.rgba(236 / 255, 95 / 255, 88 / 255, 1)
+    readonly property color encre: Qt.rgba(50 / 255, 30 / 255, 28 / 255, 1)    // texte sur les pastilles
+    readonly property var alimentation: [
+        { nom: "Verrouiller", couleur: vert, action: () => session.lock(), ok: session.canLock },
+        { nom: "Veille", couleur: vert, action: () => session.suspend(), ok: session.canSuspend },
+        { nom: "Déconnexion", couleur: orange, action: () => session.requestLogout(), ok: session.canLogout },
+        { nom: "Redémarrer", couleur: orange, action: () => session.requestReboot(), ok: session.canReboot },
+        { nom: "Éteindre", couleur: rouge, action: () => session.requestShutdown(), ok: session.canShutdown }
+    ]
+
+    // Commandes tapées dans la barre (texte entier, sans tag) : proposées en première ligne.
+    readonly property var commandes: [
+        { mot: "shutdown", nom: "Éteindre l'ordinateur", couleur: rouge, action: () => session.requestShutdown() },
+        { mot: "restart", nom: "Redémarrer l'ordinateur", couleur: orange, action: () => session.requestReboot() },
+        { mot: "sleep", nom: "Mettre en veille", couleur: vert, action: () => session.suspend() }
+    ]
+    function trouverCommande(t) {
+        if (tags.length > 0) {
+            return null;
+        }
+        const n = normaliser(t.trim());
+        for (const c of commandes) {
+            if (c.mot === n) {
+                return c;
+            }
+        }
+        return null;
+    }
+    readonly property var commande: trouverCommande(champ.text)
+
+    function executer(c) {
+        fermer();
+        c.action();
+    }
+
+    function retirerTag(i) {
+        const l = tags.slice();
+        l.splice(i, 1);
+        tags = l;
+        champ.forceActiveFocus();
+    }
+
+    preferredRepresentation: compactRepresentation
+    activationTogglesExpanded: false
+    fullRepresentation: Item {}
+    // Plasma ouvre parfois d'office la fenêtre du widget (vide ici) sous l'icône : on la referme
+    // aussitôt, seule la palette centrée doit apparaître.
+    onExpandedChanged: {
+        if (root.expanded) {
+            root.expanded = false;
+        }
+    }
+
+    // Touche Windows : plasmashell active le lanceur de la barre.
+    Connections {
+        target: Plasmoid
+        function onActivated() {
+            root.basculer();
+        }
+    }
+
+    compactRepresentation: MouseArea {
+        // Icône cachée (réglage « iconeCachee », posé par entraille-ilot) : largeur nulle, touche Windows seule.
+        readonly property bool cachee: Plasmoid.configuration.iconeCachee
+        visible: !cachee
+        Layout.minimumWidth: cachee ? 0 : Kirigami.Units.iconSizes.small
+        Layout.preferredWidth: cachee ? 0 : height
+        Layout.maximumWidth: cachee ? 0 : -1
+        onClicked: root.basculer()
+        Kirigami.Icon {
+            anchors.fill: parent
+            anchors.margins: Math.round(parent.height * 0.15)
+            source: "search"
+            isMask: true
+            color: root.texte
+        }
+    }
+
+    function basculer() {
+        if (fenetre.visible) {
+            fermer();
+        } else {
+            champ.text = "";
+            tags = [];
+            scene.opacity = 0;
+            // Même écran que la barre.
+            for (const e of Qt.application.screens) {
+                if (e.name === root.Screen.name) {
+                    fenetre.screen = e;
+                }
+            }
+            fenetre.x = root.Screen.virtualX;
+            fenetre.y = root.Screen.virtualY;
+            fenetre.width = root.Screen.width;
+            fenetre.height = root.Screen.height;
+            fenetre.showFullScreen();
+            fenetre.requestActivate();
+        }
+    }
+
+    function fermer() {
+        if (fenetre.visible && !sortie.running) {
+            entree.stop();
+            sortie.start();
+        }
+    }
+
+    function lancer(i) {
+        if (i < 0 || i >= resultats.count) {
+            return;
+        }
+        modele.run(filtre.mapToSource(filtre.index(i, 0)));
+        fermer();
+    }
+
+    function touche(e) {
+        const n = resultats.count;
+        const i = resultats.currentIndex;
+        const min = commande ? -1 : 0;        // -1 = ligne de commande (shutdown, restart, sleep)
+        if (e.key === Qt.Key_Escape) {
+            fermer();
+        } else if (e.key === Qt.Key_Backspace && champ.text === "" && tags.length > 0) {
+            retirerTag(tags.length - 1);      // Retour arrière dans un champ vide : retire le dernier tag
+        } else if (e.key === Qt.Key_Down && (n > 0 || commande)) {
+            resultats.currentIndex = i + 1 < n ? i + 1 : min;
+        } else if (e.key === Qt.Key_Up && (n > 0 || commande)) {
+            resultats.currentIndex = i - 1 >= min ? i - 1 : n - 1;
+        } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+            if (i < 0 && commande) {
+                executer(commande);
+            } else {
+                lancer(i);
+            }
+        } else {
+            return;
+        }
+        e.accepted = true;
+    }
+
+    // Fenêtre plein écran transparente, sans décoration ni flou, sur l'écran de la barre.
+    Window {
+        id: fenetre
+        visible: false
+        color: "transparent"
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        // Créée d'emblée à la taille de l'écran : pas d'image intermédiaire en haut à gauche.
+        width: root.Screen.width
+        height: root.Screen.height
+        onVisibleChanged: {
+            if (visible) {
+                champ.forceActiveFocus();
+                attentePleinEcran.restart();
+            }
+        }
+        // Le fondu ne démarre qu'une fois la fenêtre en plein écran (ou après 150 ms au plus).
+        onVisibilityChanged: {
+            if (fenetre.visibility === Window.FullScreen && attentePleinEcran.running) {
+                attentePleinEcran.stop();
+                entree.start();
+            }
+        }
+        Timer {
+            id: attentePleinEcran
+            interval: 150
+            onTriggered: entree.start()
+        }
+        // Clic dans une autre fenêtre ou sur un autre écran : fermeture.
+        onActiveChanged: {
+            if (!active && visible) {
+                root.fermer();
+            }
+        }
+
+        Item {
+            id: scene
+            anchors.fill: parent
+            opacity: 0
+
+            NumberAnimation {
+                id: entree
+                target: scene
+                property: "opacity"
+                to: 1
+                duration: root.fondu
+                easing.type: Easing.OutCubic
+            }
+            SequentialAnimation {
+                id: sortie
+                NumberAnimation {
+                    target: scene
+                    property: "opacity"
+                    to: 0
+                    duration: root.fondu
+                    easing.type: Easing.InCubic
+                }
+                ScriptAction {
+                    script: fenetre.close()
+                }
+            }
+
+            // Voile léger ; un clic à côté de la palette ferme.
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.25)
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.fermer()
+            }
+
+            Rectangle {
+                id: palette
+                width: Math.min(root.largeur, scene.width - 40)
+                height: colonne.implicitHeight + 2 * root.marge
+                x: Math.round((scene.width - width) / 2)
+                y: Math.round(scene.height * root.hauteurRelative)
+                radius: root.rayon
+                color: root.fond
+                border.width: 1
+                border.color: root.trait
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: "black"
+                    shadowOpacity: 0.55
+                    shadowBlur: 1.0
+                    shadowVerticalOffset: 8
+                }
+
+                MouseArea {
+                    anchors.fill: parent      // les clics dans la palette ne la ferment pas
+                }
+
+                ColumnLayout {
+                    id: colonne
+                    x: root.marge
+                    y: root.marge
+                    width: parent.width - 2 * root.marge
+                    spacing: 10
+
+                    // Ligne de saisie : loupe + champ.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                            source: "search"
+                            isMask: true
+                            color: root.texteDoux
+                        }
+                        // Tags.
+                        Repeater {
+                            model: root.tags
+                            delegate: Rectangle {
+                                id: tag
+                                required property var modelData
+                                required property int index
+                                Layout.preferredHeight: 26
+                                Layout.preferredWidth: contenuTag.implicitWidth + 18
+                                radius: 7
+                                color: zoneTag.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.08)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.14)
+                                Row {
+                                    id: contenuTag
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Text {
+                                        text: tag.modelData.nom
+                                        color: root.texte
+                                        font.pixelSize: 13
+                                    }
+                                    Text {
+                                        text: "✕"
+                                        color: root.texteDoux
+                                        font.pixelSize: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+                                MouseArea {
+                                    id: zoneTag
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.retirerTag(tag.index)
+                                }
+                            }
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            TextInput {
+                                id: champ
+                                anchors.fill: parent
+                                verticalAlignment: TextInput.AlignVCenter
+                                font.pixelSize: 18
+                                color: root.texte
+                                selectionColor: "#585858"
+                                selectedTextColor: root.texte
+                                clip: true
+                                Keys.onPressed: e => root.touche(e)
+                                onTextChanged: {
+                                    root.absorber();
+                                    resultats.currentIndex = root.trouverCommande(champ.text) ? -1 : 0;
+                                    resultats.positionViewAtBeginning();
+                                }
+                            }
+                            Text {
+                                anchors.fill: parent
+                                verticalAlignment: Text.AlignVCenter
+                                visible: champ.text === ""
+                                text: root.tags.length > 0 ? "Ajouter un mot…" : "Rechercher une appli, un fichier, un réglage…"
+                                font.pixelSize: 18
+                                color: root.texteDoux
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: root.trait
+                        visible: resultats.count > 0 || aucun.visible || root.commande !== null
+                    }
+
+                    // Commande tapée (shutdown, restart, sleep).
+                    Item {
+                        id: ligneCommande
+                        readonly property bool courante: resultats.currentIndex < 0
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 40
+                        visible: root.commande !== null
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 8
+                            color: ligneCommande.courante ? root.selection : "transparent"
+                        }
+                        Rectangle {
+                            x: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 12
+                            height: 12
+                            radius: 6
+                            color: root.commande ? root.commande.couleur : "transparent"
+                            border.width: 1
+                            border.color: Qt.rgba(0, 0, 0, 0.25)
+                        }
+                        Text {
+                            x: 44
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.commande ? root.commande.nom : ""
+                            color: root.texte
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: ligneCommande.courante
+                            text: "Entrée ↵"
+                            color: root.texteDoux
+                            font.pixelSize: 11
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onPositionChanged: resultats.currentIndex = -1
+                            onClicked: root.executer(root.commande)
+                        }
+                    }
+
+                    ListView {
+                        id: resultats
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(contentHeight, scene.height * 0.55)
+                        visible: count > 0
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightMoveDuration: 0
+                        currentIndex: 0
+                        model: KItemModels.KSortFilterProxyModel {
+                            id: filtre
+                            sourceModel: Milou.ResultsModel {
+                                id: modele
+                                queryString: champ.text
+                                singleRunner: root.runnerActif
+                                limit: 30
+                            }
+                            // Tag de type (pdf, png…) : seulement les fichiers de cette extension.
+                            filterRowCallback: (ligne, parent) => {
+                                if (root.extensions.length === 0) {
+                                    return true;
+                                }
+                                const nom = String(modele.data(modele.index(ligne, 0, parent), Qt.DisplayRole) || "").toLowerCase();
+                                return root.extensions.some(e => nom.endsWith(e));
+                            }
+                        }
+
+                        section.property: "category"
+                        section.criteria: ViewSection.FullString
+                        section.delegate: Text {
+                            required property string section
+                            width: ListView.view.width
+                            height: 26
+                            leftPadding: 8
+                            verticalAlignment: Text.AlignBottom
+                            bottomPadding: 4
+                            text: section.toUpperCase()
+                            color: root.texteDoux
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        delegate: Item {
+                            id: ligne
+                            required property int index
+                            required property var model
+                            readonly property bool courante: ListView.isCurrentItem
+                            width: ListView.view.width
+                            height: 40
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 8
+                                color: ligne.courante ? root.selection : "transparent"
+                            }
+                            Kirigami.Icon {
+                                x: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 26
+                                height: 26
+                                source: ligne.model.decoration
+                            }
+                            Column {
+                                x: 44
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - (ligne.courante ? 80 : 10)
+                                Text {
+                                    width: parent.width
+                                    text: ligne.model.display || ""
+                                    color: root.texte
+                                    font.pixelSize: 14
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: ligne.model.subtext || ""
+                                    visible: text !== ""
+                                    color: root.texteDoux
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            Text {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: ligne.courante
+                                text: "Entrée ↵"
+                                color: root.texteDoux
+                                font.pixelSize: 11
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onPositionChanged: resultats.currentIndex = ligne.index
+                                onClicked: root.lancer(ligne.index)
+                            }
+                        }
+                    }
+
+                    // Rien trouvé.
+                    Column {
+                        id: aucun
+                        Layout.fillWidth: true
+                        visible: champ.text.trim() !== "" && resultats.count === 0 && !modele.querying && root.commande === null
+                        topPadding: 6
+                        bottomPadding: 6
+                        spacing: 4
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Aucun résultat"
+                            color: root.texte
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Essaie un nom d'appli, « 12*4 », « 10 km en miles »…"
+                            color: root.texteDoux
+                            font.pixelSize: 12
+                        }
+                    }
+
+                    // Séparation avant la rangée du bas.
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: root.trait
+                    }
+
+                    // Heure et date à gauche, pastilles d'alimentation à droite.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 2
+                        spacing: 8
+                        Text {
+                            text: Qt.formatTime(root.maintenant, "HH:mm")
+                            color: root.texte
+                            font.pixelSize: 22
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: root.maintenant.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+                            color: root.texteDoux
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                        // Pastilles de couleur (mêmes teintes que les boutons de fenêtre), fonction écrite dedans.
+                        Repeater {
+                            model: root.alimentation
+                            delegate: Rectangle {
+                                id: bouton
+                                required property var modelData
+                                visible: modelData.ok
+                                Layout.preferredWidth: nomBouton.implicitWidth + 20
+                                Layout.preferredHeight: 24
+                                radius: 12
+                                color: zoneBouton.pressed ? Qt.darker(modelData.couleur, 1.2)
+                                     : zoneBouton.containsMouse ? Qt.lighter(modelData.couleur, 1.12) : modelData.couleur
+                                border.width: 1
+                                border.color: Qt.rgba(0, 0, 0, 0.25)
+                                Text {
+                                    id: nomBouton
+                                    anchors.centerIn: parent
+                                    text: bouton.modelData.nom
+                                    color: root.encre
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                }
+                                MouseArea {
+                                    id: zoneBouton
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.fermer();
+                                        bouton.modelData.action();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,57 @@
+# entraille-lanceur
+
+Lanceur centré façon Spotlight, ouvert par la **touche Windows**, sur le principe de la recherche
+Ctrl+Espace de WorkTable. Remplace le menu des applications (Kickoff) de la barre du haut.
+
+## Fonctionnement (étape 1)
+- Widget `org.entraille.lanceur` (`X-Plasma-Provides: org.kde.plasma.launchermenu` : c'est lui que la touche
+  Windows active). Dans la barre du haut : une loupe, qui ouvre aussi le lanceur.
+- Fenêtre plein écran transparente, sans flou (`Window` sans cadre, au-dessus, sur l'écran de la barre) : voile léger, palette de 640 px centrée à
+  16 % du haut, fond #1C1C1C, rayon 16, ombre, fondu de 140 ms. Clic à côté, Échap ou perte du focus : fermeture.
+- Recherche : moteur de KRunner (`Milou.ResultsModel`) → applis, fichiers, réglages, calcul, conversions, web…
+  Résultats groupés (titres en majuscules), lignes de 40 px (icône, titre, détail), « Entrée ↵ » sur la ligne choisie.
+- Clavier : ↑ ↓ (en boucle), Entrée lance, Échap ferme. Survol à la souris = sélection, clic = lancement.
+
+## Tags (étape 2)
+Un **mot-clé suivi d'une espace** devient un tag (pastille) qui précise la recherche ; Retour arrière dans un
+champ vide ou clic sur la pastille le retire. Majuscules et accents ignorés.
+
+| Mots-clés | Tag | Source KRunner |
+|---|---|---|
+| app, appli, application(s) | Applis | `krunner_services` |
+| fichier(s), fic, file(s) | Fichiers | `baloosearch` |
+| dossier(s), lieu(x) | Dossiers | `krunner_placesrunner` |
+| reglage(s), param, parametres, settings | Réglages | `krunner_systemsettings` |
+| calc, calcul | Calcul | `calculator` |
+| conv, conversion, convertir | Conversion | `unitconverter` |
+| fen, fenetre(s) | Fenêtres | `windows` |
+| cmd, commande, shell | Commande | `krunner_shell` |
+| recent(s) | Récents | `krunner_recentdocuments` |
+| web | Web | `krunner_webshortcuts` |
+| pdf · png · jpg, jpeg · doc, docx, odt | PDF · PNG · JPG · Documents | fichiers filtrés par extension |
+
+Un seul tag de source à la fois (le nouveau remplace l'ancien) ; un tag de type peut s'ajouter à « Fichiers »
+(seul, il implique les fichiers). Listes en tête de `main.qml` (`sources`, `types`).
+
+## Heure et alimentation (étape 3)
+Rangée du bas : heure (22 px) et date à gauche ; à droite, **pastilles de couleur** avec leur fonction écrite
+dedans (teintes des boutons de fenêtre) : Verrouiller et Veille en vert, Déconnexion et Redémarrer en orange,
+Éteindre en rouge (`org.kde.plasma.private.sessions` → `SessionManagement`). Une pastille n'apparaît que si
+l'action est possible. Déconnexion / redémarrage / extinction passent par la confirmation de KDE.
+
+**Commandes tapées** : `shutdown`, `restart`, `sleep` (texte seul, sans tag) proposent en première ligne
+« Éteindre l'ordinateur », « Redémarrer l'ordinateur », « Mettre en veille » (point de couleur) ; Entrée ou clic
+l'exécute. Liste `commandes` en tête de `main.qml`.
+
+## Icône cachée
+Réglage `iconeCachee` (`contents/config/main.xml`, groupe General) : vrai → aucune icône dans la barre, le lanceur
+s'ouvre seulement par la touche Windows. Posé par `entraille-ilot` (barre remplacée par l'îlot).
+
+## Dépendances
+- Barre du haut (`entraille-disposition`). Modules QML : `org.kde.milou`, `org.kde.kitemmodels`, `org.kde.plasma.private.sessions`.
+- Pas de `sudo`.
+
+## Fichiers touchés
+- `~/.local/share/plasma/plasmoids/org.entraille.lanceur/`
+- `~/.config/plasma-org.kde.plasma.desktop-appletsrc` (barre du haut : lanceur remplacé à la même place)
+- Sauvegarde : `~/.local/state/linuxaddon/entraille-lanceur/origine` (lanceur d'origine)
