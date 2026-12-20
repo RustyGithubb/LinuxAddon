@@ -14,33 +14,34 @@ PlasmoidItem {
     id: root
 
     // --- Réglages (valeurs de la palette de WorkTable) -----------------------
-    readonly property int largeur: 640
-    readonly property real hauteurRelative: 0.16     // position verticale de la palette
-    readonly property int rayon: 16
-    readonly property int marge: 14
-    readonly property int fondu: 140                 // ms : ouverture / fermeture
-    readonly property color fond: Qt.rgba(28 / 255, 28 / 255, 28 / 255, 0.957)
-    readonly property color texte: "#e6e6e6"
-    readonly property color texteDoux: "#8c8c8c"
-    readonly property color selection: Qt.rgba(1, 1, 1, 0.08)
-    readonly property color trait: Qt.rgba(1, 1, 1, 0.07)
+    // Valeurs entre doubles arobases : variables du thème (module entraille-variables), écrites par install.sh.
+    readonly property int largeur: @@largeur_spotlight@@
+    readonly property real hauteurRelative: @@position_spotlight@@     // position verticale de la palette
+    readonly property int rayon: @@rayon_spotlight@@
+    readonly property int marge: @@marge_spotlight@@
+    readonly property int fondu: @@fondu_spotlight@@                 // ms : ouverture / fermeture
+    readonly property color fond: Qt.rgba(@@fond_fenetre:qml@@, @@opacite_spotlight@@)
+    readonly property color texte: "@@texte@@"
+    readonly property color texteDoux: "@@texte_discret@@"
+    readonly property color selection: Qt.rgba(1, 1, 1, @@selection_spotlight@@)
+    readonly property color trait: Qt.rgba(1, 1, 1, @@trait_spotlight@@)
     // -------------------------------------------------------------------------
 
     // --- Mots-clés → tags (principe de WorkTable) ------------------------------
     // Un mot-clé suivi d'une espace devient un tag qui précise la recherche.
     // Un seul tag de source à la fois ; un tag de type de fichier peut s'y ajouter (fichiers seulement).
     readonly property var sources: [
-        { nom: "Applis", runner: "krunner_services", mots: ["app", "apps", "appli", "applis", "application", "applications"] },
-        { nom: "Fichiers", runner: "baloosearch", mots: ["fichier", "fichiers", "fic", "file", "files"] },
-        { nom: "Dossiers", runner: "krunner_placesrunner", mots: ["dossier", "dossiers", "lieu", "lieux"] },
-        { nom: "Réglages", runner: "krunner_systemsettings", mots: ["reglage", "reglages", "param", "parametres", "settings"] },
-        { nom: "Calcul", runner: "calculator", mots: ["calc", "calcul"] },
-        { nom: "Conversion", runner: "unitconverter", mots: ["conv", "conversion", "convertir"] },
-        { nom: "Fenêtres", runner: "windows", mots: ["fen", "fenetre", "fenetres"] },
-        { nom: "Commande", runner: "krunner_shell", mots: ["cmd", "commande", "shell"] },
-        { nom: "Récents", runner: "krunner_recentdocuments", mots: ["recent", "recents"] },
-        { nom: "Web", runner: "krunner_webshortcuts", mots: ["web"] }
-    ]
+        { nom: "Applis", actif: @@source_applis@@, runner: "krunner_services", mots: ["app", "apps", "appli", "applis", "application", "applications"] },
+        { nom: "Fichiers", actif: @@source_fichiers@@, runner: "baloosearch", mots: ["fichier", "fichiers", "fic", "file", "files"] },
+        { nom: "Dossiers", actif: @@source_dossiers@@, runner: "krunner_placesrunner", mots: ["dossier", "dossiers", "lieu", "lieux"] },
+        { nom: "Réglages", actif: @@source_reglages@@, runner: "krunner_systemsettings", mots: ["reglage", "reglages", "param", "parametres", "settings"] },
+        { nom: "Calcul", actif: @@source_calcul@@, runner: "calculator", mots: ["calc", "calcul"] },
+        { nom: "Conversion", actif: @@source_conversion@@, runner: "unitconverter", mots: ["conv", "conversion", "convertir"] },
+        { nom: "Fenêtres", actif: @@source_fenetres@@, runner: "windows", mots: ["fen", "fenetre", "fenetres"] },
+        { nom: "Commande", actif: @@source_commande@@, runner: "krunner_shell", mots: ["cmd", "commande", "shell"] },
+        { nom: "Récents", actif: @@source_recents@@, runner: "krunner_recentdocuments", mots: ["recent", "recents"] },
+        { nom: "Web", actif: @@source_web@@, runner: "krunner_webshortcuts", mots: ["web"] }
+    ].filter(s => s.actif)    // sources désactivées : mot-clé ignoré
     readonly property var types: [
         { nom: "PDF", ext: [".pdf"], mots: ["pdf"] },
         { nom: "PNG", ext: [".png"], mots: ["png"] },
@@ -142,16 +143,16 @@ PlasmoidItem {
     }
     // Boutons d'alimentation : icône, nom, action, disponibilité. Les trois derniers passent par
     // la confirmation habituelle de KDE.
-    readonly property color vert: Qt.rgba(88 / 255, 190 / 255, 90 / 255, 1)
-    readonly property color orange: Qt.rgba(236 / 255, 170 / 255, 60 / 255, 1)
-    readonly property color rouge: Qt.rgba(236 / 255, 95 / 255, 88 / 255, 1)
-    readonly property color encre: Qt.rgba(50 / 255, 30 / 255, 28 / 255, 1)    // texte sur les pastilles
+    readonly property color vert: Qt.rgba(@@vert:qml@@, 1)
+    readonly property color orange: Qt.rgba(@@orange:qml@@, 1)
+    readonly property color rouge: Qt.rgba(@@rouge:qml@@, 1)
+    readonly property color encre: Qt.rgba(@@glyphe:qml@@, 1)    // texte sur les pastilles
     readonly property var alimentation: [
-        { nom: "Verrouiller", couleur: vert, action: () => session.lock(), ok: session.canLock },
-        { nom: "Veille", couleur: vert, action: () => session.suspend(), ok: session.canSuspend },
-        { nom: "Déconnexion", couleur: orange, action: () => session.requestLogout(), ok: session.canLogout },
-        { nom: "Redémarrer", couleur: orange, action: () => session.requestReboot(), ok: session.canReboot },
-        { nom: "Éteindre", couleur: rouge, action: () => session.requestShutdown(), ok: session.canShutdown }
+        { nom: "Verrouiller", couleur: vert, action: () => session.lock(), ok: session.canLock && @@alim_verrouiller@@ },
+        { nom: "Veille", couleur: vert, action: () => session.suspend(), ok: session.canSuspend && @@alim_veille@@ },
+        { nom: "Déconnexion", couleur: orange, action: () => session.requestLogout(), ok: session.canLogout && @@alim_deconnexion@@ },
+        { nom: "Redémarrer", couleur: orange, action: () => session.requestReboot(), ok: session.canReboot && @@alim_redemarrer@@ },
+        { nom: "Éteindre", couleur: rouge, action: () => session.requestShutdown(), ok: session.canShutdown && @@alim_eteindre@@ }
     ]
 
     // Commandes tapées dans la barre (texte entier, sans tag) : proposées en première ligne.
@@ -347,7 +348,7 @@ PlasmoidItem {
             // Voile léger ; un clic à côté de la palette ferme.
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.25)
+                color: Qt.rgba(0, 0, 0, @@voile_spotlight@@)
             }
             MouseArea {
                 anchors.fill: parent
@@ -368,7 +369,7 @@ PlasmoidItem {
                 layer.effect: MultiEffect {
                     shadowEnabled: true
                     shadowColor: "black"
-                    shadowOpacity: 0.55
+                    shadowOpacity: @@ombre_spotlight@@
                     shadowBlur: 1.0
                     shadowVerticalOffset: 8
                 }
@@ -440,9 +441,9 @@ PlasmoidItem {
                                 id: champ
                                 anchors.fill: parent
                                 verticalAlignment: TextInput.AlignVCenter
-                                font.pixelSize: 18
+                                font.pixelSize: @@police_champ_spotlight@@
                                 color: root.texte
-                                selectionColor: "#585858"
+                                selectionColor: "@@selection@@"
                                 selectedTextColor: root.texte
                                 clip: true
                                 Keys.onPressed: e => root.touche(e)
@@ -457,7 +458,7 @@ PlasmoidItem {
                                 verticalAlignment: Text.AlignVCenter
                                 visible: champ.text === ""
                                 text: root.tags.length > 0 ? "Ajouter un mot…" : "Rechercher une appli, un fichier, un réglage…"
-                                font.pixelSize: 18
+                                font.pixelSize: @@police_champ_spotlight@@
                                 color: root.texteDoux
                             }
                         }
@@ -490,14 +491,14 @@ PlasmoidItem {
                             radius: 6
                             color: root.commande ? root.commande.couleur : "transparent"
                             border.width: 1
-                            border.color: Qt.rgba(0, 0, 0, 0.25)
+                            border.color: Qt.rgba(0, 0, 0, @@bord_bouton_alpha@@)
                         }
                         Text {
                             x: 44
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.commande ? root.commande.nom : ""
                             color: root.texte
-                            font.pixelSize: 14
+                            font.pixelSize: @@police_resultats_spotlight@@
                         }
                         Text {
                             anchors.right: parent.right
@@ -519,7 +520,7 @@ PlasmoidItem {
                     ListView {
                         id: resultats
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(contentHeight, scene.height * 0.55)
+                        Layout.preferredHeight: Math.min(contentHeight, scene.height * @@hauteur_resultats@@)
                         visible: count > 0
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
@@ -586,7 +587,7 @@ PlasmoidItem {
                                     width: parent.width
                                     text: ligne.model.display || ""
                                     color: root.texte
-                                    font.pixelSize: 14
+                                    font.pixelSize: @@police_resultats_spotlight@@
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -629,7 +630,7 @@ PlasmoidItem {
                             horizontalAlignment: Text.AlignHCenter
                             text: "Aucun résultat"
                             color: root.texte
-                            font.pixelSize: 14
+                            font.pixelSize: @@police_resultats_spotlight@@
                         }
                         Text {
                             width: parent.width
@@ -653,6 +654,7 @@ PlasmoidItem {
                         Layout.topMargin: 2
                         spacing: 8
                         Text {
+                            visible: @@heure_spotlight@@
                             text: Qt.formatTime(root.maintenant, "HH:mm")
                             color: root.texte
                             font.pixelSize: 22
@@ -661,7 +663,7 @@ PlasmoidItem {
                         Text {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            text: root.maintenant.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+                            text: @@heure_spotlight@@ ? root.maintenant.toLocaleDateString(Qt.locale(), "dddd d MMMM") : ""
                             color: root.texteDoux
                             font.pixelSize: 12
                             elide: Text.ElideRight
@@ -679,7 +681,7 @@ PlasmoidItem {
                                 color: zoneBouton.pressed ? Qt.darker(modelData.couleur, 1.2)
                                      : zoneBouton.containsMouse ? Qt.lighter(modelData.couleur, 1.12) : modelData.couleur
                                 border.width: 1
-                                border.color: Qt.rgba(0, 0, 0, 0.25)
+                                border.color: Qt.rgba(0, 0, 0, @@bord_bouton_alpha@@)
                                 Text {
                                     id: nomBouton
                                     anchors.centerIn: parent

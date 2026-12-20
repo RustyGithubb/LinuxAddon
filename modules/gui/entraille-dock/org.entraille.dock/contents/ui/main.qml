@@ -27,15 +27,16 @@ PlasmoidItem {
 
     // --- Réglages ---------------------------------------------------------
     readonly property real zoom: Plasmoid.configuration.zoom   // taille max / taille au repos
-    readonly property int pad: 6          // marge entre le fond et les icônes
-    readonly property int ecart: 6        // espace entre deux icônes
-    readonly property int marge: 6        // espace sous le dock
-    readonly property int rayon: 10       // arrondi du fond
-    readonly property int hauteurEtiquette: 24   // place en haut pour le nom de l'appli survolée
-    readonly property real tempsSuivi: 0.12      // s : temps pour que le zoom rejoigne la souris (plus haut = plus doux)
-    readonly property real tempsApparition: 0.18 // s : montée / descente du zoom à l'entrée / sortie
-    readonly property real largeurVague: 1.7     // étendue du zoom sur les voisines, en tailles d'icône
-    readonly property real tempsOrdre: 0.14      // s : glissement des icônes qui s'écartent pendant un déplacement
+    readonly property int pad: @@pad_dock@@          // marge entre le fond et les icônes
+    readonly property int ecart: @@ecart_dock@@        // espace entre deux icônes
+    readonly property int marge: @@marge_dock@@        // espace sous le dock
+    // Valeurs entre doubles arobases (ici et plus bas) : variables du thème (module entraille-variables), écrites par install.sh.
+    readonly property int rayon: @@rayon_popup@@       // arrondi du fond
+    readonly property int hauteurEtiquette: @@etiquette_dock@@   // place en haut pour le nom de l'appli survolée
+    readonly property real tempsSuivi: @@temps_suivi_dock@@      // s : temps pour que le zoom rejoigne la souris (plus haut = plus doux)
+    readonly property real tempsApparition: @@temps_apparition_dock@@ // s : montée / descente du zoom à l'entrée / sortie
+    readonly property real largeurVague: @@vague_dock@@     // étendue du zoom sur les voisines, en tailles d'icône
+    readonly property real tempsOrdre: @@temps_ordre_dock@@      // s : glissement des icônes qui s'écartent pendant un déplacement
     // ----------------------------------------------------------------------
 
     // Taille d'une icône au repos : l'icône zoomée et l'étiquette doivent tenir dans le panneau.
@@ -106,7 +107,14 @@ PlasmoidItem {
         launchInPlace: true
         sortMode: TaskManager.TasksModel.SortManual
         onLauncherListChanged: Plasmoid.configuration.launchers = launcherList
-        Component.onCompleted: launcherList = Plasmoid.configuration.launchers
+        Component.onCompleted: {
+            launcherList = Plasmoid.configuration.launchers;
+            // Les fenêtres déjà ouvertes ont été chargées avant la liste des applis épinglées et ne
+            // rejoindraient leur place qu'au prochain changement de leurs données (saut visible au
+            // lancement d'une appli). Couper / rétablir launchInPlace force un retri complet.
+            launchInPlace = false;
+            launchInPlace = true;
+        }
     }
 
     // --- Calcul de la disposition ------------------------------------------
@@ -373,7 +381,8 @@ PlasmoidItem {
         for (let i = 0; i < nombre; i++) {
             const d = repTaches.itemAt(i);
             const idx = tasksModel.makeModelIndex(i);
-            if (!d || tasksModel.data(idx, role.IsLauncher) === true) {
+            // Réglage « le génie vise l'icône du dock » : sans géométrie publiée, KWin vise le bas de l'écran.
+            if (!@@genie_dock@@ || !d || tasksModel.data(idx, role.IsLauncher) === true) {
                 continue;
             }
             const p = d.mapToGlobal(0, 0);
@@ -478,7 +487,7 @@ PlasmoidItem {
     // --- Dessin ------------------------------------------------------------
     // Ombre du fond : quelques rectangles très transparents, sans flou.
     Repeater {
-        model: 4
+        model: @@ombre_dock_couches@@
         delegate: Rectangle {
             required property int index
             readonly property int etalement: 2 + index * 3
@@ -488,7 +497,7 @@ PlasmoidItem {
             height: fond.height + 2 * etalement
             radius: root.rayon + etalement
             color: "black"
-            opacity: 0.10 - index * 0.02
+            opacity: @@ombre_dock_alpha@@ - index * @@ombre_dock_pas@@
         }
     }
 
@@ -504,9 +513,9 @@ PlasmoidItem {
         radius: root.rayon
         // Même fond et même liseré que la pilule et la barre du haut (entraille-ilot, Style.fond /
         // Style.contour) : noir uni #000000, liseré blanc à 8 %. À changer ensemble.
-        color: "#000000"
+        color: "@@fond_ilot@@"
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.color: Qt.rgba(1, 1, 1, @@contour_alpha@@)
     }
 
     Repeater {
@@ -558,7 +567,7 @@ PlasmoidItem {
                 width: 4
                 height: 4
                 radius: 2
-                color: tache.model.IsActive ? "#e6e6e6" : "#8c8c8c"
+                color: tache.model.IsActive ? "@@texte@@" : "@@texte_discret@@"
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.bottom
                 anchors.topMargin: (root.pad - height) / 2
@@ -568,7 +577,7 @@ PlasmoidItem {
             Rectangle {
                 Kirigami.Theme.colorSet: Kirigami.Theme.Window
                 Kirigami.Theme.inherit: false
-                opacity: root.indexSurvol === tache.index && root.intensite > 0.5 && root.indexApercu < 0 ? 1 : 0
+                opacity: @@nom_dock@@ && root.indexSurvol === tache.index && root.intensite > 0.5 && root.indexApercu < 0 ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity {
                     NumberAnimation { duration: 120 }
@@ -580,7 +589,7 @@ PlasmoidItem {
                 radius: 6
                 color: Kirigami.Theme.backgroundColor
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                border.color: Qt.rgba(1, 1, 1, @@contour_alpha@@)
 
                 Text {
                     id: nom
@@ -739,13 +748,13 @@ PlasmoidItem {
     // --- Aperçu des fenêtres ouvertes (façon macOS) --------------------------
     // Survol prolongé d'une appli ouverte : bulle au-dessus de l'icône avec l'aperçu en direct
     // de chacune de ses fenêtres (flux PipeWire fourni par KWin, comme le dock de Plasma).
-    readonly property int delaiApercu: 450       // ms de survol avant l'ouverture
-    readonly property int largeurApercu: 220     // px : largeur d'une case d'aperçu
-    readonly property int hauteurApercu: 138     // px : hauteur de la zone d'image d'une case
-    readonly property int rayonApercu: 8         // arrondi des aperçus
-    readonly property int dureeEntreeApercu: 340 // ms : apparition (flou → net)
-    readonly property int dureeSortieApercu: 170 // ms : disparition (net → flou)
-    readonly property int decalageApercu: 40     // ms : décalage entre deux aperçus à l'apparition
+    readonly property int delaiApercu: @@delai_apercu@@       // ms de survol avant l'ouverture
+    readonly property int largeurApercu: @@largeur_apercu@@     // px : largeur d'une case d'aperçu
+    readonly property int hauteurApercu: @@hauteur_apercu@@     // px : hauteur de la zone d'image d'une case
+    readonly property int rayonApercu: @@rayon_apercu@@         // arrondi des aperçus
+    readonly property int dureeEntreeApercu: @@duree_entree_apercu@@ // ms : apparition (flou → net)
+    readonly property int dureeSortieApercu: @@duree_sortie_apercu@@ // ms : disparition (net → flou)
+    readonly property int decalageApercu: @@decalage_apercu@@     // ms : décalage entre deux aperçus à l'apparition
     property int indexApercu: -1                 // appli dont l'aperçu est affiché (-1 : aucun)
     property bool survolApercu: false            // souris sur la bulle
     property var listeApercu: []                 // fenêtres de l'appli : { uuid, titre, index, active, reduite }
@@ -1043,7 +1052,7 @@ PlasmoidItem {
         id: ouvertureApercu
         interval: root.delaiApercu
         onTriggered: {
-            if (root.aDesFenetres(root.indexSurvol)) {
+            if (@@apercus_dock@@ && root.aDesFenetres(root.indexSurvol)) {   // réglage : aperçus activés
                 root.indexApercu = root.indexSurvol;
             }
         }
@@ -1187,7 +1196,7 @@ PlasmoidItem {
                     radius: root.rayonApercu + 6
                     color: Kirigami.Theme.backgroundColor
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.color: Qt.rgba(1, 1, 1, @@contour_alpha@@)
                 }
 
                 Row {
@@ -1390,8 +1399,8 @@ PlasmoidItem {
                             // Bouton de fermeture : même style que celui des fenêtres (module entraille-fenetres) —
                             // rond rouge, contour sombre, croix sombre au survol du bouton, plus foncé au clic.
                             Rectangle {
-                                readonly property int taille: 22
-                                readonly property color rouge: Qt.rgba(236 / 255, 95 / 255, 88 / 255, 1)
+                                readonly property int taille: @@bouton_apercu@@
+                                readonly property color rouge: Qt.rgba(@@rouge:qml@@, 1)
                                 visible: apercu.survole
                                 x: boite.x + (boite.width + cadre.width) / 2 - width / 2 - 3
                                 y: boite.y + (boite.height - cadre.height) / 2 - height / 2 + 3
@@ -1400,7 +1409,7 @@ PlasmoidItem {
                                 radius: taille / 2
                                 color: zoneFermer.pressed ? Qt.darker(rouge, 1.25) : rouge
                                 border.width: 1
-                                border.color: Qt.rgba(0, 0, 0, 0.25)
+                                border.color: Qt.rgba(0, 0, 0, @@bord_bouton_alpha@@)
 
                                 // Croix : deux traits, visibles au survol du bouton.
                                 Repeater {
@@ -1412,7 +1421,7 @@ PlasmoidItem {
                                         height: 1.8
                                         radius: 0.9
                                         rotation: modelData
-                                        color: Qt.rgba(50 / 255, 30 / 255, 28 / 255, 1)
+                                        color: Qt.rgba(@@glyphe:qml@@, 1)
                                         visible: zoneFermer.containsMouse
                                     }
                                 }

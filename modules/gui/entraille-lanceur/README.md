@@ -48,6 +48,8 @@ Réglage `iconeCachee` (`contents/config/main.xml`, groupe General) : vrai → a
 s'ouvre seulement par la touche Windows. Posé par `entraille-ilot` (barre remplacée par l'îlot).
 
 ## Dépendances
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
 - Barre du haut (`entraille-disposition`). Modules QML : `org.kde.milou`, `org.kde.kitemmodels`, `org.kde.plasma.private.sessions`.
 - Pas de `sudo`.
 

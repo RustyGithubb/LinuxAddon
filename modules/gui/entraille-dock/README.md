@@ -35,6 +35,7 @@ et ajoute le **zoom au survol façon macOS**.
 - **Zoom** : l'icône sous la souris grossit (×1,7), ses voisines un peu moins (courbe en cloche),
   le zoom accélère puis décélère en douceur vers la souris (ressort amorti critique, sans rebond) ;
   vague large qui fait grossir progressivement les voisines.
+- Fond du dock : noir uni #000000 et liseré blanc à 8 %, mêmes valeurs que la pilule et la barre du haut (`entraille-ilot`, `Style.fond` / `Style.contour`) : à changer ensemble.
 
 ## Comment le zoom déborde
 Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas est donc plus haut
@@ -59,6 +60,8 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 ```
 - Sans `sudo`.
 - Dépendances : `kpackagetool6`, `qdbus-qt6`, Qt ≥ 6.5 (`QtQuick.Effects`), KPipeWire (`org.kde.pipewire`, fourni avec Plasma 6).
+- **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
 - **Requiert** :
   - un panneau en bas de l'écran (par ex. `entraille-disposition`) ;
   - `entraille-plasma` : il retire l'ombre et le flou des panneaux. Avec un autre thème, un rectangle
@@ -88,4 +91,3 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 Le dock publie à KWin la position de chaque icône d'appli ouverte (`requestPublishDelegateGeometry`) :
 au repos (zoom retombé), après tout changement d'applis ou de taille, et juste avant une réduction depuis le dock.
 L'effet de réduction (lampe magique, cf. `entraille-animations`) aspire ainsi la fenêtre dans son icône.
-- Fond du dock : noir uni #000000 et liseré blanc à 8 %, mêmes valeurs que la pilule et la barre du haut (`entraille-ilot`, `Style.fond` / `Style.contour`) : à changer ensemble.

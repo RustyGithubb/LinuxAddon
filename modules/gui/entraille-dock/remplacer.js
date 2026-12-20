@@ -20,6 +20,11 @@ if (!bas) {
             dock.writeConfig("launchers", lanceurs);
         }
     }
+    // Zoom au survol (theme.json, clé zoom_dock ; remplacé par install.sh avant l'envoi).
+    bas.widgets("org.entraille.dock").forEach(function (w) {
+        w.currentConfigGroup = ["General"];
+        w.writeConfig("zoom", ZOOM_DOCK);
+    });
     bas.floating = false;
     bas.hiding = "autohide";          // masquage automatique façon macOS
     bas.height = Math.round(gridUnit * 7);   // zoom + nom de l’appli survolée

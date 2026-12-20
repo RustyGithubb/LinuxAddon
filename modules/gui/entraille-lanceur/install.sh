@@ -11,10 +11,15 @@ script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluat
 
 # 1. Installe ou met à jour le widget.
 # (« --show » répond sans erreur même si le widget est absent : on teste son dossier.)
+# Copie aux valeurs du thème (module entraille-variables), installée à la place des sources.
+RENDU="$(mktemp -d)"
+trap 'rm -rf "$RENDU"' EXIT
+cp -r "$ICI/$ID" "$RENDU/$ID"
+python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$ID" ]]; then
-    kpackagetool6 --type Plasma/Applet --upgrade "$ICI/$ID"
+    kpackagetool6 --type Plasma/Applet --upgrade "$RENDU/$ID"
 else
-    kpackagetool6 --type Plasma/Applet --install "$ICI/$ID"
+    kpackagetool6 --type Plasma/Applet --install "$RENDU/$ID"
 fi
 
 # 2. Remplacement dans la barre du haut ; lanceur d'origine sauvegardé une seule fois.

@@ -8,7 +8,7 @@
       <default></default>
     </entry>
     <entry name="zoom" type="Double">
-      <default>1.7</default>
+      <default>@@zoom_dock@@</default>
     </entry>
   </group>
 </kcfg>

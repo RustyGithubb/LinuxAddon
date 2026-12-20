@@ -10,10 +10,15 @@ QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
 script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
 
 # 1. Installe ou met à jour le widget.
+# Copie aux valeurs du thème (module entraille-variables), installée à la place des sources.
+RENDU="$(mktemp -d)"
+trap 'rm -rf "$RENDU"' EXIT
+cp -r "$ICI/$ID" "$RENDU/$ID"
+python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 if kpackagetool6 --type Plasma/Applet --show "$ID" >/dev/null 2>&1; then
-    kpackagetool6 --type Plasma/Applet --upgrade "$ICI/$ID"
+    kpackagetool6 --type Plasma/Applet --upgrade "$RENDU/$ID"
 else
-    kpackagetool6 --type Plasma/Applet --install "$ICI/$ID"
+    kpackagetool6 --type Plasma/Applet --install "$RENDU/$ID"
 fi
 
 # 2. Sauvegarde l'état du panneau du bas (une seule fois).
@@ -38,7 +43,9 @@ kwriteconfig6 --file kwinrc --group ScreenEdges --key RemainActiveOnFullscreen t
 "$QDBUS" org.kde.KWin /KWin reconfigure
 
 # 4. Remplacement et réglage du panneau.
-resultat="$(script "$(cat "$ICI/remplacer.js")")"
+#    Zoom au survol : valeur de theme.json écrite dans la configuration du dock.
+ZOOM="$(python3 "$ICI/../entraille-variables/theme.py" valeur zoom_dock)"
+resultat="$(script "$(sed "s/ZOOM_DOCK/$ZOOM/" "$ICI/remplacer.js")")"
 echo "$resultat"
 [[ "$resultat" == OK* ]] || exit 1
 
