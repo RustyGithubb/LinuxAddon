@@ -98,22 +98,22 @@ const GENERAL: &[Section] = &[
             p(
                 "fond_fenetre",
                 "Fond des fenêtres",
-                "Applis, panneaux, popups, Spotlight",
+                "Applis, panneaux, popups",
                 Color,
                 Compile,
-                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-plasma", "entraille-decoration", "entraille-fenetres", "entraille-lanceur"],
+                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-plasma", "entraille-decoration", "entraille-fenetres"],
             ),
             p(
                 "texte",
                 "Texte",
-                "Applis, dock, Spotlight, verrouillage",
+                "Applis, dock, verrouillage",
                 Color,
                 Reinstall,
-                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-lanceur", "entraille-verrouillage"],
+                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-verrouillage"],
             ),
-            p("texte_discret", "Texte secondaire", "Applis, points du dock, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-dock", "entraille-lanceur"]),
+            p("texte_discret", "Texte secondaire", "Applis, points du dock", Color, Reinstall, &["entraille-couleurs", "entraille-dock"]),
             p("selection", "Sélection", "Applis, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-lanceur"]),
-            p("fond_ilot", "Fond de la pilule et du dock", "Pilule, barre, déplié, dock", Color, Plasma, ILOT_DOCK),
+            p("fond_ilot", "Fond de la pilule et du dock", "Pilule, barre, déplié, dock, Spotlight", Color, Plasma, ILOT_DOCK_LANCEUR),
             p(
                 "rouge",
                 "Rouge (bouton fermer)",
@@ -150,7 +150,7 @@ const GENERAL: &[Section] = &[
                 ],
             ),
             p("glyphe", "Symbole des boutons ronds", "Croix, tiret au survol ; texte des boutons de Spotlight", Color, Compile, BOUTONS),
-            p("contour_alpha", "Contour blanc", "Popups, pilule, dock", ratio(0.0, 0.3), Reinstall, &["entraille-plasma", "entraille-ilot", "entraille-dock"]),
+            p("contour_alpha", "Contour blanc", "Popups, pilule, dock, Spotlight", ratio(0.0, 0.3), Reinstall, &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur"]),
             p(
                 "bord_bouton_alpha",
                 "Contour des boutons ronds",
@@ -338,6 +338,8 @@ const ILOT: &[&str] = &["entraille-ilot"];
 const ILOT_DOCK: &[&str] = &["entraille-ilot", "entraille-dock"];
 const DOCK: &[&str] = &["entraille-dock"];
 const LANCEUR: &[&str] = &["entraille-lanceur"];
+const ILOT_LANCEUR: &[&str] = &["entraille-ilot", "entraille-lanceur"];
+const ILOT_DOCK_LANCEUR: &[&str] = &["entraille-ilot", "entraille-dock", "entraille-lanceur"];
 const fn alpha() -> Ctrl {
     ratio(0.0, 1.0)
 }
@@ -373,16 +375,16 @@ const PILULE: &[Section] = &[
     Section {
         title: "Couleurs et styles",
         params: &[
-            p("texte_ilot", "Texte", "Îlot", Color, Plasma, ILOT),
-            p("texte_doux_ilot", "Texte doux", "Légendes, secondaires", Color, Plasma, ILOT),
+            p("texte_ilot", "Texte", "Îlot, Spotlight", Color, Plasma, ILOT_LANCEUR),
+            p("texte_doux_ilot", "Texte doux", "Légendes, secondaires (îlot, Spotlight)", Color, Plasma, ILOT_LANCEUR),
             p("encre_ilot", "Encre", "Icône sur fond clair", Color, Plasma, ILOT),
             p("bleu_ilot", "Bleu", "Contrôles actifs (Wi-Fi, Bluetooth…)", Color, Plasma, ILOT),
             p("orange_ilot", "Orange", "Contrôles", Color, Plasma, ILOT),
             p("jaune_ilot", "Jaune", "Contrôles", Color, Plasma, ILOT),
             p("violet_ilot", "Violet", "Ne pas déranger", Color, Plasma, ILOT),
             p("survol_alpha", "Gris de survol", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
-            p("tuile_alpha", "Gris des tuiles", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
-            p("tuile_survol_alpha", "Gris des tuiles (survol)", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
+            p("tuile_alpha", "Gris des tuiles", "Blanc translucide (aussi les mots-clés de Spotlight)", ratio(0.0, 0.5), Plasma, ILOT_LANCEUR),
+            p("tuile_survol_alpha", "Gris des tuiles (survol)", "Blanc translucide (aussi les mots-clés de Spotlight)", ratio(0.0, 0.5), Plasma, ILOT_LANCEUR),
             p("controle_alpha", "Gris des contrôles", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
             p("controle_survol_alpha", "Gris des contrôles (survol)", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
             p("remplissage_alpha", "Remplissage des grands curseurs", "Volume, luminosité", alpha(), Plasma, ILOT),
@@ -521,7 +523,7 @@ const SPOTLIGHT: &[Section] = &[
             p("marge_spotlight", "Marge intérieure", "Palette", px(4.0, 28.0), Plasma, LANCEUR),
             p("opacite_spotlight", "Opacité du fond", "Palette", ratio(0.8, 1.0), Plasma, LANCEUR),
             p("voile_spotlight", "Voile derrière la palette", "Noir translucide", ratio(0.0, 0.6), Plasma, LANCEUR),
-            p("trait_spotlight", "Contour", "Blanc translucide", ratio(0.0, 0.3), Plasma, LANCEUR),
+            p("trait_spotlight", "Séparateurs", "Blanc translucide (le contour suit « Contour blanc »)", ratio(0.0, 0.3), Plasma, LANCEUR),
             p("selection_spotlight", "Sélection", "Blanc translucide", ratio(0.0, 0.3), Plasma, LANCEUR),
             p("ombre_spotlight", "Ombre de la palette", "Opacité", alpha(), Plasma, LANCEUR),
             p("fondu_spotlight", "Durée du fondu", "Ouverture / fermeture", ms(0.0, 500.0), Plasma, LANCEUR),

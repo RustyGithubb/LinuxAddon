@@ -7,14 +7,14 @@ Ctrl+Espace de WorkTable. Remplace le menu des applications (Kickoff) de la barr
 - Widget `org.entraille.lanceur` (`X-Plasma-Provides: org.kde.plasma.launchermenu` : c'est lui que la touche
   Windows active). Dans la barre du haut : une loupe, qui ouvre aussi le lanceur.
 - Fenêtre plein écran transparente, sans flou (`Window` sans cadre, au-dessus, sur l'écran de la barre) : voile léger, palette de 640 px centrée à
-  16 % du haut, fond #1C1C1C, rayon 16, ombre, fondu de 140 ms. Clic à côté, Échap ou perte du focus : fermeture.
+  16 % du haut, fond noir et liseré blanc de la pilule et du dock (`fond_ilot`, `contour_alpha`), textes et tuiles de l'îlot, rayon 16, ombre, fondu de 140 ms. Clic à côté, Échap ou perte du focus : fermeture.
 - Recherche : moteur de KRunner (`Milou.ResultsModel`) → applis, fichiers, réglages, calcul, conversions, web…
-  Résultats groupés (titres en majuscules), lignes de 40 px (icône, titre, détail), « Entrée ↵ » sur la ligne choisie.
+  Résultats groupés (titres en majuscules), lignes de 40 px (icône, titre en 16 px, détail ; les applis sans détail, titre seul centré à côté de l'icône), « Entrée ↵ » sur la ligne choisie. **10 résultats au plus** : fenêtres ouvertes d'abord, puis applis, puis le reste (ordre de KRunner gardé dans chaque groupe ; `maxResultats`, `priorite()` dans `main.qml`).
 - Clavier : ↑ ↓ (en boucle), Entrée lance, Échap ferme. Survol à la souris = sélection, clic = lancement.
 
 ## Tags (étape 2)
 Un **mot-clé suivi d'une espace** devient un tag (pastille) qui précise la recherche ; Retour arrière dans un
-champ vide ou clic sur la pastille le retire. Majuscules et accents ignorés.
+champ vide ou clic sur la pastille (entièrement arrondie) le retire. Majuscules et accents ignorés.
 
 | Mots-clés | Tag | Source KRunner |
 |---|---|---|
@@ -34,10 +34,11 @@ Un seul tag de source à la fois (le nouveau remplace l'ancien) ; un tag de type
 (seul, il implique les fichiers). Listes en tête de `main.qml` (`sources`, `types`).
 
 ## Heure et alimentation (étape 3)
-Rangée du bas : heure (22 px) et date à gauche ; à droite, **pastilles de couleur** avec leur fonction écrite
-dedans (teintes des boutons de fenêtre) : Verrouiller et Veille en vert, Déconnexion et Redémarrer en orange,
-Éteindre en rouge (`org.kde.plasma.private.sessions` → `SessionManagement`). Une pastille n'apparaît que si
-l'action est possible. Déconnexion / redémarrage / extinction passent par la confirmation de KDE.
+Rangée du bas : heure (22 px) et date (majuscule en tête) à gauche ; à droite, **ronds d'alimentation** de 34 px
+(DA des boutons de l'écran de verrouillage) avec un symbole fin, discret au repos et net au survol de la rangée ;
+le nom de l'action remplace la date au survol. Verrouiller (cadenas) et Veille (lune) en vert, Déconnexion
+(sortie) et Redémarrer (flèche circulaire) en orange, Éteindre en rouge
+(`org.kde.plasma.private.sessions` → `SessionManagement`). Un rond n'apparaît que si l'action est possible. Déconnexion / redémarrage / extinction passent par la confirmation de KDE.
 
 **Commandes tapées** : `shutdown`, `restart`, `sleep` (texte seul, sans tag) proposent en première ligne
 « Éteindre l'ordinateur », « Redémarrer l'ordinateur », « Mettre en veille » (point de couleur) ; Entrée ou clic

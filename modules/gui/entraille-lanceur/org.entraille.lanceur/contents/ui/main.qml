@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Shapes
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.milou as Milou
@@ -20,9 +21,12 @@ PlasmoidItem {
     readonly property int rayon: @@rayon_spotlight@@
     readonly property int marge: @@marge_spotlight@@
     readonly property int fondu: @@fondu_spotlight@@                 // ms : ouverture / fermeture
-    readonly property color fond: Qt.rgba(@@fond_fenetre:qml@@, @@opacite_spotlight@@)
-    readonly property color texte: "@@texte@@"
-    readonly property color texteDoux: "@@texte_discret@@"
+    // Même matière que la pilule et le dock (entraille-ilot, entraille-dock) : noir de l'îlot, liseré blanc
+    // « contour_alpha », textes de l'îlot.
+    readonly property color fond: Qt.rgba(@@fond_ilot:qml@@, @@opacite_spotlight@@)
+    readonly property color texte: "@@texte_ilot@@"
+    readonly property color texteDoux: "@@texte_doux_ilot@@"
+    readonly property color contour: Qt.rgba(1, 1, 1, @@contour_alpha@@)
     readonly property color selection: Qt.rgba(1, 1, 1, @@selection_spotlight@@)
     readonly property color trait: Qt.rgba(1, 1, 1, @@trait_spotlight@@)
     // -------------------------------------------------------------------------
@@ -146,14 +150,21 @@ PlasmoidItem {
     readonly property color vert: Qt.rgba(@@vert:qml@@, 1)
     readonly property color orange: Qt.rgba(@@orange:qml@@, 1)
     readonly property color rouge: Qt.rgba(@@rouge:qml@@, 1)
-    readonly property color encre: Qt.rgba(@@glyphe:qml@@, 1)    // texte sur les pastilles
+    readonly property color encre: Qt.rgba(@@glyphe:qml@@, 1)    // symbole des ronds au survol
+    // Symboles tracés dans une case de 14 × 14 (trait fin), comme les boutons de l'écran de verrouillage.
     readonly property var alimentation: [
-        { nom: "Verrouiller", couleur: vert, action: () => session.lock(), ok: session.canLock && @@alim_verrouiller@@ },
-        { nom: "Veille", couleur: vert, action: () => session.suspend(), ok: session.canSuspend && @@alim_veille@@ },
-        { nom: "Déconnexion", couleur: orange, action: () => session.requestLogout(), ok: session.canLogout && @@alim_deconnexion@@ },
-        { nom: "Redémarrer", couleur: orange, action: () => session.requestReboot(), ok: session.canReboot && @@alim_redemarrer@@ },
-        { nom: "Éteindre", couleur: rouge, action: () => session.requestShutdown(), ok: session.canShutdown && @@alim_eteindre@@ }
+        { nom: "Verrouiller", couleur: vert, action: () => session.lock(), ok: session.canLock && @@alim_verrouiller@@,
+          trace: "M 4.2 6.6 L 9.8 6.6 L 9.8 10.8 L 4.2 10.8 Z M 5.4 6.6 L 5.4 5.1 A 1.6 1.6 0 0 1 8.6 5.1 L 8.6 6.6" },
+        { nom: "Veille", couleur: vert, action: () => session.suspend(), ok: session.canSuspend && @@alim_veille@@,
+          trace: "M 8.4 3.1 A 4 4 0 1 0 10.9 8.7 A 3.3 3.3 0 0 1 8.4 3.1 Z" },
+        { nom: "Déconnexion", couleur: orange, action: () => session.requestLogout(), ok: session.canLogout && @@alim_deconnexion@@,
+          trace: "M 6.4 3.6 L 3.8 3.6 L 3.8 10.4 L 6.4 10.4 M 6 7 L 10.6 7 M 8.8 5.2 L 10.6 7 L 8.8 8.8" },
+        { nom: "Redémarrer", couleur: orange, action: () => session.requestReboot(), ok: session.canReboot && @@alim_redemarrer@@,
+          trace: "M 10.3 5.1 A 3.8 3.8 0 1 0 10.8 7.6 M 10.6 2.9 L 10.3 5.1 L 8.1 4.9" },
+        { nom: "Éteindre", couleur: rouge, action: () => session.requestShutdown(), ok: session.canShutdown && @@alim_eteindre@@,
+          trace: "M 4.9 4.6 A 3.7 3.7 0 1 0 9.1 4.6 M 7 2.9 L 7 7" }
     ]
+    property string survolAlimentation: ""   // nom du rond survolé (affiché à la place de la date)
 
     // Commandes tapées dans la barre (texte entier, sans tag) : proposées en première ligne.
     readonly property var commandes: [
@@ -253,11 +264,68 @@ PlasmoidItem {
     }
 
     function lancer(i) {
-        if (i < 0 || i >= resultats.count) {
+        if (i < 0 || i >= liste.count || !liste.get(i)) {
             return;
         }
-        modele.run(filtre.mapToSource(filtre.index(i, 0)));
+        modele.run(filtre.mapToSource(filtre.index(liste.get(i).source, 0)));
         fermer();
+    }
+
+    // --- Résultats affichés : 10 au plus, fenêtres ouvertes d'abord, puis applis, puis le reste
+    // (ordre de KRunner gardé dans chaque groupe). ---
+    readonly property int maxResultats: 10
+    function priorite(ident, categorie) {
+        if (ident.startsWith("windows") || categorie === "Fenêtres") {
+            return 0;
+        }
+        if (ident.startsWith("krunner_services") || categorie === "Applications") {
+            return 1;
+        }
+        return 2;
+    }
+    function ranger() {
+        const lignes = [];
+        for (let k = 0; k < lecteur.count; k++) {
+            const o = lecteur.objectAt(k);
+            if (o) {
+                lignes.push({ source: k, rang: k, prio: root.priorite(o.ident, o.categorie), category: o.categorie });
+            }
+        }
+        lignes.sort((a, b) => a.prio - b.prio || a.rang - b.rang);
+        const avant = resultats.currentIndex;
+        const surCommande = root.commande !== null && avant < 0;   // ligne de commande choisie
+        liste.clear();
+        for (const l of lignes.slice(0, root.maxResultats)) {
+            liste.append({ source: l.source, category: l.category });
+        }
+        // Sélection gardée si elle existe encore ; sinon la première ligne (ou la commande).
+        resultats.currentIndex = surCommande ? -1 : (avant >= 0 && avant < liste.count ? avant : (liste.count > 0 ? 0 : -1));
+    }
+    ListModel {
+        id: liste
+    }
+    // Lit les lignes de KRunner (après le filtre d'extension) pour les classer.
+    Instantiator {
+        id: lecteur
+        model: filtre
+        delegate: QtObject {
+            required property var model
+            readonly property string ident: String(model.id || "")
+            readonly property string categorie: String(model.category || "")
+            readonly property string titre: String(model.display || "")
+            readonly property string detail: String(model.subtext || "")
+            readonly property var icone: model.decoration
+        }
+        onObjectAdded: Qt.callLater(root.ranger)
+        onObjectRemoved: Qt.callLater(root.ranger)
+    }
+    // KRunner réordonne ses lignes à mesure que les résultats arrivent : on reclasse.
+    Connections {
+        target: filtre
+        function onRowsMoved() { Qt.callLater(root.ranger); }
+        function onModelReset() { Qt.callLater(root.ranger); }
+        function onLayoutChanged() { Qt.callLater(root.ranger); }
+        function onDataChanged() { Qt.callLater(root.ranger); }
     }
 
     function touche(e) {
@@ -364,7 +432,7 @@ PlasmoidItem {
                 radius: root.rayon
                 color: root.fond
                 border.width: 1
-                border.color: root.trait
+                border.color: root.contour
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     shadowEnabled: true
@@ -404,11 +472,11 @@ PlasmoidItem {
                                 required property var modelData
                                 required property int index
                                 Layout.preferredHeight: 26
-                                Layout.preferredWidth: contenuTag.implicitWidth + 18
-                                radius: 7
-                                color: zoneTag.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.08)
+                                Layout.preferredWidth: contenuTag.implicitWidth + 22
+                                radius: height / 2
+                                color: Qt.rgba(1, 1, 1, zoneTag.containsMouse ? @@tuile_survol_alpha@@ : @@tuile_alpha@@)   // tuiles de l'îlot
                                 border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.14)
+                                border.color: root.contour
                                 Row {
                                     id: contenuTag
                                     anchors.centerIn: parent
@@ -526,7 +594,8 @@ PlasmoidItem {
                         boundsBehavior: Flickable.StopAtBounds
                         highlightMoveDuration: 0
                         currentIndex: 0
-                        model: KItemModels.KSortFilterProxyModel {
+                        model: liste
+                        KItemModels.KSortFilterProxyModel {
                             id: filtre
                             sourceModel: Milou.ResultsModel {
                                 id: modele
@@ -562,7 +631,14 @@ PlasmoidItem {
                         delegate: Item {
                             id: ligne
                             required property int index
-                            required property var model
+                            required property int source
+                            readonly property var ligneSource: lecteur.objectAt(source)
+                            readonly property var model: ({
+                                display: ligneSource ? ligneSource.titre : "",
+                                subtext: ligneSource ? ligneSource.detail : "",
+                                decoration: ligneSource ? ligneSource.icone : "",
+                                category: ligneSource ? ligneSource.categorie : ""
+                            })
                             readonly property bool courante: ListView.isCurrentItem
                             width: ListView.view.width
                             height: 40
@@ -590,9 +666,10 @@ PlasmoidItem {
                                     font.pixelSize: @@police_resultats_spotlight@@
                                     elide: Text.ElideRight
                                 }
+                                // Pas de sous-titre pour les applis : le nom seul, centré à côté de l'icône.
                                 Text {
                                     width: parent.width
-                                    text: ligne.model.subtext || ""
+                                    text: ligne.model.category === "Applications" ? "" : (ligne.model.subtext || "")
                                     visible: text !== ""
                                     color: root.texteDoux
                                     font.pixelSize: 12
@@ -660,44 +737,62 @@ PlasmoidItem {
                             font.pixelSize: 22
                             font.weight: Font.DemiBold
                         }
+                        // Date (majuscule en tête, comme l'écran de verrouillage) ; nom de l'action au survol d'un rond.
                         Text {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            text: @@heure_spotlight@@ ? root.maintenant.toLocaleDateString(Qt.locale(), "dddd d MMMM") : ""
+                            text: root.survolAlimentation !== "" ? root.survolAlimentation
+                                : @@heure_spotlight@@ ? (d => d.charAt(0).toUpperCase() + d.slice(1))(root.maintenant.toLocaleDateString(Qt.locale(), "dddd d MMMM")) : ""
                             color: root.texteDoux
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
-                        // Pastilles de couleur (mêmes teintes que les boutons de fenêtre), fonction écrite dedans.
-                        Repeater {
-                            model: root.alimentation
-                            delegate: Rectangle {
-                                id: bouton
-                                required property var modelData
-                                visible: modelData.ok
-                                Layout.preferredWidth: nomBouton.implicitWidth + 20
-                                Layout.preferredHeight: 24
-                                radius: 12
-                                color: zoneBouton.pressed ? Qt.darker(modelData.couleur, 1.2)
-                                     : zoneBouton.containsMouse ? Qt.lighter(modelData.couleur, 1.12) : modelData.couleur
-                                border.width: 1
-                                border.color: Qt.rgba(0, 0, 0, @@bord_bouton_alpha@@)
-                                Text {
-                                    id: nomBouton
-                                    anchors.centerIn: parent
-                                    text: bouton.modelData.nom
-                                    color: root.encre
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
-                                }
-                                MouseArea {
-                                    id: zoneBouton
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.fermer();
-                                        bouton.modelData.action();
+                        // Ronds d'alimentation (DA de l'écran de verrouillage et des boutons de fenêtre) : symbole
+                        // fin, discret au repos, net au survol de la rangée.
+                        Row {
+                            id: ronds
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 12
+                            Repeater {
+                                model: root.alimentation
+                                delegate: Item {
+                                    id: bouton
+                                    required property var modelData
+                                    visible: modelData.ok
+                                    width: 34
+                                    height: 34
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: width / 2
+                                        color: zoneBouton.pressed ? Qt.darker(bouton.modelData.couleur, 1.25) : bouton.modelData.couleur
+                                        border.width: 1
+                                        border.color: Qt.rgba(0, 0, 0, @@bord_bouton_alpha@@)
+                                    }
+                                    Shape {
+                                        anchors.fill: parent
+                                        preferredRendererType: Shape.CurveRenderer
+                                        transform: Scale { xScale: bouton.width / 14; yScale: bouton.height / 14 }
+                                        ShapePath {
+                                            strokeColor: root.survolAlimentation !== "" ? root.encre : Qt.darker(bouton.modelData.couleur, 1.7)
+                                            strokeWidth: 0.9
+                                            fillColor: "transparent"
+                                            capStyle: ShapePath.RoundCap
+                                            joinStyle: ShapePath.RoundJoin
+                                            PathSvg { path: bouton.modelData.trace }
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: zoneBouton
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onContainsMouseChanged: root.survolAlimentation = containsMouse ? bouton.modelData.nom
+                                            : (root.survolAlimentation === bouton.modelData.nom ? "" : root.survolAlimentation)
+                                        onClicked: {
+                                            root.survolAlimentation = "";
+                                            root.fermer();
+                                            bouton.modelData.action();
+                                        }
                                     }
                                 }
                             }
