@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Entraille : au déverrouillage, le fond de l'écran de verrouillage se fond dans le bureau (400 ms)",
+        "EnabledByDefault": false,
+        "Id": "entraille_deverrouillage",
+        "License": "GPL",
+        "Name": "Entraille — déverrouillage",
+        "Version": "0.1"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

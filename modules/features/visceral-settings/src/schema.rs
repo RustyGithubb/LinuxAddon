@@ -88,7 +88,7 @@ use Ctrl::{Color, Toggle};
 // Modules par famille de fichiers.
 const COULEURS_QT_GTK: &[&str] = &["entraille-couleurs", "entraille-kvantum", "entraille-gtk"];
 const FENETRES: &[&str] = &["entraille-decoration", "entraille-fenetres"];
-const BOUTONS: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur"];
+const BOUTONS: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-verrouillage"];
 const ANIMATIONS: &[&str] = &["entraille-animations"];
 
 const GENERAL: &[Section] = &[
@@ -103,26 +103,51 @@ const GENERAL: &[Section] = &[
                 Compile,
                 &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-plasma", "entraille-decoration", "entraille-fenetres", "entraille-lanceur"],
             ),
-            p("texte", "Texte", "Applis, dock, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-lanceur"]),
+            p(
+                "texte",
+                "Texte",
+                "Applis, dock, Spotlight, verrouillage",
+                Color,
+                Reinstall,
+                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-lanceur", "entraille-verrouillage"],
+            ),
             p("texte_discret", "Texte secondaire", "Applis, points du dock, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-dock", "entraille-lanceur"]),
             p("selection", "Sélection", "Applis, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-lanceur"]),
             p("fond_ilot", "Fond de la pilule et du dock", "Pilule, barre, déplié, dock", Color, Plasma, ILOT_DOCK),
             p(
                 "rouge",
                 "Rouge (bouton fermer)",
-                "Fenêtres, GTK, Firefox, pilule, dock, Spotlight",
+                "Fenêtres, GTK, Firefox, pilule, dock, Spotlight, verrouillage",
                 Color,
                 Compile,
-                &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-ilot"],
+                &[
+                    "entraille-decoration",
+                    "entraille-fenetres",
+                    "entraille-gtk",
+                    "entraille-firefox",
+                    "entraille-dock",
+                    "entraille-lanceur",
+                    "entraille-ilot",
+                    "entraille-verrouillage",
+                ],
             ),
-            p("orange", "Orange (bouton réduire)", "Fenêtres, GTK, Firefox, Spotlight", Color, Compile, BOUTONS),
+            p("orange", "Orange (bouton réduire)", "Fenêtres, GTK, Firefox, Spotlight, verrouillage", Color, Compile, BOUTONS),
             p(
                 "vert",
                 "Vert (bouton agrandir)",
-                "Fenêtres, GTK, Firefox, pilule, Spotlight",
+                "Fenêtres, GTK, Firefox, pilule, Spotlight, verrouillage",
                 Color,
                 Compile,
-                &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-ilot"],
+                &[
+                    "entraille-decoration",
+                    "entraille-fenetres",
+                    "entraille-gtk",
+                    "entraille-firefox",
+                    "entraille-dock",
+                    "entraille-lanceur",
+                    "entraille-ilot",
+                    "entraille-verrouillage",
+                ],
             ),
             p("glyphe", "Symbole des boutons ronds", "Croix, tiret au survol ; texte des boutons de Spotlight", Color, Compile, BOUTONS),
             p("contour_alpha", "Contour blanc", "Popups, pilule, dock", ratio(0.0, 0.3), Reinstall, &["entraille-plasma", "entraille-ilot", "entraille-dock"]),

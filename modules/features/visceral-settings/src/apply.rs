@@ -20,6 +20,7 @@ const ORDER: &[&str] = &[
     "entraille-ilot",
     "entraille-dock",
     "entraille-lanceur",
+    "entraille-verrouillage",
     "entraille-fenetres",
     "entraille-decoration",
 ];
