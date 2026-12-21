@@ -81,6 +81,15 @@ impl ConfirmPanel {
                         .to_string(),
                     );
                 }
+                if plan.sudo {
+                    notes.push(
+                        t!(
+                            "Mot de passe administrateur demandé par une fenêtre de KDE (décoration), sauf s'il est déjà en mémoire.",
+                            "Administrator password asked by a KDE window (decoration), unless already cached."
+                        )
+                        .to_string(),
+                    );
+                }
                 if !plan.manual.is_empty() {
                     let m: Vec<&str> = plan.manual.iter().map(|(m, _)| *m).collect();
                     notes.push(tf!("À lancer soi-même ensuite (commande affichée) : {}", "To run yourself afterwards (command shown): {}", names(&m)));

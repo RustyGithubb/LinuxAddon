@@ -22,7 +22,7 @@ contenu compris**.
 puis sélectionne la décoration (`kwinrc [org.kde.kdecoration2] library=org.entraille.decoration`).
 
 ## Dépendances
-- **Nécessite `sudo`** (installation du greffon).
+- **Nécessite `sudo`** (installation du greffon). Lancé par Visceral Settings, `SUDO_ASKPASS` est posé : le mot de passe est demandé par la fenêtre de KDE (`ksshaskpass`), seulement s'il n'est pas déjà en mémoire.
 - Paquets : `kdecoration-devel`, `extra-cmake-modules`, `kf6-kcoreaddons-devel` (EPEL), `qt6-qtbase-devel`,
   `cmake`, `gcc-c++`.
 - **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à la construction

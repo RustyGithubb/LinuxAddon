@@ -16,8 +16,9 @@ liquide, panneau superposé, textes FR/EN `t!`).
   - contrôles : couleur, curseur, oui / non, liste, texte ; « ↺ » rend la valeur de référence ;
   - « Appliquer » (`apply.rs`) : enregistre `theme.json` puis réinstalle les modules touchés, dans un fil
     à part, résultat module par module sous les sections. Redémarre Plasma si l'îlot, le dock ou le
-    lanceur est touché (après confirmation). Jamais lancés par l'app : `entraille-decoration` (sudo) et
-    `entraille-fenetres` (remplacerait la décoration active) : leur commande est affichée, à copier.
+    lanceur est touché (après confirmation). `entraille-decoration` (sudo) : mot de passe demandé par la
+    fenêtre de KDE (`ksshaskpass`), jamais par l'app. Jamais lancé par l'app : `entraille-fenetres`
+    (remplacerait la décoration active) : sa commande est affichée, à copier.
 - Suite possible : migrer dans `theme.json` les réglages grisés (largeur de l'îlot, dock, Spotlight…).
 
 ## Développement

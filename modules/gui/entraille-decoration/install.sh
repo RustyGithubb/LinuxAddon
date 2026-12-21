@@ -18,7 +18,9 @@ python3 "$ICI/../entraille-variables/theme.py" rendre "$CONSTRUCTION/theme.h"
 cmake --build "$CONSTRUCTION" -j"$(nproc)"
 
 # 2. Installation du greffon.
-sudo cmake --install "$CONSTRUCTION"
+# Lancé par Visceral Settings : SUDO_ASKPASS posé, mot de passe demandé par la fenêtre de KDE
+# (seulement si sudo ne l'a pas en mémoire). Dans un terminal : demandé dans le terminal.
+sudo ${SUDO_ASKPASS:+-A} cmake --install "$CONSTRUCTION"
 
 # 3. Décoration d'origine sauvegardée une seule fois, puis Entraille sélectionnée.
 if [[ ! -f "$ETAT/kwin" ]]; then

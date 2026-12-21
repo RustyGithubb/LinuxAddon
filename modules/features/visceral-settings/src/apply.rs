@@ -1,7 +1,8 @@
 //! « Appliquer » : réinstalle, dans un fil à part, les modules touchés par les réglages modifiés
 //! (leur `install.sh` relit `~/.config/entraille/theme.json`), puis redémarre Plasma si un widget
-//! de Plasma est concerné. Les modules qui demandent sudo ou qui changeraient la décoration active
-//! ne sont jamais lancés : leur commande est affichée, à lancer soi-même.
+//! de Plasma est concerné. Les modules qui demandent sudo sont lancés avec `SUDO_ASKPASS` : le mot de
+//! passe est demandé par la fenêtre de KDE (ksshaskpass), jamais par l'app. Un module qui changerait la
+//! décoration active n'est jamais lancé : sa commande est affichée, à lancer soi-même.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -26,9 +27,14 @@ const ORDER: &[&str] = &[
 /// Widgets de Plasma : pris en compte au redémarrage de plasmashell seulement.
 const PLASMA: &[&str] = &["entraille-ilot", "entraille-dock", "entraille-lanceur"];
 
-/// Jamais lancés par l'app : sudo (décoration native), ou remplacement de la décoration active
-/// (Aurorae).
-const MANUAL: &[&str] = &["entraille-decoration", "entraille-fenetres"];
+/// Jamais lancés par l'app : remplacement de la décoration active (Aurorae).
+const MANUAL: &[&str] = &["entraille-fenetres"];
+
+/// Demandent sudo (décoration native : greffon copié dans /usr) : mot de passe par la fenêtre de KDE.
+const SUDO: &[&str] = &["entraille-decoration"];
+
+/// Fenêtre de mot de passe de KDE (paquet ksshaskpass).
+const ASKPASS: &str = "/usr/bin/ksshaskpass";
 
 /// Dossier d'un module du thème (dans le dépôt LinuxAddon).
 fn module_dir(name: &str) -> PathBuf {
@@ -43,6 +49,8 @@ pub struct Plan {
     pub manual: Vec<(&'static str, String)>,
     /// Redémarrage de Plasma à la fin.
     pub restart_plasma: bool,
+    /// Un module demande le mot de passe administrateur.
+    pub sudo: bool,
 }
 
 impl Plan {
@@ -60,7 +68,8 @@ impl Plan {
             })
             .collect();
         let restart_plasma = auto.iter().any(|m| PLASMA.contains(m));
-        Plan { auto, manual, restart_plasma }
+        let sudo = auto.iter().any(|m| SUDO.contains(m));
+        Plan { auto, manual, restart_plasma, sudo }
     }
 
     /// Redémarrage de Plasma ou commandes manuelles (tests).
@@ -120,7 +129,12 @@ impl Applier {
             };
             for (i, m) in plan.auto.iter().enumerate() {
                 set(i, Status::Running);
-                let out = Command::new("bash").arg("install.sh").current_dir(module_dir(m)).output();
+                let mut cmd = Command::new("bash");
+                cmd.arg("install.sh").current_dir(module_dir(m));
+                if SUDO.contains(m) {
+                    cmd.env("SUDO_ASKPASS", ASKPASS);
+                }
+                let out = cmd.output();
                 set(i, result(out));
             }
             if plan.restart_plasma {
@@ -155,13 +169,15 @@ mod tests {
     /// Ordre fixe, modules manuels à part, Plasma seulement pour ses widgets.
     #[test]
     fn plan() {
-        let p = Plan::new(&["entraille-dock", "entraille-decoration", "entraille-couleurs"]);
-        assert_eq!(p.auto, ["entraille-couleurs", "entraille-dock"]);
+        let p = Plan::new(&["entraille-dock", "entraille-decoration", "entraille-fenetres", "entraille-couleurs"]);
+        assert_eq!(p.auto, ["entraille-couleurs", "entraille-dock", "entraille-decoration"]);
+        assert!(p.sudo);
         assert_eq!(p.manual.len(), 1);
-        assert!(p.manual[0].1.ends_with("entraille-decoration/install.sh\""));
+        assert!(p.manual[0].1.ends_with("entraille-fenetres/install.sh\""));
         assert!(p.restart_plasma && p.needs_confirm());
         let p = Plan::new(&["entraille-gtk", "entraille-animations"]);
-        assert!(!p.restart_plasma && !p.needs_confirm());
+        assert!(!p.restart_plasma && !p.needs_confirm() && !p.sudo);
+        assert!(std::path::Path::new(ASKPASS).exists(), "ksshaskpass absent");
         for m in ORDER {
             assert!(module_dir(m).join("install.sh").exists(), "{m}");
         }
