@@ -9,12 +9,16 @@ QtObject {
     // shader shaders/barre.frag). Même variable que le fond du dock (entraille-dock).
     readonly property color fond: "@@fond_ilot@@"
 
-    // Fond « aquarelle » (fond d'écran flouté sous un voile) : désactivé pour le moment. Valeurs gardées de
-    // côté pour les futurs paramètres du thème Entraille.
-    readonly property bool fondAquarelle: @@fond_aquarelle@@
-    readonly property color fondVoile: Qt.rgba(0, 0, 0, @@fond_voile_alpha@@)   // voile sur le fond d'écran (alpha = opacité)
-    readonly property int fondFlou: @@fond_flou@@                          // rayon du flou du fond d'écran
-    readonly property real fondSaturation: @@fond_saturation@@                  // saturation ajoutée au fond flouté
+    // Matière du thème (section « matiere » de theme.json, commune à toutes les interfaces) :
+    // opaque (fond plein), transparent et verre (teinte translucide ; le verre ajoute le flou de KWin derrière
+    // la fenêtre), aquarelle (fond d'écran flouté sous la teinte).
+    readonly property string matiere: "@@matiere@@"
+    readonly property bool matiereOpaque: matiere === "opaque"
+    readonly property bool fondAquarelle: matiere === "aquarelle"
+    readonly property bool matiereVerre: matiere === "verre"
+    readonly property color fondVoile: Qt.rgba(@@fond_ilot:qml@@, @@matiere_opacite@@)   // teinte translucide (transparent, verre, aquarelle)
+    readonly property int fondFlou: @@matiere_flou@@ * 8                          // intensité 1 à 15 (échelle de KWin) → rayon en px
+    readonly property real fondSaturation: @@matiere_saturation@@                  // saturation ajoutée au fond flouté
 
     // Couleurs de base
     readonly property color noir: fond                // îlot déplié : même valeur que la pilule et la barre
@@ -59,7 +63,6 @@ QtObject {
     readonly property bool ilotColle: @@ilot_colle@@
     readonly property int oreilleEncoche: @@oreille_encoche@@
     readonly property int margeOmbre: @@marge_ombre@@           // px autour de la forme de l'îlot (fenêtre), place de l'ombre
-    readonly property bool ombrePilule: @@ombre_pilule@@      // ombre portée sous la pilule (shader barre.frag)
     readonly property int rayonTuile: @@rayon_tuile@@
     readonly property int rayonLigne: @@rayon_ligne@@
     readonly property int rayonBouton: @@rayon_bouton@@

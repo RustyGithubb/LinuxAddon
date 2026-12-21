@@ -16,14 +16,14 @@ NOM = "Entraille"
 SORTIE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / NOM
 
 # --- Réglages ---------------------------------------------------------------
-P = V["ombre_fenetre"]     # taille de l'ombre (px)
+P = V["ombre_taille"]      # taille de l'ombre (px), ombre commune du thème (sans décalage ici)
 R = V["rayon_fenetre"]     # rayon des coins hauts
 C = 8           # taille des pièces centrales (étirées par KWin)
 
 ACTIF = dict(fond=theme.rgb(V["fond_barre_titre"]), reflet=theme.rgb(V["reflet_actif"]),
-             contour=theme.rgb(V["contour_fenetre_actif"]), ombre=V["ombre_active"])
+             contour=theme.rgb(V["contour_fenetre_actif"]), ombre=V["ombre_opacite"])
 INACTIF = dict(fond=theme.rgb(V["fond_fenetre"]), reflet=theme.rgb(V["reflet_inactif"]),
-               contour=theme.rgb(V["contour_fenetre_inactif"]), ombre=V["ombre_inactive"])
+               contour=theme.rgb(V["contour_fenetre_inactif"]), ombre=V["ombre_opacite"] * V["ombre_inactive"])
 
 BOUTON = V["bouton_fenetre"]     # diamètre des boutons
 BTN = {         # couleurs des boutons (RGB)

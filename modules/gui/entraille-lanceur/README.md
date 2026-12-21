@@ -50,7 +50,10 @@ s'ouvre seulement par la touche Windows. Posé par `entraille-ilot` (barre rempl
 
 ## Dépendances
 - **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
-  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence). Le fond
+  de la palette est la matière commune du thème : `entraille-variables/qml/Matiere.qml` et `fond-ecran.sh`,
+  copiés dans le widget à l'installation (ombre portée en matière opaque seulement).
+- `entraille-verre` (facultatif) : flou de KWin pour la matière « verre » ; sans lui, teinte translucide seule.
 - Barre du haut (`entraille-disposition`). Modules QML : `org.kde.milou`, `org.kde.kitemmodels`, `org.kde.plasma.private.sessions`.
 - Pas de `sudo`.
 

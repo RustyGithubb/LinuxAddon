@@ -10,6 +10,8 @@
 #include <QFontMetricsF>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSettings>
+#include <QStandardPaths>
 
 #include <vector>
 
@@ -24,11 +26,34 @@ namespace
 using namespace Theme;
 constexpr qreal EPAISSEUR_CONTOUR = 1;     // px
 
-// Ombre : un carré arrondi flouté (trois flous en boîte ≈ flou gaussien), calculé une seule fois.
-std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(qreal force)
+// Ombre commune du thème, lue pendant que KWin tourne (pas figée à la compilation) : écrite par install.sh dans
+// ~/.config/entraille/decoration.conf, relue à chaque rechargement de KWin (« qdbus org.kde.KWin /KWin
+// reconfigure »). Sans fichier : valeurs de référence du thème.
+struct ParamOmbre {
+    int taille = 24;           // étendue (px)
+    qreal active = 0.5;        // opacité, fenêtre active
+    qreal inactive = 0.275;    // opacité, fenêtre inactive
+    int decalage = 4;          // décalage vers le bas (px)
+    bool operator==(const ParamOmbre &) const = default;
+};
+
+ParamOmbre lireOmbre()
+{
+    const QSettings f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/entraille/decoration.conf"),
+                      QSettings::IniFormat);
+    ParamOmbre p;
+    p.taille = qBound(0, f.value(QStringLiteral("Ombre/Taille"), p.taille).toInt(), 128);
+    p.active = qBound(0.0, f.value(QStringLiteral("Ombre/Active"), p.active).toDouble(), 1.0);
+    p.inactive = qBound(0.0, f.value(QStringLiteral("Ombre/Inactive"), p.inactive).toDouble(), 1.0);
+    p.decalage = qBound(0, f.value(QStringLiteral("Ombre/Decalage"), p.decalage).toInt(), p.taille);
+    return p;
+}
+
+// Ombre : un carré arrondi flouté (trois flous en boîte ≈ flou gaussien), calculé une fois par réglage.
+std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(int etendue, int decalage, qreal force)
 {
     const int c = int(RAYON);
-    const int taille = 2 * OMBRE + 2 * c + 1;
+    const int taille = 2 * etendue + 2 * c + 1;
 
     QImage forme(taille, taille, QImage::Format_ARGB32_Premultiplied);
     forme.fill(Qt::transparent);
@@ -37,7 +62,7 @@ std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(qreal force)
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
         p.setBrush(Qt::black);
-        p.drawRoundedRect(QRectF(OMBRE, OMBRE + DECALAGE, 2 * c + 1, 2 * c + 1 - DECALAGE), RAYON, RAYON);
+        p.drawRoundedRect(QRectF(etendue, etendue + decalage, 2 * c + 1, 2 * c + 1 - decalage), RAYON, RAYON);
     }
 
     // Flou sur la seule couche alpha.
@@ -48,7 +73,7 @@ std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(qreal force)
             a[size_t(y) * taille + x] = qAlpha(ligne[x]) / 255.f;
         }
     }
-    const int r = OMBRE / 3;
+    const int r = etendue / 3;
     auto passe = [&](bool horizontal) {
         for (int i = 0; i < taille; ++i) {
             for (int j = 0; j < taille; ++j) {
@@ -84,24 +109,36 @@ std::shared_ptr<KDecoration3::DecorationShadow> creerOmbre(qreal force)
         p.setCompositionMode(QPainter::CompositionMode_Clear);
         p.setPen(Qt::NoPen);
         p.setBrush(Qt::black);
-        p.drawRoundedRect(QRectF(OMBRE, OMBRE, 2 * c + 1, 2 * c + 1), RAYON, RAYON);
+        p.drawRoundedRect(QRectF(etendue, etendue, 2 * c + 1, 2 * c + 1), RAYON, RAYON);
     }
 
     auto ombre = std::make_shared<KDecoration3::DecorationShadow>();
     ombre->setShadow(image);
-    ombre->setPadding(QMarginsF(OMBRE, OMBRE, OMBRE, OMBRE));
-    ombre->setInnerShadowRect(QRectF(OMBRE + c, OMBRE + c, 1, 1));
+    ombre->setPadding(QMarginsF(etendue, etendue, etendue, etendue));
+    ombre->setInnerShadowRect(QRectF(etendue + c, etendue + c, 1, 1));
     return ombre;
 }
 
-std::shared_ptr<KDecoration3::DecorationShadow> ombreActive()
+// Ombres partagées par toutes les fenêtres, recalculées seulement si le réglage a changé.
+ParamOmbre s_param = lireOmbre();
+std::shared_ptr<KDecoration3::DecorationShadow> s_active, s_inactive;
+
+void rechargerOmbre()
 {
-    static auto o = creerOmbre(OMBRE_ACTIVE);
-    return o;
+    const ParamOmbre p = lireOmbre();
+    if (!(p == s_param)) {
+        s_param = p;
+        s_active.reset();
+        s_inactive.reset();
+    }
 }
-std::shared_ptr<KDecoration3::DecorationShadow> ombreInactive()
+
+std::shared_ptr<KDecoration3::DecorationShadow> ombre(bool active)
 {
-    static auto o = creerOmbre(OMBRE_INACTIVE);
+    auto &o = active ? s_active : s_inactive;
+    if (!o) {
+        o = creerOmbre(s_param.taille, s_param.decalage, active ? s_param.active : s_param.inactive);
+    }
     return o;
 }
 } // namespace
@@ -128,6 +165,12 @@ bool Decoration::init()
     });
     connect(w, &KDecoration3::DecoratedWindow::captionChanged, this, [this] {
         update(titleBar());
+    });
+
+    // KWin rechargé (install.sh, Visceral Settings) : ombre relue.
+    connect(settings().get(), &KDecoration3::DecorationSettings::reconfigured, this, [this] {
+        rechargerOmbre();
+        majOmbre();
     });
 
     majGeometrie();
@@ -165,7 +208,7 @@ void Decoration::majContour()
 
 void Decoration::majOmbre()
 {
-    setShadow(window()->isActive() ? ombreActive() : ombreInactive());
+    setShadow(ombre(window()->isActive()));
 }
 
 bool Decoration::survolBoutons() const

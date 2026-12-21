@@ -10,10 +10,21 @@ eframe = { version = "0.37.0", features = ["glow"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 directories = "6.0.0"
-# Capture de la fenêtre par l'app elle-même (développement : VISCERAL_CAPTURE).
-image = { version = "0.25", default-features = false, features = ["png"] }
+# Capture de la fenêtre par l'app elle-même (développement : VISCERAL_CAPTURE) ; fond d'écran de la
+# matière aquarelle (matiere.rs).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# Fenêtre native pour le flou du système (matière verre, matiere.rs).
+raw-window-handle = "0.6"
 # Démarrage en X11 (main.rs) : même version que celle d'eframe.
 winit = { version = "0.30", default-features = false, features = ["x11"] }
+
+# Matière verre (matiere.rs) : flou de KWin par propriété X11.
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
+
+# Matière verre et aquarelle (matiere.rs) : acrylique de DWM, fond d'écran.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging"] }
 
 # `cargo run` : dépendances optimisées (interface fluide), code de l'app compilé vite.
 [profile.dev.package."*"]

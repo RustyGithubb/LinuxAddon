@@ -12,7 +12,7 @@
   charge, rouge ≤ 20 %). Note de musique après la loupe (éclairée pendant une lecture) : clic = page « musique »
   (lecteur MPRIS en cours, quel qu'il soit : pochette, titre, artiste, précédent / lecture-pause / suivant).
 - Survol de la pilule : léger zoom (×1,04) ; l'îlot ne se déplie qu'au clic. Ombre portée sous la forme
-  (shader, `Style.ombrePilule`) : courte (~3 px) sous la pilule, plus longue déplié et sur les notifications ;
+  (shader, ombre commune du thème) : courte (~3 px) sous la pilule, plus longue déplié et sur les notifications ;
   s'efface quand la barre s'étend. La fenêtre de l'îlot garde une taille fixe (largeur de l'écran × 36 px) entre
   pilule et barre : un redimensionnement de fenêtre « layer shell » pouvait afficher 1-2 images fausses ; seul
   le dépliage l'agrandit, vers le bas.
@@ -109,10 +109,13 @@
   avec `qsb-qt6`, voir l'en-tête du fichier ; nécessite `qt6-qtshadertools` seulement pour recompiler) :
   sa progression (uniforme « progres ») est animée par une NumberAnimation calée sur la synchro verticale
   de l'écran (une valeur par image affichée).
-- Fond : UNE seule valeur pour la pilule, la barre étendue et l'îlot déplié (`Style.fond`, noir uni
-  #000000, même surface dessinée par le shader), identique au fond du dock (`entraille-dock`) : à changer
-  ensemble. Fond « aquarelle » (fond d'écran flouté sous un voile, `contents/code/fond-ecran.sh`) désactivé
-  pour le moment (`Style.fondAquarelle`), réglages gardés pour les futurs paramètres du thème.
+- Fond : UNE seule surface pour la pilule, la barre étendue et l'îlot déplié (dessinée par le shader
+  `barre.frag`), dans la matière commune du thème (`matiere` de `entraille-variables`, comme le dock et
+  Spotlight) : opaque (`Style.fond`, `fond_ilot`), transparent (`Style.fondVoile`, opacité `matiere_opacite`),
+  verre (voile + flou de KWin, `Verre.qml`) ou aquarelle (fond d'écran flouté sous le voile,
+  `contents/code/fond-ecran.sh`, copié depuis `entraille-variables/qml/`, relu à chaque barre longue).
+  L'îlot n'utilise pas `Matiere.qml` : sa forme (pilule ↔ barre, encoche) n'est pas un rectangle arrondi ;
+  même rendu, même ombre (`barre.frag` et `ombre.frag` partagent le calcul).
 - Transition pilule ↔ barre en deux temps : la forme s'étale comme un liquide, puis le contenu
   de la barre (menu global, zone de notification, date et heure) se dévoile avec un flou qui se résorbe
   (MultiEffect) ; au retour, le contenu se brouille et s'efface pendant que la forme se rétracte (en parallèle, ~150 ms). Le
@@ -154,6 +157,8 @@ remet la position d'origine des bulles de notification. Redémarrer Plasma aprè
   par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
 - `entraille-lanceur` (facultatif) : s'il est dans la barre, il y reste, icône cachée. **Nécessite sa version avec
   le réglage `iconeCachee`.**
+- `entraille-verre` (facultatif) : flou de KWin pour la matière « verre » (`Verre.qml`, chargé par un `Loader`) ;
+  sans lui, la matière verre se limite à une teinte translucide.
 - Une barre en haut de l'écran (`entraille-disposition`).
 - Modules QML : `org.kde.plasma.plasma5support` (moteur `powermanagement`), `QtQuick.Shapes`, `org.kde.layershell`,
   `org.kde.plasma.private.volume`, `org.kde.plasma.private.brightnesscontrolplugin`, `org.kde.plasma.networkmanagement`,

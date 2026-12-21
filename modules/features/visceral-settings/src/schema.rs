@@ -90,6 +90,9 @@ const COULEURS_QT_GTK: &[&str] = &["entraille-couleurs", "entraille-kvantum", "e
 const FENETRES: &[&str] = &["entraille-decoration", "entraille-fenetres"];
 const BOUTONS: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-verrouillage"];
 const ANIMATIONS: &[&str] = &["entraille-animations"];
+// Ombre commune (section « ombre » de theme.json).
+const OMBRE: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-plasma", "entraille-kvantum", "entraille-lanceur", "entraille-dock", "entraille-ilot"];
+const OMBRE_DECALAGE: &[&str] = &["entraille-decoration", "entraille-lanceur", "entraille-dock", "entraille-ilot"];
 
 const GENERAL: &[Section] = &[
     Section {
@@ -176,6 +179,35 @@ const GENERAL: &[Section] = &[
                 Kwin,
                 &["entraille-animations", "entraille-ilot"],
             ),
+            // Ombre commune du thème : fenêtres, popups, menus Qt, Spotlight, dock, pilule (rapport fixe par surface).
+            p("ombre", "Ombres", "Toutes les ombres du thème", Toggle, Plasma, OMBRE),
+            p("ombre_taille", "Taille de l'ombre", "Fenêtres ; popups ¾, dock ½, pilule 1/10 à 3/10", px(0.0, 48.0), Plasma, OMBRE),
+            p("ombre_opacite", "Opacité de l'ombre", "0 à 1", ratio(0.0, 1.0), Plasma, OMBRE),
+            p("ombre_decalage", "Décalage de l'ombre", "Vers le bas (pas d'Aurorae ni de popups)", px(0.0, 12.0), Plasma, OMBRE_DECALAGE),
+            p("ombre_inactive", "Ombre d'une fenêtre inactive", "Part de l'opacité", ratio(0.0, 1.0), Kwin, FENETRES),
+        ],
+    },
+    Section {
+        title: "Matière",
+        params: &[
+            p(
+                "matiere",
+                "Matière",
+                "Opaque, transparent, verre (flou de ce qui est derrière), aquarelle (fond d'écran flouté)",
+                Ctrl::Choice(&["opaque", "transparent", "verre", "aquarelle"]),
+                Plasma,
+                MATIERE,
+            ),
+            p("matiere_opacite", "Opacité de la teinte", "Pilule, dock, Spotlight ; popups en verre ; 0 à 1", alpha(), Plasma, MATIERE),
+            p(
+                "matiere_flou",
+                "Intensité du flou",
+                "Verre (flou de KDE, toutes fenêtres) et aquarelle, 1 à 15",
+                Ctrl::Slider { min: 1.0, max: 15.0, step: 1.0, unit: "", decimals: 0 },
+                Plasma,
+                &["entraille-verre", "entraille-ilot", "entraille-dock", "entraille-lanceur"],
+            ),
+            p("matiere_saturation", "Saturation ajoutée", "Verre et aquarelle, 0 à 1", alpha(), Plasma, MATIERE),
         ],
     },
     Section {
@@ -222,10 +254,6 @@ const GENERAL: &[Section] = &[
             p("texte_titre_actif", "Titre (fenêtre active)", "Texte de la barre de titre", Color, Compile, FENETRES),
             p("texte_titre_inactif", "Titre (fenêtre inactive)", "Texte de la barre de titre", Color, Compile, FENETRES),
             p("alignement_titre", "Alignement du titre", "Aurorae", Ctrl::Choice(&["Left", "Center", "Right"]), Reinstall, &["entraille-fenetres"]),
-            p("ombre_fenetre", "Taille de l'ombre", "Autour des fenêtres", px(0.0, 48.0), Compile, FENETRES),
-            p("decalage_ombre", "Décalage de l'ombre", "Vers le bas, décoration native", px(0.0, 12.0), Compile, &["entraille-decoration"]),
-            p("ombre_active", "Opacité de l'ombre (active)", "0 à 1", ratio(0.0, 1.0), Compile, FENETRES),
-            p("ombre_inactive", "Opacité de l'ombre (inactive)", "0 à 1", ratio(0.0, 1.0), Compile, FENETRES),
             p("poignee_fenetre", "Zone de redimensionnement", "Invisible, autour de la fenêtre", px(0.0, 12.0), Compile, &["entraille-decoration"]),
         ],
     },
@@ -233,10 +261,7 @@ const GENERAL: &[Section] = &[
         title: "Menus et popups",
         params: &[
             p("rayon_petit", "Rayon des petits éléments", "Infobulles, boutons, champs", px(0.0, 12.0), Reinstall, &["entraille-plasma", "entraille-gtk", "entraille-kvantum"]),
-            p("opacite_popups", "Opacité des popups", "Thème Plasma", ratio(0.8, 1.0), Reinstall, &["entraille-plasma"]),
-            p("ombre_popups", "Ombre des popups", "Taille", px(0.0, 40.0), Reinstall, &["entraille-plasma"]),
-            p("ombre_popups_alpha", "Opacité de l'ombre des popups", "0 à 1", ratio(0.0, 1.0), Reinstall, &["entraille-plasma"]),
-            p("flou_popups", "Flou derrière les popups", "Thème Plasma", Toggle, Reinstall, &["entraille-plasma"]),
+            p("opacite_popups", "Opacité des popups", "En matière opaque", ratio(0.8, 1.0), Reinstall, &["entraille-plasma"]),
         ],
     },
     Section {
@@ -288,7 +313,6 @@ const GENERAL: &[Section] = &[
             p("icones_boutons_qt", "Icônes des boutons", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum"]),
             p("espacement_qt", "Espacement des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
             p("marge_qt", "Marge des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
-            p("ombre_menus_qt", "Ombre des menus", "Profondeur", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
             p("symboles_qt", "Gris des symboles", "Flèches, coches", Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 }, Reinstall, &["entraille-kvantum"]),
             p(
                 "symboles_off_qt",
@@ -335,6 +359,8 @@ const GENERAL: &[Section] = &[
 ];
 
 const ILOT: &[&str] = &["entraille-ilot"];
+// Matière commune (entraille-variables/qml/Matiere.qml, copié par ces modules).
+const MATIERE: &[&str] = &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur"];
 const ILOT_DOCK: &[&str] = &["entraille-ilot", "entraille-dock"];
 const DOCK: &[&str] = &["entraille-dock"];
 const LANCEUR: &[&str] = &["entraille-lanceur"];
@@ -354,22 +380,10 @@ const PILULE: &[Section] = &[
             p("ilot_colle", "Pilule collée au bord", "Façon encoche", Toggle, Plasma, ILOT),
             p("oreille_encoche", "Raccords de l'encoche", "Rayon", px(0.0, 24.0), Plasma, ILOT),
             p("rayon_ilot", "Rayon de l'îlot déplié", "Coins", px(0.0, 40.0), Plasma, ILOT),
-            p("ombre_pilule", "Ombre sous la pilule", "Pilule et déplié", Toggle, Plasma, ILOT),
             p("marge_ombre", "Marge de l'ombre", "Place réservée autour de l'îlot", px(0.0, 16.0), Plasma, ILOT),
-            p("portee_ombre_pilule", "Portée de l'ombre (pilule)", "Repliée", px(0.0, 16.0), Plasma, ILOT),
-            p("portee_ombre_deplie", "Portée de l'ombre (déplié)", "Îlot déplié", px(0.0, 16.0), Plasma, ILOT),
             p("zoom_pilule", "Zoom au survol de la pilule", "Échelle", ratio(1.0, 1.1), Plasma, ILOT),
             p("marge_pilule", "Marge intérieure (pilule)", "Repliée", px(8.0, 32.0), Plasma, ILOT),
             p("marge_depliee", "Marge intérieure (déplié)", "Îlot déplié, hub", px(8.0, 32.0), Plasma, ILOT),
-        ],
-    },
-    Section {
-        title: "Fond aquarelle",
-        params: &[
-            p("fond_aquarelle", "Fond aquarelle", "Fond d'écran flouté derrière l'îlot", Toggle, Plasma, ILOT),
-            p("fond_voile_alpha", "Opacité du voile", "0 à 1", alpha(), Plasma, ILOT),
-            p("fond_flou", "Rayon du flou", "0 à 128", px(0.0, 128.0), Plasma, ILOT),
-            p("fond_saturation", "Saturation ajoutée", "0 à 1", alpha(), Plasma, ILOT),
         ],
     },
     Section {
@@ -483,9 +497,6 @@ const DOCK_SECTIONS: &[Section] = &[
             p("pad_dock", "Marge fond ↔ icônes", "Autour des icônes", px(0.0, 16.0), Plasma, DOCK),
             p("ecart_dock", "Écart entre icônes", "Au repos", px(0.0, 16.0), Plasma, DOCK),
             p("marge_dock", "Marge basse", "Sous le dock", px(0.0, 16.0), Plasma, DOCK),
-            p("ombre_dock_couches", "Ombre : couches", "Rectangles transparents", Ctrl::Slider { min: 0.0, max: 8.0, step: 1.0, unit: "", decimals: 0 }, Plasma, DOCK),
-            p("ombre_dock_alpha", "Ombre : opacité", "Couche intérieure", ratio(0.0, 0.3), Plasma, DOCK),
-            p("ombre_dock_pas", "Ombre : baisse par couche", "Opacité retirée", ratio(0.0, 0.1), Plasma, DOCK),
         ],
     },
     Section {
@@ -525,7 +536,6 @@ const SPOTLIGHT: &[Section] = &[
             p("voile_spotlight", "Voile derrière la palette", "Noir translucide", ratio(0.0, 0.6), Plasma, LANCEUR),
             p("trait_spotlight", "Séparateurs", "Blanc translucide (le contour suit « Contour blanc »)", ratio(0.0, 0.3), Plasma, LANCEUR),
             p("selection_spotlight", "Sélection", "Blanc translucide", ratio(0.0, 0.3), Plasma, LANCEUR),
-            p("ombre_spotlight", "Ombre de la palette", "Opacité", alpha(), Plasma, LANCEUR),
             p("fondu_spotlight", "Durée du fondu", "Ouverture / fermeture", ms(0.0, 500.0), Plasma, LANCEUR),
         ],
     },
@@ -586,13 +596,14 @@ const MAJEURS: &[&str] = &[
     "fond_barre_titre",
     "accent",
     "rayon_fenetre",
-    "flou_popups",
+    "matiere",
     // Pilule
     "largeur_ilot",
     "ilot_colle",
     "rayon_ilot",
-    "ombre_pilule",
-    "fond_aquarelle",
+    "ombre",
+    "ombre_taille",
+    "ombre_opacite",
     "texte_ilot",
     "duree_ressort",
     "barre_etendue",

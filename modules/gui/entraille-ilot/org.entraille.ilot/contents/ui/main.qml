@@ -1410,15 +1410,50 @@ PlasmoidItem {
             property rect pilule: Qt.rect(grande.x - grande.width * (root.zoomAffiche - 1) / 2,
                                           grande.y - grande.height * (root.zoomAffiche - 1) / 2,
                                           grande.width * root.zoomAffiche, grande.height * root.zoomAffiche)
-            property real ombre: Style.ombrePilule ? 1 : 0
-            // Portée de l'ombre : courte (3 px) en pilule, la fenêtre s'arrêtant au bas de la barre ; longue déplié.
-            property real portee: fenetre.agrandie ? @@portee_ombre_deplie@@ : @@portee_ombre_pilule@@
-            property color couleur: Style.fondAquarelle ? Style.fondVoile : Style.fond
+            // Ombre commune du thème (section « ombre ») : opacité telle quelle ; portée et décalage à un rapport fixe
+            // de la taille commune, la fenêtre de l'îlot n'ayant que Style.margeOmbre de marge : courte en pilule
+            // (la fenêtre s'arrête au bas de la barre), plus longue déplié. 24 / 4 px → pilule 2,4 / 1, déplié 7,2 / 2.
+            property real ombre: @@ombre_opacite@@
+            property real portee: (fenetre.agrandie ? 0.3 : 0.1) * @@ombre_taille@@
+            property real decalage: (fenetre.agrandie ? 0.5 : 0.25) * @@ombre_decalage@@
+            property color couleur: Style.matiereOpaque ? Style.fond : Style.fondVoile
             property real avecFond: Style.fondAquarelle && imageFond.status === Image.Ready ? 1 : 0
             property var source: textureFond
             property real colle: Style.ilotColle ? 1 : 0
             property real oreille: Style.oreilleEncoche
             fragmentShader: Qt.resolvedUrl("../shaders/barre.frag.qsb")
+        }
+        // Matière « verre » : flou de KWin sous la forme dessinée par fondBarre (pilule ↔ barre étendue), même
+        // calcul que shaders/barre.frag, suivi à chaque image (progres est animé sur le fil principal).
+        Loader {
+            id: verreBarre
+            active: Style.matiereVerre
+            source: "Verre.qml"
+            readonly property real pl: fondBarre.progres
+            readonly property real ph: Math.sign(pl) * Math.pow(Math.abs(pl), 1.6)
+            readonly property rect p: fondBarre.pilule
+            readonly property real x0: p.x + (-2 - p.x) * pl
+            readonly property real x1: p.x + p.width + (fondBarre.width + 2 - p.x - p.width) * pl
+            readonly property real py0: p.y * (1 - fondBarre.colle)
+            readonly property real y0: py0 + (-2 - py0) * ph
+            readonly property real y1brut: p.y + p.height + (fondBarre.basBarre + 2 - p.y - p.height) * ph
+            readonly property real y1: ph > 0 && y1brut > fondBarre.basBarre ? fondBarre.basBarre : y1brut
+            x: x0
+            y: y0
+            width: Math.max(0, x1 - x0)
+            height: Math.max(0, y1 - y0)
+        }
+        Binding {
+            target: verreBarre.item
+            when: verreBarre.item !== null
+            property: "rayon"
+            value: fondBarre.rayonPilule * Math.max(0, 1 - verreBarre.ph)
+        }
+        Binding {
+            target: verreBarre.item
+            when: verreBarre.item !== null
+            property: "hautDroit"
+            value: Style.ilotColle
         }
         // Effet aquarelle (Style.fondAquarelle) : copie floutée du fond d'écran sous la barre.
         Item {
@@ -1544,10 +1579,28 @@ PlasmoidItem {
             // Pendant la barre étendue et ses transitions, la forme est dessinée par fondBarre (même surface).
             // Fond dessiné par fondBarre (avec l'ombre). Déplié ou notification : la forme se peint aussi, par-dessus
             // la barre étendue si elle est là (sinon les deux coïncident).
-            couleur: root.deplie || root.notifActive ? root.noir : "transparent"
+            // Matière translucide : fondBarre dessine seul la forme (une seconde couche doublerait la teinte et
+            // masquerait l'aquarelle), sauf par-dessus la barre étendue, qui ne dessine pas le bas du déplié.
+            couleur: !(root.deplie || root.notifActive) ? "transparent"
+                     : Style.matiereOpaque ? root.noir
+                     : root.barreLongue || root.progresBarre > 0 ? Style.fondVoile : "transparent"
             bord: root.deplie || root.notifActive ? Style.contour : "transparent"
             clip: true                  // pages en glissement : rien ne dépasse de l'îlot
             scale: root.zoomAffiche     // léger zoom au survol de la pilule (zoomPilule)
+            // Matière « verre », déplié ou notification : la zone de verreBarre ne couvre que la barre quand elle
+            // est étendue ; celle-ci couvre le bas du déplié (les deux coïncident sinon).
+            Loader {
+                id: verreForme
+                anchors.fill: parent
+                active: Style.matiereVerre && (root.deplie || root.notifActive)
+                source: "Verre.qml"
+            }
+            Binding {
+                target: verreForme.item
+                when: verreForme.item !== null
+                property: "rayon"
+                value: grande.radius
+            }
             Behavior on width {
                 NumberAnimation {
                     duration: root.dureeRessort
@@ -2316,6 +2369,11 @@ PlasmoidItem {
         }
     }
     function masquerFondPanneau() {
+        // Panneau « sans fond » : Plasma ne lui dessine plus de fond et ne lui demande plus de flou (le thème
+        // floute les popups en matière « verre », le panneau serait flouté sur toute sa surface).
+        if (Plasmoid.containment && Plasmoid.containment.backgroundHints !== PlasmaCore.Types.NoBackground) {
+            Plasmoid.containment.backgroundHints = PlasmaCore.Types.NoBackground;
+        }
         const fenetrePanneau = root.Window.window;
         if (fenetrePanneau && fenetrePanneau.contentItem) {
             masquer(fenetrePanneau.contentItem);

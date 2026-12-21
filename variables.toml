@@ -8,7 +8,7 @@
 
 [meta]
 projet = "LinuxAddon (thème Entraille)"
-mis_a_jour = "2026-12-20"
+mis_a_jour = "2026-12-21"
 
 [meta.seuils]
 couleur_canal = 6
@@ -25,9 +25,18 @@ nom = "ILOT_BG"
 type = "couleur"
 valeur = "#000000"
 declaree = "G/entraille-ilot/.../ui/Style.qml:fond"
-usages = ["Style.qml:9 (fond, noir)", "G/entraille-dock/.../ui/main.qml:507 (fond du dock, en dur)", "G/entraille-dock/.../ui/main.qml:506 (idem)"]
+usages = ["Style.qml:9 (fond, noir)", "G/entraille-variables/qml/Matiere.qml (teinte de la matière commune : dock, Spotlight)"]
 parametre = "theme.fond_ilot"
 note = "noir pur ; commentaire de Style.qml : à changer avec le dock. INCOHERENT avec le noir du reste du thème (voir candidat SURFACE_*)."
+
+[[variable]]
+nom = "MATIERE"
+type = "choix"
+valeur = "opaque | transparent | verre | aquarelle (+ opacité 0,6, intensité du flou 3, saturation 0,3)"
+declaree = "G/entraille-variables/theme.json:matiere"
+usages = ["G/entraille-variables/qml/Matiere.qml (dock, Spotlight)", "Style.qml (îlot : forme dessinée par barre.frag, Verre.qml)", "G/entraille-plasma/Entraille/plasmarc + generer.py (popups en verre)", "G/entraille-verre/install.sh (kwinrc [Effect-blur] BlurStrength = matiere_flou)"]
+parametre = "theme.matiere, theme.matiere_opacite, theme.matiere_flou, theme.matiere_saturation"
+note = "une seule matière pour toutes les interfaces (2026-12-21) ; remplace fond_aquarelle / fond_voile_alpha / fond_flou / fond_saturation (îlot) et flou_popups (Plasma)"
 
 [[variable]]
 nom = "WINDOW_BG"
@@ -220,7 +229,7 @@ nom = "SHADE_BLACK_25"
 type = "couleur"
 valeur = "#00000040"
 declaree = ""
-usages = ["G/entraille-lanceur/.../ui/main.qml:350,493,682 (0.25)", "G/entraille-dock/.../ui/main.qml:1403 (0.25)", "Rond.qml:42 (0.6 : valeur différente)", "Style.qml:14 (fondVoile 0.6, inactif)"]
+usages = ["G/entraille-lanceur/.../ui/main.qml:350,493,682 (0.25)", "G/entraille-dock/.../ui/main.qml:1403 (0.25)", "Rond.qml:42 (0.6 : valeur différente)", "Style.qml (fondVoile : remplacé par theme.matiere_opacite)"]
 parametre = ""
 note = "bordure/ombre noire alpha 0.25 : 4 copies identiques"
 
@@ -328,13 +337,13 @@ parametre = ""
 note = "ECART 8, MARGE 12, HAUTEUR 28, POIGNEE 5, OMBRE 24, DECALAGE 4 dans entraille.cpp:23-30 ; fenetres/generer.py : P=24 (=OMBRE), R=10 (=RAYON), C=8"
 
 [[variable]]
-nom = "SHADOW_SIZE_WINDOW"
+nom = "OMBRE"
 type = "autre"
-valeur = 24
-declaree = "entraille.cpp:OMBRE et generer.py (fenetres):P"
-usages = ["entraille.cpp:29", "G/entraille-fenetres/generer.py:12", "G/entraille-plasma/generer.py:20 (18 : popups, autre taille)", "Style.qml:margeOmbre 8"]
-parametre = ""
-note = "duplication décoration native / Aurorae (repli) ; plasma 18 intentionnellement différent ?"
+valeur = "activée, 24 px, opacité 0,5, décalage 4 px, inactive × 0,55"
+declaree = "G/entraille-variables/theme.json:ombre"
+usages = ["G/entraille-decoration/src/theme.h.in", "G/entraille-fenetres/generer.py + Entraillerc", "G/entraille-plasma/generer.py (× 0,75)", "G/entraille-kvantum/Entraille/Entraille.kvconfig (p25 / p17)", "G/entraille-lanceur/.../ui/main.qml (MultiEffect)", "G/entraille-dock/.../ui/main.qml (fond et aperçus, × 0,5)", "Style.qml / main.qml / barre.frag de l'îlot (× 0,1 à 0,3)"]
+parametre = "theme.ombre, theme.ombre_taille, theme.ombre_opacite, theme.ombre_decalage, theme.ombre_inactive"
+note = "ombre unique du thème (2026-12-21), rapport fixe par surface ; remplace ombre_fenetre, ombre_active / inactive, decalage_ombre, ombre_popups*, ombre_menus_qt, ombre_spotlight, ombre_dock_*, ombre_pilule, portee_ombre_* et les valeurs en dur (aperçus du dock, décalage de Spotlight, opacité et décalage du shader de l'îlot) ; Style.qml:margeOmbre 8 reste la place réservée"
 
 [[variable]]
 nom = "SPACING_DOCK"

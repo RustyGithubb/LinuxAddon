@@ -13,7 +13,10 @@ contenu compris**.
   fermer rouge ; gris si la fenêtre est inactive ; symboles sombres sur les trois au survol de l'un d'eux ;
   plus foncés à l'appui.
 - Fin contour sombre d'un pixel autour de toute la fenêtre (dessiné par KWin, suit l'arrondi ; absent si agrandie).
-- Ombre 24 px décalée vers le bas (plus légère pour une fenêtre inactive), calculée une seule fois.
+- Ombre commune du thème (`ombre_taille`, `ombre_opacite`, `ombre_decalage`, `ombre_inactive` de
+  `entraille-variables`), lue pendant que KWin tourne dans `~/.config/entraille/decoration.conf` (écrit par
+  `install.sh`) et relue à chaque rechargement de KWin : un changement d'ombre s'applique aux fenêtres tout de
+  suite, sans recompiler ni sudo. Le greffon n'est recopié (sudo) que si son empreinte a changé.
 - Pas de bordures visibles : redimensionnement par une zone invisible de 5 px autour de la fenêtre.
 
 ## Construction
@@ -32,6 +35,7 @@ puis sélectionne la décoration (`kwinrc [org.kde.kdecoration2] library=org.ent
 ## Fichiers touchés
 - `/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.entraille.decoration.so`
 - `~/.config/kwinrc` : `[org.kde.kdecoration2] library`, `theme`
+- `~/.config/entraille/decoration.conf` (ajouté : ombre des fenêtres)
 - Sauvegarde : `~/.local/state/linuxaddon/entraille-decoration/kwin` (décoration d'origine)
 
 ## Limites

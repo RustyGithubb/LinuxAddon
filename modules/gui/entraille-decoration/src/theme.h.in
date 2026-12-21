@@ -8,14 +8,10 @@ namespace Entraille::Theme
 {
 constexpr qreal RAYON = @@rayon_fenetre@@;          // coins de la fenêtre
 constexpr qreal BOUTON = @@bouton_fenetre@@;         // diamètre des boutons
-constexpr int OMBRE = @@ombre_fenetre@@;             // étendue de l'ombre
-constexpr qreal OMBRE_ACTIVE = @@ombre_active@@;     // opacité de l'ombre, fenêtre active / inactive
-constexpr qreal OMBRE_INACTIVE = @@ombre_inactive@@;
 constexpr qreal HAUTEUR = @@hauteur_barre_titre@@;     // barre de titre
 constexpr qreal ECART = @@ecart_boutons_fenetre@@;     // entre deux boutons
 constexpr qreal MARGE = @@marge_boutons_fenetre@@;     // bord droit → premier bouton
 constexpr qreal POIGNEE = @@poignee_fenetre@@;         // zone invisible de redimensionnement
-constexpr int DECALAGE = @@decalage_ombre@@;           // ombre décalée vers le bas
 
 inline const QColor FOND_ACTIF(@@fond_barre_titre:rgb@@);
 inline const QColor FOND_INACTIF(@@fond_fenetre:rgb@@);

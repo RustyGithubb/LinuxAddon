@@ -1548,6 +1548,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -3394,9 +3396,12 @@ dependencies = [
  "directories",
  "eframe",
  "image",
+ "raw-window-handle",
  "serde",
  "serde_json",
+ "windows-sys 0.59.0",
  "winit",
+ "x11rb",
 ]
 
 [[package]]

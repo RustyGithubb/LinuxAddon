@@ -21,11 +21,16 @@ SORTIE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().pa
 FOND = theme.rgb(V["fond_fenetre"])   # fond des panneaux / popups
 CONTOUR = "255,255,255"   # contour fin, très transparent
 CONTOUR_ALPHA = V["contour_alpha"]
-OPACITE = V["opacite_popups"]         # popups
-OPACITE_FLOU = V["opacite_popups"]      # popups, dossier translucent/ (flou désactivé dans plasmarc)
+# Popups : matière commune du thème. Opaque : quasi opaques (opacite_popups) ; transparent, verre, aquarelle :
+# teinte à matiere_opacite (flou activé dans plasmarc en verre et aquarelle). Même opacité avec ou sans le flou
+# de KWin (dossiers « » et translucent/).
+OPACITE = V["opacite_popups"] if V["matiere"] == "opaque" else V["matiere_opacite"]
+OPACITE_FLOU = OPACITE
 # Panneaux (barre du haut, dock) : toujours opaques, sans effet de verre.
-OMBRE = V["ombre_popups"]             # taille de l'ombre des popups
-OMBRE_ALPHA = V["ombre_popups_alpha"]
+# Ombre commune du thème (section « ombre ») : popups aux 3/4 de la taille des fenêtres, sans décalage
+# (pièces symétriques dessinées par KWin). Ombres désactivées : taille 0, aucune pièce.
+OMBRE = round(V["ombre_taille"] * 0.75)   # taille de l'ombre des popups
+OMBRE_ALPHA = V["ombre_opacite"]
 
 FRAMES = {  # fichier : rayon des coins
     "dialogs/background.svg": V["rayon_popup"],        # menus, popups des widgets
@@ -135,7 +140,7 @@ def fichier(r, alpha, panneau=False):
             pieces, taille = neuf(prefixe, ox, 0, 0, FOND, alpha, masque=masque)
             corps += pieces
             ox += taille + 10
-    if not panneau:
+    if not panneau and OMBRE > 0:
         # Pas d'ombre KWin sur les panneaux : la barre du haut n'en a pas besoin et
         # le dock (entraille-dock) dessine la sienne, son panneau étant transparent en haut.
         corps += ombre("", ox, 0, defs)

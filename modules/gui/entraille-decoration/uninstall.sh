@@ -32,5 +32,6 @@ fi
 if [[ -f "$GREFFON" ]]; then
     sudo rm -f "$GREFFON"
 fi
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/entraille/decoration.conf"
 rm -rf "$CONSTRUCTION" "$ETAT"
 echo "Décoration Entraille native désinstallée."

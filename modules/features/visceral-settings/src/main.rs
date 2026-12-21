@@ -8,6 +8,7 @@ mod i18n;
 mod app;
 mod apply;
 mod liquid;
+mod matiere;
 mod overlay;
 mod prefs;
 mod schema;

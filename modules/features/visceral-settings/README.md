@@ -7,7 +7,12 @@ liquide, panneau superposé, textes FR/EN `t!`).
 ## État
 - v1 terminée (5 étapes) :
   - pilule à 4 onglets (Général, Pilule, Dock, Spotlight) et pilule ⚙️ (réglages de l'app : langue,
-    thème, « Fusionner avec le système », polices, animations) ;
+    thème, « Fusionner avec le système », matière, polices, animations) ;
+  - `matiere.rs` (règle 13 du gardien-da, référence pour les autres apps egui) : fond de toute la fenêtre en
+    opaque, transparent, verre (flou de KWin par la propriété X11 `_KDE_NET_WM_BLUR_BEHIND_REGION` ; acrylique
+    de DWM sous Windows 11) ou aquarelle (fond d'écran lu, flouté et saturé par l'app), teinte réglable, option
+    « Suivre la matière Entraille » (lecture seule de `~/.config/entraille/theme.json`, la teinte reste celle
+    de l'app) ; autonome : rien d'extérieur à l'app n'est requis ;
   - `store.rs` : lit `../../gui/entraille-variables/theme.json` (référence) et
     `~/.config/entraille/theme.json` (utilisateur) ; écriture atomique des seules valeurs différentes de la
     référence ;
@@ -48,5 +53,5 @@ elle-même au bout de 3 s puis se ferme. Options : `VISCERAL_CAPTURE_TAB=<genera
 ## Fichiers touchés
 - `~/.local/bin/visceral-settings`, `~/.local/share/applications/visceral-settings.desktop`,
   `~/.local/share/icons/hicolor/256x256/apps/visceral-settings.png` (ajoutés)
-- `~/.config/visceral-settings/prefs.json` (réglages de l'app)
+- `~/.config/visceral-settings/prefs.json` (réglages de l'app, matière comprise)
 - `~/.config/entraille/theme.json` (réglages du thème), puis les fichiers des modules réinstallés

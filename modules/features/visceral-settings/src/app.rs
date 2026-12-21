@@ -56,6 +56,8 @@ pub struct VisceralApp {
     /// Réglages modifiés, pas encore enregistrés : enregistrés quand l'édition est finie (pas à
     /// chaque image), comme dans WorkTable et NAS.
     prefs_dirty: Option<std::time::Instant>,
+    /// Matière de la fenêtre pendant que l'app tourne (synchro, flou du système, fond d'écran).
+    matiere: crate::matiere::Matiere,
 }
 
 impl VisceralApp {
@@ -73,6 +75,7 @@ impl VisceralApp {
             applier: Default::default(),
             prefs,
             prefs_dirty: None,
+            matiere: Default::default(),
         };
         // Développement, avec VISCERAL_CAPTURE : onglet (VISCERAL_CAPTURE_TAB=<clé>), section ouverte
         // (VISCERAL_CAPTURE_SECTION=<n>) et
@@ -108,7 +111,7 @@ impl eframe::App for VisceralApp {
         }
     }
 
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let window = ui.max_rect();
         crate::liquid::set_settings(ui.ctx(), self.prefs.animation);
         titlebar::apply_system_frame(ui.ctx(), self.prefs.system_frame);
@@ -116,7 +119,10 @@ impl eframe::App for VisceralApp {
         let before = self.prefs.clone();
 
         let margin = Margin { left: theme::CONTENT_LEFT_INSET, right: 32, top: 36, bottom: 32 };
-        let bg = egui::Frame::new().fill(theme::BG()).corner_radius(titlebar::window_corner(ui.ctx())).stroke(titlebar::window_stroke(ui.ctx()));
+        // Fond : matière de la fenêtre (règle 13), peinte sous le contenu ; le cadre ne garde que le liseré.
+        self.matiere.update(ui.ctx(), frame, &self.prefs.matiere);
+        self.matiere.peindre(ui.ctx(), ui.painter(), window, titlebar::window_corner(ui.ctx()), &self.prefs.matiere);
+        let bg = egui::Frame::new().corner_radius(titlebar::window_corner(ui.ctx())).stroke(titlebar::window_stroke(ui.ctx()));
         let current = self.current;
         egui::CentralPanel::no_frame().frame(bg.inner_margin(margin)).show(ui, |ui| match current {
             // Les Réglages sont un panneau superposé (pilule ⚙️), jamais l'onglet affiché.
@@ -130,7 +136,7 @@ impl eframe::App for VisceralApp {
             Some(t) => self.current = t,
             None => {}
         }
-        self.settings.show(ui.ctx(), &mut self.prefs);
+        self.settings.show(ui.ctx(), &mut self.prefs, &self.matiere);
         titlebar::show(ui.ctx(), window);
         #[cfg(debug_assertions)]
         capture(ui.ctx());

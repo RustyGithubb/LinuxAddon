@@ -14,6 +14,9 @@ script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluat
 RENDU="$(mktemp -d)"
 trap 'rm -rf "$RENDU"' EXIT
 cp -r "$ICI/$ID" "$RENDU/$ID"
+# Fichiers partagés du thème (entraille-variables) : recherche du fond d'écran (matière « aquarelle »).
+mkdir -p "$RENDU/$ID/contents/code"
+cp "$ICI/../entraille-variables/qml/fond-ecran.sh" "$RENDU/$ID/contents/code/"
 python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$ID" ]]; then
     kpackagetool6 --type Plasma/Applet --upgrade "$RENDU/$ID"

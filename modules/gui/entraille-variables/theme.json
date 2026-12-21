@@ -37,21 +37,17 @@
   },
   "opacites": {
     "contour_alpha": 0.08,
-    "bord_bouton_alpha": 0.25,
-    "ombre_active": 0.55,
-    "ombre_inactive": 0.3
+    "bord_bouton_alpha": 0.25
   },
   "formes": {
     "rayon_fenetre": 10,
     "rayon_popup": 10,
     "rayon_petit": 6,
     "bouton_fenetre": 14,
-    "ombre_fenetre": 24,
     "hauteur_barre_titre": 28,
     "ecart_boutons_fenetre": 8,
     "marge_boutons_fenetre": 12,
     "poignee_fenetre": 5,
-    "decalage_ombre": 4,
     "alignement_titre": "Center"
   },
   "animations": {
@@ -62,6 +58,19 @@
     "duree_agrandir": 400,
     "courbe_agrandir": "InOutCubic",
     "duree_genie": 450
+  },
+  "matiere": {
+    "matiere": "opaque",
+    "matiere_opacite": 0.6,
+    "matiere_flou": 3,
+    "matiere_saturation": 0.3
+  },
+  "ombre": {
+    "ombre": true,
+    "ombre_taille": 24,
+    "ombre_opacite": 0.5,
+    "ombre_decalage": 4,
+    "ombre_inactive": 0.55
   },
   "ilot": {
     "texte_ilot": "#f0f0f0",
@@ -92,21 +101,14 @@
     "ilot_colle": false,
     "oreille_encoche": 10,
     "marge_ombre": 8,
-    "ombre_pilule": true,
     "duree_rapide": 150,
     "duree_fondu": 260,
     "duree_ressort": 420,
-    "fond_aquarelle": false,
-    "fond_voile_alpha": 0.6,
-    "fond_flou": 64,
-    "fond_saturation": 0.3,
     "largeur_ilot": 440,
     "hauteur_pilule": 28,
     "ecart_haut": 5,
     "marge_pilule": 16,
     "marge_depliee": 22,
-    "portee_ombre_pilule": 2,
-    "portee_ombre_deplie": 7,
     "zoom_pilule": 1.04,
     "delai_repli": 300,
     "delai_fermeture_hub": 1200,
@@ -137,9 +139,6 @@
     "pad_dock": 6,
     "ecart_dock": 6,
     "marge_dock": 6,
-    "ombre_dock_couches": 4,
-    "ombre_dock_alpha": 0.1,
-    "ombre_dock_pas": 0.02,
     "etiquette_dock": 24,
     "delai_apercu": 450,
     "largeur_apercu": 220,
@@ -163,7 +162,6 @@
     "voile_spotlight": 0.25,
     "trait_spotlight": 0.07,
     "selection_spotlight": 0.08,
-    "ombre_spotlight": 0.55,
     "fondu_spotlight": 140,
     "hauteur_resultats": 0.55,
     "police_champ_spotlight": 18,
@@ -186,10 +184,7 @@
     "alim_eteindre": true
   },
   "plasma": {
-    "opacite_popups": 0.97,
-    "ombre_popups": 18,
-    "ombre_popups_alpha": 0.45,
-    "flou_popups": false
+    "opacite_popups": 0.97
   },
   "qt": {
     "gris_bouton_qt": 52,
@@ -210,7 +205,6 @@
     "icones_boutons_qt": 16,
     "espacement_qt": 6,
     "marge_qt": 6,
-    "ombre_menus_qt": 6,
     "symboles_qt": 200,
     "symboles_off_qt": 90
   },

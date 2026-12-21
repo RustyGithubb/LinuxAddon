@@ -20,9 +20,10 @@ layout(std140, binding = 0) uniform buf {
     float colle;        // 1 = pilule collée au haut de l'écran (encoche) : coins du haut droits, raccords
                         //     concaves (« oreilles ») vers le bord ; 0 = pilule flottante
     float oreille;      // rayon des raccords concaves, px
-    float ombre;        // 0..1 : ombre portée sous la pilule (effacée en barre étendue)
+    float ombre;        // opacité de l'ombre portée sous la pilule (ombre commune du thème ; effacée en barre étendue)
     float basBarre;     // px : bas de la barre étendue (hauteur de la barre du panneau)
-    float portee;       // px : longueur du fondu de l'ombre (2 en pilule, 7 déplié)
+    float portee;       // px : longueur du fondu de l'ombre (pilule / déplié, rapport fixe de la taille commune)
+    float decalage;     // px : ombre décalée vers le bas
 };
 layout(binding = 1) uniform sampler2D source;
 
@@ -70,10 +71,10 @@ void main() {
             a = max(a, clamp(dc - e + 0.5, 0.0, 1.0));
         }
     }
-    // Ombre portée : même forme décalée de 2 px vers le bas, fondue sur 7 px (tient dans la marge de 8 px de la
-    // fenêtre de l'îlot) ; s'efface quand la barre s'étend.
-    float ds = forme(p - vec2(0.0, portee > 3.0 ? 2.0 : 1.0), x0, x1, y0, y1, rb);
-    float o = ombre * 0.5 * (1.0 - smoothstep(-2.0, portee, ds)) * clamp(1.0 - ph, 0.0, 1.0);
+    // Ombre portée : même forme décalée vers le bas, fondue sur « portee » (tient dans la marge de la fenêtre de
+    // l'îlot) ; s'efface quand la barre s'étend.
+    float ds = forme(p - vec2(0.0, decalage), x0, x1, y0, y1, rb);
+    float o = ombre * (1.0 - smoothstep(-2.0, portee, ds)) * clamp(1.0 - ph, 0.0, 1.0);
     vec4 voile = vec4(couleur.rgb * couleur.a, couleur.a);
     vec4 fond = texture(source, qt_TexCoord0);
     vec4 c = avecFond > 0.5 ? vec4(fond.rgb * (1.0 - couleur.a) + voile.rgb, 1.0) : voile;

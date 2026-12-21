@@ -35,6 +35,8 @@ pub struct Prefs {
     pub system_frame: bool,
     /// Style de la barre de titre de l'app quand `system_frame` est désactivé.
     pub window_style: WindowStyle,
+    /// Matière de la fenêtre (règle 13 : opaque, transparent, verre, aquarelle, teinte, synchro).
+    pub matiere: crate::matiere::MatierePrefs,
 }
 
 impl Default for Prefs {
@@ -46,6 +48,7 @@ impl Default for Prefs {
             fonts: FontPrefs::default(),
             system_frame: false,
             window_style: WindowStyle::default(),
+            matiere: Default::default(),
         }
     }
 }

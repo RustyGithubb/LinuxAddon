@@ -1,6 +1,8 @@
-# Pas d'effet de verre : ni flou ni contraste derrière les panneaux et popups.
+# Flou derrière les popups en matière « verre » et « aquarelle » (repli : un popup ne peut pas afficher le fond
+# d'écran) ; pas de contraste.
+# Les panneaux n'en ont pas : l'îlot et le dock passent leur panneau en « sans fond ».
 [BlurBehindEffect]
-enabled=@@flou_popups@@
+enabled=@@matiere:floue@@
 
 [ContrastEffect]
 enabled=false

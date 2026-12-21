@@ -17,6 +17,7 @@ const ORDER: &[&str] = &[
     "entraille-firefox",
     "entraille-curseur",
     "entraille-animations",
+    "entraille-verre",
     "entraille-ilot",
     "entraille-dock",
     "entraille-lanceur",
@@ -31,8 +32,9 @@ const PLASMA: &[&str] = &["entraille-ilot", "entraille-dock", "entraille-lanceur
 /// Jamais lancés par l'app : remplacement de la décoration active (Aurorae).
 const MANUAL: &[&str] = &["entraille-fenetres"];
 
-/// Demandent sudo (décoration native : greffon copié dans /usr) : mot de passe par la fenêtre de KDE.
-const SUDO: &[&str] = &["entraille-decoration"];
+/// Peuvent demander sudo (greffons copiés dans /usr : décoration native, verre) : mot de passe par la
+/// fenêtre de KDE ; le verre ne le demande que si son greffon a changé.
+const SUDO: &[&str] = &["entraille-decoration", "entraille-verre"];
 
 /// Fenêtre de mot de passe de KDE (paquet ksshaskpass).
 const ASKPASS: &str = "/usr/bin/ksshaskpass";

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Chemin de l'image du fond d'écran Plasma en cours (pour le fond flouté de la barre longue de l'îlot).
+# Chemin de l'image du fond d'écran Plasma en cours (matière « aquarelle » : îlot, Matiere.qml).
 # Fond d'écran choisi (Image= du bureau), sinon celui du thème global ; un paquet de fond d'écran
 # (dossier) donne sa plus grande image.
 f="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"

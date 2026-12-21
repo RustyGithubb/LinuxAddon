@@ -130,7 +130,26 @@ impl Store {
 
     /// Écrit `~/.config/entraille/theme.json` : seules les valeurs différentes de la référence,
     /// rangées par section. Écriture atomique (fichier temporaire puis renommage).
+    ///
+    /// Le fichier et la référence sont relus juste avant : seules les valeurs modifiées dans l'app
+    /// l'emportent, celles écrites entre-temps ailleurs (script, module, autre fenêtre de l'app) sont
+    /// gardées. Sans cette fusion, une fenêtre ouverte depuis longtemps réécrivait le fichier entier avec
+    /// son état de départ et effaçait ces réglages.
     pub fn save(&mut self) -> Result<(), String> {
+        let disque = Store::load();
+        if let Some(e) = disque.error {
+            return Err(e);
+        }
+        let mut fusion = disque.current.clone();
+        for (k, v) in &self.current {
+            if self.saved.get(k) != Some(v) && disque.reference.contains_key(k) {
+                fusion.insert(k.clone(), v.clone());
+            }
+        }
+        self.reference = disque.reference;
+        self.section = disque.section;
+        self.current = fusion;
+
         let mut out = Map::new();
         out.insert(
             "_note".into(),
@@ -167,9 +186,33 @@ fn sections(v: &Value) -> impl Iterator<Item = (&String, &Map<String, Value>)> {
 mod tests {
     use super::*;
 
+    /// Les tests changent XDG_CONFIG_HOME pour tout le processus : un à la fois.
+    static ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// Une valeur écrite sur le disque après l'ouverture de l'app (par un script) survit à un enregistrement
+    /// de l'app qui ne l'a pas modifiée.
+    #[test]
+    fn fusion_avec_le_disque() {
+        let _verrou = ENV.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("visceral-fusion-{}", std::process::id()));
+        // SAFETY : test isolé, aucun autre fil ne lit l'environnement.
+        unsafe { std::env::set_var("XDG_CONFIG_HOME", &dir) };
+        let mut s = Store::load();
+        std::fs::create_dir_all(dir.join("entraille")).unwrap();
+        std::fs::write(user_path(), r#"{"matiere": {"matiere": "verre"}}"#).unwrap();
+        s.set("rayon_popup", Value::from(12));
+        s.save().unwrap();
+        let written: Value = serde_json::from_str(&std::fs::read_to_string(user_path()).unwrap()).unwrap();
+        assert_eq!(written["matiere"]["matiere"], Value::from("verre"));
+        assert_eq!(written["formes"]["rayon_popup"], Value::from(12));
+        assert_eq!(s.get("matiere"), Some(&Value::from("verre")));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     /// Enregistrer puis relire : la valeur revient, et seule elle est écrite.
     #[test]
     fn aller_retour() {
+        let _verrou = ENV.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("visceral-store-{}", std::process::id()));
         // SAFETY : test isolé, aucun autre fil ne lit l'environnement.
         unsafe { std::env::set_var("XDG_CONFIG_HOME", &dir) };

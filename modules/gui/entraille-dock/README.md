@@ -61,7 +61,10 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 - Sans `sudo`.
 - Dépendances : `kpackagetool6`, `qdbus-qt6`, Qt ≥ 6.5 (`QtQuick.Effects`), KPipeWire (`org.kde.pipewire`, fourni avec Plasma 6).
 - **`entraille-variables`** (requis) : valeurs du thème (couleurs, rayons, tailles, durées) lues à l'installation
-  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
+  par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence). Le fond
+  du dock est la matière commune du thème : `entraille-variables/qml/Matiere.qml` et `fond-ecran.sh`, copiés
+  dans le widget à l'installation.
+- `entraille-verre` (facultatif) : flou de KWin pour la matière « verre » ; sans lui, teinte translucide seule.
 - **Requiert** :
   - un panneau en bas de l'écran (par ex. `entraille-disposition`) ;
   - `entraille-plasma` : il retire l'ombre et le flou des panneaux. Avec un autre thème, un rectangle

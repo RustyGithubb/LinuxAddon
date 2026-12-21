@@ -3,7 +3,6 @@
 // (sans flou) : voile léger, palette de recherche centrée à 16 % du haut. Recherche : moteur de KRunner (Milou).
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import QtQuick.Shapes
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
@@ -23,7 +22,6 @@ PlasmoidItem {
     readonly property int fondu: @@fondu_spotlight@@                 // ms : ouverture / fermeture
     // Même matière que la pilule et le dock (entraille-ilot, entraille-dock) : noir de l'îlot, liseré blanc
     // « contour_alpha », textes de l'îlot.
-    readonly property color fond: Qt.rgba(@@fond_ilot:qml@@, @@opacite_spotlight@@)
     readonly property color texte: "@@texte_ilot@@"
     readonly property color texteDoux: "@@texte_doux_ilot@@"
     readonly property color contour: Qt.rgba(1, 1, 1, @@contour_alpha@@)
@@ -430,16 +428,22 @@ PlasmoidItem {
                 x: Math.round((scene.width - width) / 2)
                 y: Math.round(scene.height * root.hauteurRelative)
                 radius: root.rayon
-                color: root.fond
+                // Fond dessiné par la matière du thème (ci-dessous) ; ici le liseré seul.
+                color: "transparent"
                 border.width: 1
                 border.color: root.contour
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: "black"
-                    shadowOpacity: @@ombre_spotlight@@
-                    shadowBlur: 1.0
-                    shadowVerticalOffset: 8
+
+                // Matière du thème (Matiere.qml, copié depuis entraille-variables) : même matière que la pilule
+                // et le dock, avec l'ombre commune (taille entière). Sous le liseré, qu'elle ne recouvre pas.
+                Matiere {
+                    id: matiere
+                    anchors.fill: parent
+                    anchors.margins: palette.border.width
+                    rayon: root.rayon - palette.border.width
+                    alphaOpaque: @@opacite_spotlight@@
+                    // Aquarelle : la fenêtre couvre tout l'écran, la position de la palette y est celle à l'écran.
+                    positionEcran: Qt.point(palette.x + x, palette.y + y)
+                    tailleEcran: Qt.size(scene.width, scene.height)
                 }
 
                 MouseArea {

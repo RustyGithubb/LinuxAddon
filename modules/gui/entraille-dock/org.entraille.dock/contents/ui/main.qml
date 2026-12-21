@@ -485,20 +485,27 @@ PlasmoidItem {
     }
 
     // --- Dessin ------------------------------------------------------------
-    // Ombre du fond : quelques rectangles très transparents, sans flou.
-    Repeater {
-        model: @@ombre_dock_couches@@
-        delegate: Rectangle {
-            required property int index
-            readonly property int etalement: 2 + index * 3
-            x: fond.x - etalement
-            y: fond.y - etalement + 2
-            width: fond.width + 2 * etalement
-            height: fond.height + 2 * etalement
-            radius: root.rayon + etalement
-            color: "black"
-            opacity: @@ombre_dock_alpha@@ - index * @@ombre_dock_pas@@
+    // Ombre commune du thème, à la moitié de sa taille et de son décalage (place réservée dans le panneau).
+    // Fond : dessinée par la matière (Matiere.qml, echelleOmbre 0,5). Bulle des aperçus (opaque) : 4 rectangles
+    // très transparents, sans flou, étalés jusqu'à ombreTaille, opacité totale ≈ ombre_opacite.
+    readonly property real ombreTaille: @@ombre_taille@@ * 0.5
+    readonly property real ombreDecalage: @@ombre_decalage@@ * 0.5
+    readonly property real ombreCouche: @@ombre_opacite@@ * 0.2      // couche intérieure (0,1 pour 0,5)
+
+    // Matière du thème (Matiere.qml, copié depuis entraille-variables) : même matière que la pilule et Spotlight.
+    Matiere {
+        id: matiere
+        anchors.fill: fond
+        rayon: root.rayon
+        echelleOmbre: 0.5
+        // Aquarelle : position du fond sur son écran (le panneau ne bouge pas, seul le fond suit la rangée).
+        positionEcran: {
+            fond.x; fond.y; fond.width; root.height;
+            const g = fond.mapToGlobal(0, 0);
+            const e = Plasmoid.containment.screenGeometry;
+            return Qt.point(g.x - e.x, g.y - e.y);
         }
+        tailleEcran: Qt.size(Plasmoid.containment.screenGeometry.width, Plasmoid.containment.screenGeometry.height)
     }
 
     // Fond du dock : suit la rangée.
@@ -511,9 +518,8 @@ PlasmoidItem {
         width: root.disposition.largeur + 2 * root.pad
         height: root.base + 2 * root.pad
         radius: root.rayon
-        // Même fond et même liseré que la pilule et la barre du haut (entraille-ilot, Style.fond /
-        // Style.contour) : noir uni #000000, liseré blanc à 8 %. À changer ensemble.
-        color: "@@fond_ilot@@"
+        // Fond dessiné par la matière (ci-dessus) ; ici le liseré seul, même que la pilule (Style.contour).
+        color: "transparent"
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, @@contour_alpha@@)
     }
@@ -1172,19 +1178,19 @@ PlasmoidItem {
                     }
                 }
 
-                // Ombre : rectangles très transparents, sans flou.
+                // Ombre : même ombre que le fond du dock (ombre commune du thème, moitié de taille et de décalage).
                 Repeater {
-                    model: 4
+                    model: root.ombreTaille > 0 ? 4 : 0
                     delegate: Rectangle {
                         required property int index
-                        readonly property int etalement: 2 + index * 3
+                        readonly property real etalement: root.ombreTaille * (index + 1) / 4
                         x: -etalement
-                        y: -etalement + 3
+                        y: -etalement + root.ombreDecalage
                         width: bulleContenu.width + 2 * etalement
                         height: bulleContenu.height + 2 * etalement
                         radius: root.rayonApercu + 6 + etalement
                         color: "black"
-                        opacity: 0.12 - index * 0.025
+                        opacity: root.ombreCouche * (1 - index / 4)
                     }
                 }
 
@@ -1457,6 +1463,11 @@ PlasmoidItem {
     }
 
     function masquerFondPanneau() {
+        // Panneau « sans fond » : Plasma ne lui dessine plus de fond et ne lui demande plus de flou (le thème
+        // floute les popups en matière « verre », le panneau serait flouté sur toute sa surface).
+        if (Plasmoid.containment && Plasmoid.containment.backgroundHints !== PlasmaCore.Types.NoBackground) {
+            Plasmoid.containment.backgroundHints = PlasmaCore.Types.NoBackground;
+        }
         const fenetre = root.Window.window;
         if (fenetre && fenetre.contentItem) {
             masquer(fenetre.contentItem);

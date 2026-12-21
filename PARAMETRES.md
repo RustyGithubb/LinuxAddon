@@ -31,6 +31,22 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 
 ## Onglet Général
 
+### Ombre (commune à toutes les interfaces)
+| Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
+|---|---|---|---|---|---|
+| ★ Ombres | activées | inter | `ombre` (désactivées : taille, opacité, décalage à 0) | oui | C |
+| ★ Taille de l'ombre | 24 px | curseur 0–48 | `ombre_taille` (fenêtres ; popups ¾, dock ½, pilule 1/10–3/10, menus Qt 25 %) | oui | C |
+| ★ Opacité de l'ombre | 0,5 | curseur 0–1 | `ombre_opacite` | oui | C |
+| Décalage de l'ombre | 4 px | curseur 0–12 | `ombre_decalage` (décoration native, Spotlight, dock, pilule) | oui | C |
+
+### Matière (commune à toutes les interfaces)
+| Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
+|---|---|---|---|---|---|
+| ★ Matière | opaque | liste (opaque, transparent, verre, aquarelle) | `matiere` (pilule, dock, Spotlight, popups Plasma ; popups : aquarelle → verre) | oui | R+P |
+| Opacité de la teinte | 0,6 | curseur 0–1 | `matiere_opacite` | oui | R+P |
+| Intensité du flou | 3 | curseur 1–15 | `matiere_flou` (KWin `[Effect-blur] BlurStrength` ; aquarelle × 8 px) | oui | R+P |
+| Saturation ajoutée | 0,3 | curseur 0–1 | `matiere_saturation` | oui | R+P |
+
 ### Couleurs du thème (KDE, Qt, GTK, fenêtres)
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
 |---|---|---|---|---|---|
@@ -65,8 +81,7 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Séparation barre / contenu | 18,18,18 | couleur | `entraille.cpp` | oui | C |
 | Texte du titre (active / inactive) | #dcdcdc / #787878 | couleur | décoration, `Entraillerc` | oui | R+C |
 | Alignement du titre | centré | liste | `Entraillerc` | oui | R |
-| ★ Ombre : taille, décalage | 24 px, 4 px vers le bas | curseur | décoration, fenêtres | taille oui | C / R |
-| Ombre : opacité active / inactive | 0,55 / 0,30 | curseur 0–1 | décoration, fenêtres | oui | C / R |
+| Ombre d'une fenêtre inactive | 0,55 × opacité commune | curseur 0–1 | `ombre_inactive` (décoration, Aurorae) | oui | C / R |
 | Zone de redimensionnement invisible | 5 px | curseur | `entraille.cpp` `POIGNEE` | oui | C |
 | Moteur de décoration | native (C++) ou Aurorae | liste | entraille-decoration / entraille-fenetres | non | R |
 
@@ -75,10 +90,10 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 |---|---|---|---|---|---|
 | ★ Rayon des menus et popups | 10 px | curseur | plasma, gtk3, kvantum (menu), dock | oui | R |
 | Rayon des infobulles et petits éléments | 6 px | curseur | plasma, gtk, kvantum | oui | R |
-| Opacité des popups | 0,97 | curseur 0,8–1 | `entraille-plasma/generer.py` | oui | R |
+| Opacité des popups (matière opaque) | 0,97 | curseur 0,8–1 | `entraille-plasma/generer.py` | oui | R |
 | Contour blanc des popups | 8 % | curseur | plasma, îlot, dock | oui | R |
-| Ombre des popups : taille, opacité | 18 px, 0,45 | curseur | `entraille-plasma/generer.py` | oui | R |
-| Flou derrière les popups | désactivé | inter | `Entraille/plasmarc` | oui | R |
+| Ombre des popups | ombre commune : ¾ de la taille, sans décalage | — | `entraille-plasma/generer.py` | oui | R |
+| Flou derrière les popups | suit la matière (verre, aquarelle) | — | `Entraille/plasmarc` (`@@matiere:floue@@`) | oui | R |
 
 ### Applications Qt (Kvantum)
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
@@ -91,7 +106,7 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Curseurs (sliders) : épaisseur, poignée | 4 px, 16 px | curseur | `kvconfig` | oui | R |
 | Taille des icônes (petites, grandes, boutons) | 16 / 32 / 16 | liste | `kvconfig` | oui | R |
 | Espacements et marges des mises en page | 6 / 6 px | curseur | `kvconfig` | oui | R |
-| Profondeur de l'ombre des menus | 6 px | curseur | `kvconfig` | oui | R |
+| Ombre des menus / infobulles | ombre commune : 25 % / 17 % de la taille | — | `kvconfig` (`@@ombre_taille:p25@@`) | oui | R |
 | Gris des symboles (flèches, coches) | 200 (désactivé 90) | curseur | `kvantum/generer.py` | oui | R |
 
 ### GTK et Firefox
@@ -136,18 +151,9 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Rayon des raccords de l'encoche | 10 px | curseur | `Style.oreilleEncoche` | oui | R+P |
 | ★ Couleur de fond (pilule, barre, déplié) | #000000 | couleur | `Style.fond` (partagée avec le dock) | oui | R+P |
 | Rayon de l'îlot déplié | 28 px | curseur | `Style.rayonIlot` | oui | R+P |
-| ★ Ombre sous la pilule | activée | inter | `Style.ombrePilule` | oui | R+P |
-| Portée de l'ombre (pilule / déplié) | 2 / 7 px | curseur | `main.qml` `portee` | oui | R+P |
+| Ombre de la pilule | ombre commune : portée 1/10 (repliée) / 3/10 (dépliée), décalage ¼ / ½ | — | `main.qml`, `barre.frag` | oui | R+P |
 | Zoom au survol de la pilule | ×1,04 | curseur 1–1,1 | `main.qml` `zoomPilule` | oui | R+P |
 | Marges intérieures (pilule / déplié) | 16 / 22 px | curseur | `main.qml` | oui | R+P |
-
-### Fond aquarelle (fond d'écran flouté)
-| Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
-|---|---|---|---|---|---|
-| ★ Fond aquarelle | désactivé | inter | `Style.fondAquarelle` | oui | R+P |
-| Opacité du voile | 0,6 | curseur 0–1 | `Style.fondVoile` | oui | R+P |
-| Rayon du flou | 64 | curseur 0–128 | `Style.fondFlou` | oui | R+P |
-| Saturation ajoutée | 0,3 | curseur 0–1 | `Style.fondSaturation` | oui | R+P |
 
 ### Couleurs et styles
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
@@ -208,7 +214,7 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | ★ Rayon du fond | 10 px | curseur | `rayon` | oui (`rayon_popup`) | R+P |
 | ★ Couleur de fond | #000000 | couleur | partagée avec la pilule | oui (`fond_ilot`) | R+P |
 | Contour du fond | blanc 8 % | curseur | partagé | oui | R+P |
-| Ombre du fond (couches, opacité) | 4 couches, 10 % → 4 % (−2 % par couche) | curseur, inter | `main.qml` | oui | R+P |
+| Ombre du fond et des aperçus | ombre commune : ½ taille et décalage ; fond : `Matiere.qml` (`ombre.frag`, hors de la forme) ; aperçus : 4 couches (opacité × 0,2 → × 0,05) | — | `main.qml` | oui | R+P |
 | Nom de l'appli au survol | affiché, 24 px réservés | inter | `hauteurEtiquette` | oui | R+P |
 | Point des applis ouvertes (actif / inactif) | #e6e6e6 / #8c8c8c | couleur | `main.qml` | oui | R+P |
 | ★ Aperçus des fenêtres au survol | activés, après 450 ms | inter, curseur | `delaiApercu` | oui | R+P |

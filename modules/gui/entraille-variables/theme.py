@@ -14,6 +14,9 @@ Filtres (enchaînables, « @@rouge:fonce:rgbe@@ ») :
     rgb    couleur → « 236,95,88 »       rgbe   → « 236, 95, 88 »
     qml    couleur → « 236 / 255, 95 / 255, 88 / 255 » (pour Qt.rgba)
     fonce  couleur assombrie (× 0,8 : boutons appuyés)
+    verre  matière → « true » si c'est le verre, sinon « false »
+    floue  matière → « true » si elle floute ce qui est derrière (verre, aquarelle), sinon « false »
+    pNN    nombre → NN % de la valeur, arrondi à l'entier (« @@ombre_taille:p25@@ » → 6)
 """
 import json
 import os
@@ -24,7 +27,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 REFERENCE = ICI / "theme.json"
 UTILISATEUR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "entraille" / "theme.json"
-MOTIF = re.compile(r"@@([a-z0-9_]+)((?::[a-z]+)*)@@")
+MOTIF = re.compile(r"@@([a-z0-9_]+)((?::[a-z0-9]+)*)@@")
 
 
 def _plat(donnees, origine):
@@ -40,12 +43,16 @@ def _plat(donnees, origine):
 
 
 def charger():
-    """Valeurs de référence, remplacées par celles de l'utilisateur (clés connues seulement)."""
+    """Valeurs de référence, remplacées par celles de l'utilisateur (clés connues seulement).
+    Ombres désactivées (« ombre » faux) : taille, opacité et décalage ramenés à 0 pour tous les modules."""
     valeurs = _plat(json.loads(REFERENCE.read_text()), REFERENCE)
     if UTILISATEUR.is_file():
         for cle, valeur in _plat(json.loads(UTILISATEUR.read_text()), UTILISATEUR).items():
             if cle in valeurs:
                 valeurs[cle] = valeur
+    if not valeurs.get("ombre", True):
+        for cle in ("ombre_taille", "ombre_opacite", "ombre_decalage"):
+            valeurs[cle] = 0
     return valeurs
 
 
@@ -69,6 +76,8 @@ FILTRES = {
     "rgbe": lambda v: rgb(v, ", "),
     "qml": lambda v: ", ".join(f"{x} / 255" for x in composantes(v)),
     "fonce": lambda v: "#" + "".join(f"{round(x * 0.8):02x}" for x in composantes(v)),
+    "verre": lambda v: v == "verre",
+    "floue": lambda v: v in ("verre", "aquarelle"),
 }
 
 
@@ -79,6 +88,9 @@ def valeur(expression, valeurs=None):
         raise SystemExit(f"variable inconnue : {cle}")
     v = valeurs[cle]
     for f in filtres:
+        if re.fullmatch(r"p[0-9]+", f):      # pNN : NN % de la valeur, arrondi à l'entier
+            v = round(v * int(f[1:]) / 100)
+            continue
         if f not in FILTRES:
             raise SystemExit(f"filtre inconnu : {f}")
         v = FILTRES[f](v)
