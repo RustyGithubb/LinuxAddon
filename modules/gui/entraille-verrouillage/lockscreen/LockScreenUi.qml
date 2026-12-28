@@ -30,6 +30,16 @@ Item {
     readonly property color orange: "@@orange@@"
     readonly property color vert: "@@vert@@"
     readonly property color glyphe: "@@glyphe@@"
+    // Matière commune du thème (section « matiere », comme la pilule, le dock et Spotlight) : teinte du champ de
+    // mot de passe ; en verre et aquarelle, rayon du flou et saturation du fond d'écran. Pas de flou de KWin ici
+    // (il montrerait le bureau derrière l'écran de verrouillage) : le fond d'écran flouté en tient lieu.
+    readonly property string matiere: "@@matiere@@"
+    readonly property bool degrade: matiere === "verre_degrade"
+    readonly property color teinte: "@@fond_ilot@@"
+    readonly property real alphaTeinte: matiere === "opaque" ? 1 : @@matiere_opacite@@
+    readonly property bool flouMatiere: matiere === "verre" || degrade || matiere === "aquarelle"
+    readonly property int rayonFlou: flouMatiere ? @@matiere_flou@@ * 8 : 64
+    readonly property real saturationFond: matiere === "aquarelle" ? @@matiere_saturation@@ : -0.15
     readonly property int fondu: 320
 
     function message(msg) {
@@ -234,10 +244,10 @@ Item {
             source: wallpaper
             autoPaddingEnabled: false
             blurEnabled: true
-            blurMax: 64
+            blurMax: ui.rayonFlou
             blur: lockScreenRoot.f
             brightness: -0.08 - 0.12 * lockScreenRoot.f
-            saturation: -0.15 * lockScreenRoot.f
+            saturation: ui.saturationFond * lockScreenRoot.f
         }
         // Voile en dégradé : lisibilité de l'heure en haut et du champ en bas.
         Rectangle {
@@ -312,7 +322,14 @@ Item {
             // Avatar, nom et champ centrés aux deux tiers de la hauteur, depuis le haut (le message et les
             // médias en dessous ne comptent pas) ; monte de 12 px en apparaissant.
             // (hauteur calculée sans lire la mise en page, qui dépend de y : pas de boucle de liaison)
-            y: parent.height * 2 / 3 - (96 + spacing + nom.implicitHeight + spacing + 4 + 34) / 2 + 12 * (1 - lockScreenRoot.f)
+            y: parent.height * 2 / 3 - (96 + spacing + nom.implicitHeight + spacing + 4 + 34) / 2 + 12 * (1 - ressortBloc.valeur)
+            // Ressort commun du thème (Ressort.qml, copié par construire.sh) ; flou et opacité restent en fondu.
+            Ressort {
+                id: ressortBloc
+                cible: lockScreenRoot.uiVisible ? 1 : 0
+                amortissement: lockScreenRoot.uiVisible ? 0.72 : 1
+                seuil: 0.005
+            }
             spacing: 10
             opacity: lockScreenRoot.f
             visible: opacity > 0
@@ -347,7 +364,17 @@ Item {
                 Layout.preferredHeight: 34
                 visible: !ui.sansMotDePasse
                 radius: height / 2
-                color: Qt.rgba(1, 1, 1, champ.activeFocus ? 0.17 : 0.13)
+                // Teinte de la matière ; un peu plus couvrante quand le champ a le focus.
+                function teinteA(alpha) {
+                    return Qt.rgba(ui.teinte.r, ui.teinte.g, ui.teinte.b, Math.min(1, alpha + (champ.activeFocus ? 0.06 : 0)));
+                }
+                color: teinteA(ui.alphaTeinte)
+                gradient: ui.degrade ? fonduTeinte : null
+                Gradient {
+                    id: fonduTeinte
+                    GradientStop { position: 0; color: pilule.teinteA(@@matiere_opacite_haut@@) }
+                    GradientStop { position: 1; color: pilule.teinteA(@@matiere_opacite_bas@@) }
+                }
                 border.width: 1
                 border.color: ui.erreur ? Qt.rgba(ui.rouge.r, ui.rouge.g, ui.rouge.b, 0.7) : Qt.rgba(1, 1, 1, 0.18)
                 Behavior on color { ColorAnimation { duration: 150 } }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Réglages internes de l'îlot (pas d'écran de configuration). ecranActif : écran du curseur, écrit par le
+     script KWin entraille_ilot_ecran (modes « tous » et « curseur » de ilot_ecrans). -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="ecranActif" type="String">
+      <default></default>
+    </entry>
+    <!-- Minuteur : « fin;duree;reste » en ms (Minuteur.qml) ; écrit aussi par entraille-lanceur (« timer 10 »). -->
+    <entry name="minuteur" type="String">
+      <default></default>
+    </entry>
+    <!-- Étagère : URL des fichiers gardés, une par ligne. -->
+    <entry name="etagere" type="String">
+      <default></default>
+    </entry>
+    <!-- Marque des panneaux ajoutés par ecrans.js sur les autres écrans (retirés en mode « principal »). -->
+    <entry name="entrailleEcran" type="Bool">
+      <default>false</default>
+    </entry>
+  </group>
+</kcfg>

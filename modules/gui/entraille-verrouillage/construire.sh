@@ -20,6 +20,7 @@ rm -rf "$NOUVEAU"
 mkdir -p "$(dirname "$DOSSIER")"
 cp -r "$SYSTEME" "$NOUVEAU"
 cp "$ICI/lockscreen/LockScreenUi.qml" "$NOUVEAU/contents/lockscreen/LockScreenUi.qml"
+cp "$ICI/../entraille-variables/qml/Ressort.qml" "$NOUVEAU/contents/lockscreen/Ressort.qml"
 python3 "$ICI/../entraille-variables/theme.py" rendre "$NOUVEAU/contents/lockscreen/LockScreenUi.qml"
 if [[ -n "$ID" ]]; then
     python3 - "$NOUVEAU/metadata.json" "$ID" <<'PY'

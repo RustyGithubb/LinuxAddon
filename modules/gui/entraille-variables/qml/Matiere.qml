@@ -6,6 +6,7 @@
 //   transparent  teinte à l'opacité matiere_opacite
 //   verre        teinte translucide + flou de KWin derrière la fenêtre (ZoneVerre, greffon facultatif du
 //                module entraille-verre : sans lui, teinte translucide seule)
+//   verre_degrade  verre dont la teinte fond du haut (matiere_opacite_haut) vers le bas (matiere_opacite_bas)
 //   aquarelle    fond d'écran flouté et saturé, calé sur la position de la surface à l'écran, sous la teinte
 //                (fond d'écran relu à chaque apparition et toutes les 30 s tant que la surface est visible)
 //
@@ -38,12 +39,18 @@ Item {
     // logiques), fournies par la fenêtre qui l'affiche. Image lue par fond-ecran.sh, sauf si donnée ici.
     property string fondEcran: ""
     property string fondLu: ""
+    // Numéro d'écran de Plasma de la surface (`Plasmoid.containment.screen`) : fond du bureau de cet écran.
+    // -1 : premier fond d'écran trouvé.
+    property int ecran: -1
     readonly property string image: fondEcran !== "" ? fondEcran : fondLu
     property point positionEcran: Qt.point(0, 0)
     property size tailleEcran: Qt.size(1920, 1080)
 
     readonly property bool aquarelle: matiere === "aquarelle"
-    readonly property bool verre: matiere === "verre"
+    readonly property bool degrade: matiere === "verre_degrade"
+    readonly property bool verre: matiere === "verre" || degrade
+    property real opaciteHaut: @@matiere_opacite_haut@@
+    property real opaciteBas: @@matiere_opacite_bas@@
     // Opacité de la teinte en matière opaque (Spotlight garde la sienne, opacite_spotlight).
     property real alphaOpaque: 1
     // Opacité finale de la teinte.
@@ -64,10 +71,12 @@ Item {
     }
     function lireFond() {
         if (aquarelle && fondEcran === "") {
-            lecteurFond.connectSource("bash '" + String(Qt.resolvedUrl("fond-ecran.sh")).replace("file://", "") + "'");
+            lecteurFond.connectSource("bash '" + String(Qt.resolvedUrl("fond-ecran.sh")).replace("file://", "") + "'"
+                + (ecran >= 0 ? " " + ecran : ""));
         }
     }
     onVisibleChanged: if (visible) lireFond()
+    onEcranChanged: lireFond()
     Timer {
         interval: 30000
         repeat: true
@@ -150,5 +159,11 @@ Item {
         anchors.fill: parent
         radius: m.rayon
         color: Qt.rgba(m.teinte.r, m.teinte.g, m.teinte.b, m.alphaTeinte)
+        gradient: m.degrade ? fonduTeinte : null
+        Gradient {
+            id: fonduTeinte
+            GradientStop { position: 0; color: Qt.rgba(m.teinte.r, m.teinte.g, m.teinte.b, m.opaciteHaut) }
+            GradientStop { position: 1; color: Qt.rgba(m.teinte.r, m.teinte.g, m.teinte.b, m.opaciteBas) }
+        }
     }
 }

@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32, CornerRadius, Margin, Order, Painter, Pos2, Re
 
 use crate::app::Tab;
 use crate::liquid::Liquid;
+use crate::ressort::Ressort;
 use crate::theme;
 
 const PILL_WIDTH: f32 = 56.0;
@@ -117,8 +118,8 @@ fn nav_button(ui: &mut egui::Ui, tab: Tab, active: bool, hl: &mut Liquid) -> egu
 
 /// Durée de l'animation de clic d'une icône.
 const CLICK_ANIM: f64 = 0.43;
-/// Durée de la transition de survol (loupe).
-const HOVER_ANIM: f32 = 0.08;
+/// Survol (loupe) : ressort vif, sans rebond.
+const HOVER_ANIM: Ressort = Ressort { reponse: 0.16, amorti: 1.0 };
 
 /// Avancement (0 → 1) de l'animation de clic de l'icône `key` ; 1 = au repos.
 fn click_phase(ui: &egui::Ui, key: &str, clicked: bool) -> f32 {
@@ -142,7 +143,7 @@ fn click_phase(ui: &egui::Ui, key: &str, clicked: bool) -> f32 {
 fn magnify(ui: &egui::Ui, key: &str, hovered: bool) -> f32 {
     const MAX: f32 = 0.42;
     let target = if hovered { MAX } else { 0.0 };
-    1.0 + ui.ctx().animate_value_with_time(egui::Id::unique(("vs_icon_zoom", key)), target, HOVER_ANIM)
+    1.0 + HOVER_ANIM.suivre(ui.ctx(), egui::Id::unique(("vs_icon_zoom", key)), target, 0.002)
 }
 
 fn pill_frame() -> egui::Frame {
@@ -228,6 +229,17 @@ pub fn draw_icon(p: &Painter, r: Rect, tab: Tab, c: Color32, phase: f32) {
                 let sq = Rect::from_center_size(Pos2::new(cx, base.top() - side / 2.0 - 1.5 * w - hop), vec2(side, side));
                 p.rect_stroke(sq, CornerRadius::same((1.2 * w) as u8), s, egui::StrokeKind::Inside);
             }
+        }
+        Tab::Ecrans => {
+            // Deux écrans côte à côte, pieds en dessous ; au clic, le second glisse vers le premier.
+            let pas = bump(phase) * 2.0 * w;
+            let a = Rect::from_min_size(r.left_top() + vec2(0.0, 2.0 * w), vec2(r.width() * 0.52, r.height() * 0.5));
+            let b = Rect::from_min_size(Pos2::new(r.left() + r.width() * 0.48 - pas, r.top() + r.height() * 0.28), vec2(r.width() * 0.52, r.height() * 0.5));
+            for e in [a, b] {
+                p.rect_stroke(e, CornerRadius::same((1.5 * w) as u8), s, egui::StrokeKind::Inside);
+            }
+            p.line_segment([Pos2::new(b.center().x, b.bottom()), Pos2::new(b.center().x, b.bottom() + 3.0 * w)], s);
+            p.line_segment([Pos2::new(b.center().x - 3.0 * w, b.bottom() + 3.0 * w), Pos2::new(b.center().x + 3.0 * w, b.bottom() + 3.0 * w)], s);
         }
         Tab::Spotlight => {
             // Loupe ; au clic, elle oscille.

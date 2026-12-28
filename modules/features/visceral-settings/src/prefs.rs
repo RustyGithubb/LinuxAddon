@@ -67,14 +67,16 @@ pub enum Curve {
     Linear,
     EaseIn,
     EaseOut,
-    #[default]
     EaseInOut,
     /// Léger dépassement puis retour (effet « goutte »).
     Elastic,
+    /// Ressort commun d'Entraille : garde son élan si la cible change en route.
+    #[default]
+    Ressort,
 }
 
 impl Curve {
-    pub const ALL: [Curve; 5] = [Curve::Linear, Curve::EaseIn, Curve::EaseOut, Curve::EaseInOut, Curve::Elastic];
+    pub const ALL: [Curve; 6] = [Curve::Ressort, Curve::Linear, Curve::EaseIn, Curve::EaseOut, Curve::EaseInOut, Curve::Elastic];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -83,6 +85,7 @@ impl Curve {
             Curve::EaseOut => "Ease out",
             Curve::EaseInOut => "Ease in-out",
             Curve::Elastic => t!("Élastique", "Elastic"),
+            Curve::Ressort => t!("Ressort", "Spring"),
         }
     }
 
@@ -99,6 +102,14 @@ impl Curve {
                 } else {
                     1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
                 }
+            }
+            // Gonflement et résorption : ressort sans rebond (les déplacements passent par `liquid.rs`).
+            Curve::Ressort => {
+                if t >= 1.0 {
+                    return 1.0;
+                }
+                let x = 7.0 * t;
+                1.0 - (1.0 + x) * (-x).exp()
             }
             Curve::Elastic => {
                 // « back out » : dépasse légèrement la cible puis revient.
@@ -121,7 +132,7 @@ pub struct Animation {
 
 impl Default for Animation {
     fn default() -> Self {
-        Animation { duration_ms: 450.0, opacity: 1.0, curve: Curve::EaseInOut }
+        Animation { duration_ms: 450.0, opacity: 1.0, curve: Curve::Ressort }
     }
 }
 

@@ -24,11 +24,24 @@ const exclus = {
 
 class EntrailleOuverture {
     constructor() {
+        // État par fenêtre. Pas rangé sur la fenêtre elle-même : KWin jette l'objet JavaScript d'une fenêtre que
+        // rien ne retient, avec ses propriétés, entre deux événements (la reprise échouait alors sans erreur).
+        this.etats = new Map();
+        effects.windowDeleted.connect(fenetre => { this.etats.delete(fenetre); });
         effect.configChanged.connect(this.lireReglages.bind(this));
         effects.windowAdded.connect(this.ouverture.bind(this));
         effects.windowClosed.connect(this.fermeture.bind(this));
         effects.windowDataChanged.connect(this.donneesChangees.bind(this));
         this.lireReglages();
+    }
+
+    etat(fenetre) {
+        let e = this.etats.get(fenetre);
+        if (!e) {
+            e = {};
+            this.etats.set(fenetre, e);
+        }
+        return e;
     }
 
     lireReglages() {
@@ -66,7 +79,9 @@ class EntrailleOuverture {
         if (effect.isGrabbed(fenetre, Effect.WindowAddedGrabRole)) {
             return;
         }
-        fenetre.entrailleOuverture = animate({
+        const etat = this.etat(fenetre);
+        etat.debut = Date.now();
+        etat.ouverture = animate({
             window: fenetre,
             curve: QEasingCurve.OutQuint,
             duration: this.dureeOuverture,
@@ -88,32 +103,45 @@ class EntrailleOuverture {
         if (effect.isGrabbed(fenetre, Effect.WindowClosedGrabRole)) {
             return;
         }
-        if (fenetre.entrailleOuverture) {
-            cancel(fenetre.entrailleOuverture);
-            delete fenetre.entrailleOuverture;
+        const echelle = { type: Effect.Scale, to: this.echelleFermeture };
+        const opacite = { type: Effect.Opacity, to: 0 };
+        const etat = this.etat(fenetre);
+        if (etat.ouverture) {
+            // Fermée en pleine ouverture : repart de la taille et de l'opacité affichées (mêmes courbes que
+            // l'ouverture), sans repasser d'un coup à 100 %.
+            const t = (Date.now() - etat.debut) / Math.max(1, this.dureeOuverture);
+            if (t < 1) {
+                const e = this.echelleOuverture;
+                echelle.from = e + (1 - e) * (1 - Math.pow(1 - t, 5));
+                echelle.to = Math.min(this.echelleFermeture, echelle.from);
+                opacite.from = 1 - Math.pow(1 - t, 3);
+            }
+            cancel(etat.ouverture);
+            delete etat.ouverture;
         }
-        fenetre.entrailleFermeture = animate({
+        etat.fermeture = animate({
             window: fenetre,
             curve: QEasingCurve.OutQuad,
             duration: this.dureeFermeture,
-            animations: [
-                { type: Effect.Scale, to: this.echelleFermeture },
-                { type: Effect.Opacity, to: 0 }
-            ]
+            animations: [echelle, opacite]
         });
     }
 
     // Un autre effet prend la main sur la fenêtre : on arrête la nôtre.
     donneesChangees(fenetre, role) {
+        const etat = this.etats.get(fenetre);
+        if (!etat) {
+            return;
+        }
         if (role == Effect.WindowAddedGrabRole) {
-            if (fenetre.entrailleOuverture && effect.isGrabbed(fenetre, role)) {
-                cancel(fenetre.entrailleOuverture);
-                delete fenetre.entrailleOuverture;
+            if (etat.ouverture && effect.isGrabbed(fenetre, role)) {
+                cancel(etat.ouverture);
+                delete etat.ouverture;
             }
         } else if (role == Effect.WindowClosedGrabRole) {
-            if (fenetre.entrailleFermeture && effect.isGrabbed(fenetre, role)) {
-                cancel(fenetre.entrailleFermeture);
-                delete fenetre.entrailleFermeture;
+            if (etat.fermeture && effect.isGrabbed(fenetre, role)) {
+                cancel(etat.fermeture);
+                delete etat.fermeture;
             }
         }
     }

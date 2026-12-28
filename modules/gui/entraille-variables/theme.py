@@ -14,8 +14,8 @@ Filtres (enchaînables, « @@rouge:fonce:rgbe@@ ») :
     rgb    couleur → « 236,95,88 »       rgbe   → « 236, 95, 88 »
     qml    couleur → « 236 / 255, 95 / 255, 88 / 255 » (pour Qt.rgba)
     fonce  couleur assombrie (× 0,8 : boutons appuyés)
-    verre  matière → « true » si c'est le verre, sinon « false »
-    floue  matière → « true » si elle floute ce qui est derrière (verre, aquarelle), sinon « false »
+    verre  matière → « true » si c'est un verre (uni ou dégradé), sinon « false »
+    floue  matière → « true » si elle floute ce qui est derrière (verres, aquarelle), sinon « false »
     pNN    nombre → NN % de la valeur, arrondi à l'entier (« @@ombre_taille:p25@@ » → 6)
 """
 import json
@@ -76,8 +76,8 @@ FILTRES = {
     "rgbe": lambda v: rgb(v, ", "),
     "qml": lambda v: ", ".join(f"{x} / 255" for x in composantes(v)),
     "fonce": lambda v: "#" + "".join(f"{round(x * 0.8):02x}" for x in composantes(v)),
-    "verre": lambda v: v == "verre",
-    "floue": lambda v: v in ("verre", "aquarelle"),
+    "verre": lambda v: v in ("verre", "verre_degrade"),
+    "floue": lambda v: v in ("verre", "verre_degrade", "aquarelle"),
 }
 
 

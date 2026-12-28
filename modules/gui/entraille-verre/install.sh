@@ -29,7 +29,21 @@ else
     echo "Greffon Entraille verre installé (actif au prochain démarrage de Plasma)."
 fi
 
-# 3. Intensité du flou de KWin (réglage global de KDE, 1 à 15) = matiere_flou du thème.
+# 3. Effet Flou de KWin activé (sans lui, la matière « verre » n'est qu'une teinte). Coupé par l'utilisateur
+#    (blurEnabled=false) : activé, valeur d'origine sauvegardée une seule fois (« absente » = clé non écrite,
+#    effet actif par défaut).
+if [[ ! -f "$ETAT/effet-flou" ]]; then
+    mkdir -p "$ETAT"
+    origine="$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled)"
+    echo "${origine:-absente}" > "$ETAT/effet-flou"
+fi
+if [[ "$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled)" == false ]]; then
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+    "$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect blur >/dev/null
+    echo "Effet Flou de KWin activé."
+fi
+
+# 4. Intensité du flou de KWin (réglage global de KDE, 1 à 15) = matiere_flou du thème.
 #    Valeur d'origine sauvegardée une seule fois (« absente » si la clé n'existait pas).
 if [[ ! -f "$ETAT/flou-kwin" ]]; then
     mkdir -p "$ETAT"

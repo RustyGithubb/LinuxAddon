@@ -7,7 +7,7 @@ Ctrl+Espace de WorkTable. Remplace le menu des applications (Kickoff) de la barr
 - Widget `org.entraille.lanceur` (`X-Plasma-Provides: org.kde.plasma.launchermenu` : c'est lui que la touche
   Windows active). Dans la barre du haut : une loupe, qui ouvre aussi le lanceur.
 - Fenêtre plein écran transparente, sans flou (`Window` sans cadre, au-dessus, sur l'écran de la barre) : voile léger, palette de 640 px centrée à
-  16 % du haut, fond noir et liseré blanc de la pilule et du dock (`fond_ilot`, `contour_alpha`), textes et tuiles de l'îlot, rayon 16, ombre, fondu de 140 ms. Clic à côté, Échap ou perte du focus : fermeture.
+  16 % du haut, fond noir et liseré blanc de la pilule et du dock (`fond_ilot`, `contour_alpha`), textes et tuiles de l'îlot, rayon 16, ombre, fondu de 140 ms et léger agrandissement (96 → 100 %, ressort commun `Ressort.qml`). Clic à côté, Échap ou perte du focus : fermeture.
 - Recherche : moteur de KRunner (`Milou.ResultsModel`) → applis, fichiers, réglages, calcul, conversions, web…
   Résultats groupés (titres en majuscules), lignes de 40 px (icône, titre en 16 px, détail ; les applis sans détail, titre seul centré à côté de l'icône), « Entrée ↵ » sur la ligne choisie. **10 résultats au plus** : fenêtres ouvertes d'abord, puis applis, puis le reste (ordre de KRunner gardé dans chaque groupe ; `maxResultats`, `priorite()` dans `main.qml`).
 - Clavier : ↑ ↓ (en boucle), Entrée lance, Échap ferme. Survol à la souris = sélection, clic = lancement.
@@ -43,6 +43,9 @@ le nom de l'action remplace la date au survol. Verrouiller (cadenas) et Veille (
 **Commandes tapées** : `shutdown`, `restart`, `sleep` (texte seul, sans tag) proposent en première ligne
 « Éteindre l'ordinateur », « Redémarrer l'ordinateur », « Mettre en veille » (point de couleur) ; Entrée ou clic
 l'exécute. Liste `commandes` en tête de `main.qml`.
+
+**Minuteur** (avec `entraille-ilot`, sans effet sinon) : `timer 10` (minutes), `timer 90s`, `timer 1h30`,
+`timer 2:30`, `timer stop` ; `minuteur` marche aussi. 24 h au plus. Écrit la clé `minuteur` de l'îlot.
 
 ## Icône cachée
 Réglage `iconeCachee` (`contents/config/main.xml`, groupe General) : vrai → aucune icône dans la barre, le lanceur

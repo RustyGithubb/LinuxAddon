@@ -23,8 +23,18 @@ ZoneVerre { anchors.fill: forme; rayon: 14; saturation: 1.3; actif: true }
 - Coins en escalier d'un pixel (région de pixels) : invisibles sous une teinte.
 - Les modules le chargent par un `Loader` : sans greffon, ils gardent une teinte translucide sans flou.
 - Intensité du flou : `matiere_flou` du thème (1 à 15), écrite par `install.sh` dans le réglage global de KDE
-  `kwinrc [Effect-blur] BlurStrength` (valeur d'origine sauvegardée, rendue par `uninstall.sh`). Le greffon
+  `kwinrc [Effect-blur] BlurStrength` (valeur d'origine sauvegardée, rendue par `uninstall.sh`). L'effet Flou de
+  KWin est activé s'il était coupé (`[Plugins] blurEnabled`, état d'origine rendu par `uninstall.sh`). Le greffon
   n'est recopié (sudo) que si son empreinte a changé depuis la dernière installation.
+
+## Souris limitée à des rectangles : `ZoneClics`
+```qml
+ZoneClics { zones: [Qt.rect(100, 0, 200, 41)] }
+```
+- La souris (survol, clic, glisser) n'atteint la fenêtre que dans ces rectangles (coordonnées de la fenêtre) ;
+  ailleurs elle va aux fenêtres placées derrière. Liste vide : toute la fenêtre. Un seul élément par fenêtre.
+- `QWindow::setMask`, inaccessible en QML : sous Wayland, c'est la zone d'entrée de la surface ; le dessin n'est pas coupé.
+- Utilisé par `entraille-ilot`.
 
 ## Installation
 ```
@@ -38,5 +48,5 @@ ZoneVerre { anchors.fill: forme; rayon: 14; saturation: 1.3; actif: true }
 
 ## Fichiers touchés
 - `/usr/lib64/qt6/qml/org/entraille/verre/` (ajouté : greffon, `qmldir`, `qmltypes`)
-- `~/.config/kwinrc` : `[Effect-blur] BlurStrength` (modifié, origine dans `~/.local/state/linuxaddon/entraille-verre/`)
+- `~/.config/kwinrc` : `[Effect-blur] BlurStrength` et, s'il était coupé, `[Plugins] blurEnabled` (modifiés, origine dans `~/.local/state/linuxaddon/entraille-verre/`)
 - `~/.cache/linuxaddon/entraille-verre/` (construction)

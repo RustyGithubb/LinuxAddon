@@ -1,7 +1,10 @@
 // Barre du haut → îlot. Retire les widgets de la barre (sauf le lanceur Entraille, gardé pour la touche
 // Windows mais sans icône), garde la zone de notification (cachée par l'îlot) et le menu global (à gauche,
 // comme macOS), ajoute l'îlot, règle le panneau. Affiche l'état d'origine (JSON) pour la sauvegarde.
-var haut = panels().filter(function (p) { return p.location == "top"; })[0];
+// Panneau de l'écran principal (0) : les autres écrans peuvent avoir le leur (ecrans.js).
+// Barre d'un écran débranché (screen -1) : jamais prise pour la principale.
+var haut = panels().filter(function (p) { return p.location == "top" && p.screen >= 0; })
+                 .sort(function (a, b) { return a.screen - b.screen; })[0];
 if (!haut) {
     print("ERREUR : aucun panneau en haut de l'écran.");
 } else {
@@ -38,7 +41,7 @@ if (!haut) {
     }
     haut.height = 36;
     haut.floating = false;
-    haut.hiding = "none";
+    haut.hiding = "windowsgobelow";     // aucune place réservée : fenêtres flottantes jusqu'au bord (entraille_ilot_haut)
     haut.lengthMode = "fill";
     print(JSON.stringify(etat));
 }

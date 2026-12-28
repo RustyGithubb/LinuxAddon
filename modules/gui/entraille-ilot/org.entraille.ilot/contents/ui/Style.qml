@@ -15,20 +15,27 @@ QtObject {
     readonly property string matiere: "@@matiere@@"
     readonly property bool matiereOpaque: matiere === "opaque"
     readonly property bool fondAquarelle: matiere === "aquarelle"
-    readonly property bool matiereVerre: matiere === "verre"
-    readonly property color fondVoile: Qt.rgba(@@fond_ilot:qml@@, @@matiere_opacite@@)   // teinte translucide (transparent, verre, aquarelle)
+    readonly property bool matiereVerre: matiere === "verre" || matiereDegrade
+    readonly property bool matiereDegrade: matiere === "verre_degrade"     // verre, teinte fondue de haut en bas
+    // Teinte translucide (transparent, verre, aquarelle), en haut et en bas de la forme : égales sauf en verre dégradé.
+    readonly property color fondVoile: Qt.rgba(@@fond_ilot:qml@@, matiereDegrade ? @@matiere_opacite_haut@@ : @@matiere_opacite@@)
+    readonly property color fondVoileBas: Qt.rgba(@@fond_ilot:qml@@, matiereDegrade ? @@matiere_opacite_bas@@ : @@matiere_opacite@@)
     readonly property int fondFlou: @@matiere_flou@@ * 8                          // intensité 1 à 15 (échelle de KWin) → rayon en px
     readonly property real fondSaturation: @@matiere_saturation@@                  // saturation ajoutée au fond flouté
 
     // Couleurs de base
     readonly property color noir: fond                // îlot déplié : même valeur que la pilule et la barre
     readonly property color texte: "@@texte_ilot@@"
-    readonly property color texteDoux: "@@texte_doux_ilot@@"
+    // Gris éclairci en verre dégradé : illisible sinon en bas des surfaces, presque sans teinte.
+    readonly property color texteDoux: "@@matiere@@" === "verre_degrade" ? Qt.tint("@@texte_doux_ilot@@", "#b3ffffff") : "@@texte_doux_ilot@@"
     readonly property color blanc: "#ffffff"
     readonly property color encre: "@@encre_ilot@@"          // icône sur fond clair, pastille
 
     // Palette (teintes des contrôles actifs)
-    readonly property color bleu: "@@bleu_ilot@@"
+    // Accent des contrôles actifs : celui du thème, ou la teinte du fond d'écran (réglage accent_fond_ecran, posée
+    // par main.qml ; transparent = aucune).
+    property color accentFond: "transparent"
+    readonly property color bleu: accentFond.a > 0 ? accentFond : "@@bleu_ilot@@"
     readonly property color orange: "@@orange_ilot@@"
     readonly property color jaune: "@@jaune_ilot@@"
     readonly property color violet: "@@violet_ilot@@"
@@ -56,6 +63,12 @@ QtObject {
     readonly property int rondGrand: @@rond_grand@@
     readonly property int icone: @@icone_ilot@@        // icône d'un petit bouton, icônes de la barre
 
+    // Vides verticaux des panneaux (px), trois niveaux : entre blocs, à l'intérieur d'un bloc (titre et contenu,
+    // rangées de même nature), entre lignes de texte liées.
+    readonly property int espaceBloc: 20
+    readonly property int espaceGroupe: 12
+    readonly property int espaceLigne: 4
+
     // Rayons (px)
     readonly property int rayonIlot: @@rayon_ilot@@
     // Pilule collée au haut de l'écran (encoche façon Dynamic Island / MacBook) : coins du haut droits,
@@ -66,6 +79,13 @@ QtObject {
     readonly property int rayonTuile: @@rayon_tuile@@
     readonly property int rayonLigne: @@rayon_ligne@@
     readonly property int rayonBouton: @@rayon_bouton@@
+
+    // Élasticité des bulles (réglage elasticite_pilule) : 0 = aucun rebond, 0,5 = d'origine, 1 = très élastique.
+    // Donne l'amortissement d'un ressort à partir de celui d'origine.
+    readonly property real elasticite: @@elasticite_pilule@@
+    function rebond(origine) {
+        return Math.max(0.25, Math.min(1, 1 - (1 - origine) * 2 * elasticite));
+    }
 
     // Durées (ms)
     readonly property int rapide: @@duree_rapide@@      // survol, fondus courts, disparitions

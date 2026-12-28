@@ -1,6 +1,9 @@
 // Remplace le gestionnaire de tâches du panneau du bas par Entraille Dock (applis épinglées conservées)
 // et règle le panneau : plus haut (place du zoom), non flottant, masquage automatique.
-var bas = panels().filter(function (p) { return p.location == "bottom"; })[0];
+// Panneau de l'écran principal (0) : les autres écrans peuvent avoir le leur (ecrans.js).
+// Panneau d'un écran débranché (screen -1) : jamais pris pour le principal.
+var bas = panels().filter(function (p) { return p.location == "bottom" && p.screen >= 0; })
+                 .sort(function (a, b) { return a.screen - b.screen; })[0];
 if (!bas) {
     print("ERREUR : aucun panneau en bas de l'écran.");
 } else {

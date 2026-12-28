@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Entraille : apparition et rangement du dock sur le ressort commun du thème",
+        "EnabledByDefault": false,
+        "Id": "entraille_dock_glisse",
+        "License": "GPL",
+        "Name": "Entraille — glissement du dock",
+        "Version": "0.1"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

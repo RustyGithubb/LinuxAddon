@@ -10,8 +10,7 @@ QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
 [[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
 VARS="$ICI/../entraille-variables/theme.py"   # variables du thème (module entraille-variables)
 DUREE_GENIE="$(python3 "$VARS" valeur duree_genie)"     # ms : réduction / restauration (lampe magique)
-# Mouvement d'agrandissement PARTAGÉ : étirement des fenêtres ET extension de la barre de entraille-ilot
-# (qui lit les mêmes clés). Courbe = nom QEasingCurve (InOutCubic, OutCubic, InOutSine…).
+# Mouvement d'agrandissement des fenêtres. Courbe = nom QEasingCurve (InOutCubic, OutCubic, InOutSine…).
 DUREE_AGRANDIR="$(python3 "$VARS" valeur duree_agrandir)"
 COURBE_AGRANDIR="$(python3 "$VARS" valeur courbe_agrandir)"
 
@@ -69,7 +68,7 @@ kwriteconfig6 --file kwinrc --group Plugins --key squashEnabled false
 kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
 kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$DUREE_GENIE"
 
-# 5. Agrandissement : étirement Entraille (durée et courbe partagées avec la barre de entraille-ilot)
+# 5. Agrandissement : étirement Entraille
 #    à la place de « maximize » (250 ms, durée non réglable).
 kwriteconfig6 --file kwinrc --group Plugins --key maximizeEnabled false
 kwriteconfig6 --file kwinrc --group Plugins --key "${AGRANDIR}Enabled" true

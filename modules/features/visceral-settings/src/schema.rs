@@ -91,8 +91,9 @@ const FENETRES: &[&str] = &["entraille-decoration", "entraille-fenetres"];
 const BOUTONS: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-verrouillage"];
 const ANIMATIONS: &[&str] = &["entraille-animations"];
 // Ombre commune (section « ombre » de theme.json).
-const OMBRE: &[&str] = &["entraille-decoration", "entraille-fenetres", "entraille-plasma", "entraille-kvantum", "entraille-lanceur", "entraille-dock", "entraille-ilot"];
-const OMBRE_DECALAGE: &[&str] = &["entraille-decoration", "entraille-lanceur", "entraille-dock", "entraille-ilot"];
+const OMBRE: &[&str] =
+    &["entraille-decoration", "entraille-fenetres", "entraille-plasma", "entraille-kvantum", "entraille-lanceur", "entraille-dock", "entraille-ilot", "entraille-presse-papiers"];
+const OMBRE_DECALAGE: &[&str] = &["entraille-decoration", "entraille-lanceur", "entraille-dock", "entraille-ilot", "entraille-presse-papiers"];
 
 const GENERAL: &[Section] = &[
     Section {
@@ -115,8 +116,22 @@ const GENERAL: &[Section] = &[
                 &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-verrouillage"],
             ),
             p("texte_discret", "Texte secondaire", "Applis, points du dock", Color, Reinstall, &["entraille-couleurs", "entraille-dock"]),
-            p("selection", "Sélection", "Applis, Spotlight", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-lanceur"]),
-            p("fond_ilot", "Fond de la pilule et du dock", "Pilule, barre, déplié, dock, Spotlight", Color, Plasma, ILOT_DOCK_LANCEUR),
+            p(
+                "selection",
+                "Sélection",
+                "Applis, Spotlight",
+                Color,
+                Reinstall,
+                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-lanceur", "entraille-presse-papiers"],
+            ),
+            p(
+                "fond_ilot",
+                "Fond de la pilule et du dock",
+                "Pilule, barre, déplié, dock, Spotlight, verrouillage",
+                Color,
+                Plasma,
+                &["entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-verrouillage", "entraille-presse-papiers", "entraille-alt-tab"],
+            ),
             p(
                 "rouge",
                 "Rouge (bouton fermer)",
@@ -132,6 +147,7 @@ const GENERAL: &[Section] = &[
                     "entraille-lanceur",
                     "entraille-ilot",
                     "entraille-verrouillage",
+                    "entraille-alt-tab",
                 ],
             ),
             p("orange", "Orange (bouton réduire)", "Fenêtres, GTK, Firefox, Spotlight, verrouillage", Color, Compile, BOUTONS),
@@ -153,7 +169,14 @@ const GENERAL: &[Section] = &[
                 ],
             ),
             p("glyphe", "Symbole des boutons ronds", "Croix, tiret au survol ; texte des boutons de Spotlight", Color, Compile, BOUTONS),
-            p("contour_alpha", "Contour blanc", "Popups, pilule, dock, Spotlight", ratio(0.0, 0.3), Reinstall, &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur"]),
+            p(
+                "contour_alpha",
+                "Contour blanc",
+                "Popups, pilule, dock, Spotlight",
+                ratio(0.0, 0.3),
+                Reinstall,
+                &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"],
+            ),
             p(
                 "bord_bouton_alpha",
                 "Contour des boutons ronds",
@@ -170,14 +193,14 @@ const GENERAL: &[Section] = &[
                 Reinstall,
                 &["entraille-plasma", "entraille-gtk", "entraille-kvantum", "entraille-dock"],
             ),
-            p("duree_agrandir", "Agrandissement", "Fenêtres et étalement de la pilule", ms(100.0, 800.0), Kwin, &["entraille-animations", "entraille-ilot"]),
+            p("duree_agrandir", "Agrandissement", "Fenêtres", ms(100.0, 800.0), Kwin, &["entraille-animations"]),
             p(
                 "courbe_agrandir",
                 "Courbe de l'agrandissement",
-                "Fenêtres et pilule",
+                "Fenêtres",
                 Ctrl::Choice(&["Linear", "InOutCubic", "OutCubic", "InOutQuad", "OutQuad", "InOutSine", "OutBack"]),
                 Kwin,
-                &["entraille-animations", "entraille-ilot"],
+                &["entraille-animations"],
             ),
             // Ombre commune du thème : fenêtres, popups, menus Qt, Spotlight, dock, pilule (rapport fixe par surface).
             p("ombre", "Ombres", "Toutes les ombres du thème", Toggle, Plasma, OMBRE),
@@ -193,19 +216,21 @@ const GENERAL: &[Section] = &[
             p(
                 "matiere",
                 "Matière",
-                "Opaque, transparent, verre (flou de ce qui est derrière), aquarelle (fond d'écran flouté)",
-                Ctrl::Choice(&["opaque", "transparent", "verre", "aquarelle"]),
+                "Opaque, transparent, verre (flou de ce qui est derrière), verre dégradé (plus teinté en haut), aquarelle (fond d'écran flouté)",
+                Ctrl::Choice(&["opaque", "transparent", "verre", "verre_degrade", "aquarelle"]),
                 Plasma,
                 MATIERE,
             ),
-            p("matiere_opacite", "Opacité de la teinte", "Pilule, dock, Spotlight ; popups en verre ; 0 à 1", alpha(), Plasma, MATIERE),
+            p("matiere_opacite", "Opacité de la teinte", "Pilule, dock, Spotlight, verrouillage ; popups en verre ; 0 à 1 (sauf verre dégradé)", alpha(), Plasma, MATIERE),
+            p("matiere_opacite_haut", "Teinte en haut", "Verre dégradé seulement, 0 à 1", alpha(), Plasma, MATIERE),
+            p("matiere_opacite_bas", "Teinte en bas", "Verre dégradé seulement, 0 à 1", alpha(), Plasma, MATIERE),
             p(
                 "matiere_flou",
                 "Intensité du flou",
                 "Verre (flou de KDE, toutes fenêtres) et aquarelle, 1 à 15",
                 Ctrl::Slider { min: 1.0, max: 15.0, step: 1.0, unit: "", decimals: 0 },
                 Plasma,
-                &["entraille-verre", "entraille-ilot", "entraille-dock", "entraille-lanceur"],
+                &["entraille-verre", "entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-verrouillage"],
             ),
             p("matiere_saturation", "Saturation ajoutée", "Verre et aquarelle, 0 à 1", alpha(), Plasma, MATIERE),
         ],
@@ -360,12 +385,13 @@ const GENERAL: &[Section] = &[
 
 const ILOT: &[&str] = &["entraille-ilot"];
 // Matière commune (entraille-variables/qml/Matiere.qml, copié par ces modules).
-const MATIERE: &[&str] = &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur"];
-const ILOT_DOCK: &[&str] = &["entraille-ilot", "entraille-dock"];
+const MATIERE: &[&str] = &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-verrouillage", "entraille-presse-papiers"];
 const DOCK: &[&str] = &["entraille-dock"];
+/// Palettes qui reprennent l'aspect de Spotlight.
+const PALETTES: &[&str] = &["entraille-lanceur", "entraille-presse-papiers"];
+const PALETTES_ALT_TAB: &[&str] = &["entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"];
+const ALT_TAB: &[&str] = &["entraille-alt-tab"];
 const LANCEUR: &[&str] = &["entraille-lanceur"];
-const ILOT_LANCEUR: &[&str] = &["entraille-ilot", "entraille-lanceur"];
-const ILOT_DOCK_LANCEUR: &[&str] = &["entraille-ilot", "entraille-dock", "entraille-lanceur"];
 const fn alpha() -> Ctrl {
     ratio(0.0, 1.0)
 }
@@ -375,13 +401,14 @@ const PILULE: &[Section] = &[
         title: "Forme et apparence",
         params: &[
             p("largeur_ilot", "Largeur de l'îlot", "Pilule, déplié, hub", px(320.0, 600.0), Plasma, ILOT),
-            p("hauteur_pilule", "Hauteur de la pilule", "Repliée", px(24.0, 36.0), Plasma, ILOT),
+            p("hauteur_pilule", "Hauteur de la pilule", "Repliée ; la barre étendue garde sa hauteur", px(24.0, 44.0), Plasma, ILOT),
             p("ecart_haut", "Écart avec le haut de l'écran", "Pilule détachée", px(0.0, 12.0), Plasma, ILOT),
             p("ilot_colle", "Pilule collée au bord", "Façon encoche", Toggle, Plasma, ILOT),
             p("oreille_encoche", "Raccords de l'encoche", "Rayon", px(0.0, 24.0), Plasma, ILOT),
             p("rayon_ilot", "Rayon de l'îlot déplié", "Coins", px(0.0, 40.0), Plasma, ILOT),
             p("marge_ombre", "Marge de l'ombre", "Place réservée autour de l'îlot", px(0.0, 16.0), Plasma, ILOT),
-            p("zoom_pilule", "Zoom au survol de la pilule", "Échelle", ratio(1.0, 1.1), Plasma, ILOT),
+            p("elasticite_pilule", "Élasticité des bulles", "0 : aucun rebond ; 0,5 : d'origine ; 1 : très élastique", ratio(0.0, 1.0), Plasma, ILOT),
+            p("zoom_pilule", "Étirement de la bulle survolée", "Échelle", ratio(1.0, 1.1), Plasma, ILOT),
             p("marge_pilule", "Marge intérieure (pilule)", "Repliée", px(8.0, 32.0), Plasma, ILOT),
             p("marge_depliee", "Marge intérieure (déplié)", "Îlot déplié, hub", px(8.0, 32.0), Plasma, ILOT),
         ],
@@ -389,16 +416,37 @@ const PILULE: &[Section] = &[
     Section {
         title: "Couleurs et styles",
         params: &[
-            p("texte_ilot", "Texte", "Îlot, Spotlight", Color, Plasma, ILOT_LANCEUR),
-            p("texte_doux_ilot", "Texte doux", "Légendes, secondaires (îlot, Spotlight)", Color, Plasma, ILOT_LANCEUR),
-            p("encre_ilot", "Encre", "Icône sur fond clair", Color, Plasma, ILOT),
+            p("texte_ilot", "Texte", "Îlot, Spotlight", Color, Plasma, &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"]),
+            p(
+                "texte_doux_ilot",
+                "Texte doux",
+                "Légendes, secondaires (îlot, Spotlight)",
+                Color,
+                Plasma,
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"],
+            ),
+            p("encre_ilot", "Encre", "Icône sur fond clair", Color, Plasma, &["entraille-ilot", "entraille-alt-tab"]),
             p("bleu_ilot", "Bleu", "Contrôles actifs (Wi-Fi, Bluetooth…)", Color, Plasma, ILOT),
             p("orange_ilot", "Orange", "Contrôles", Color, Plasma, ILOT),
             p("jaune_ilot", "Jaune", "Contrôles", Color, Plasma, ILOT),
             p("violet_ilot", "Violet", "Ne pas déranger", Color, Plasma, ILOT),
             p("survol_alpha", "Gris de survol", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
-            p("tuile_alpha", "Gris des tuiles", "Blanc translucide (aussi les mots-clés de Spotlight)", ratio(0.0, 0.5), Plasma, ILOT_LANCEUR),
-            p("tuile_survol_alpha", "Gris des tuiles (survol)", "Blanc translucide (aussi les mots-clés de Spotlight)", ratio(0.0, 0.5), Plasma, ILOT_LANCEUR),
+            p(
+                "tuile_alpha",
+                "Gris des tuiles",
+                "Blanc translucide (aussi les mots-clés de Spotlight)",
+                ratio(0.0, 0.5),
+                Plasma,
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers"],
+            ),
+            p(
+                "tuile_survol_alpha",
+                "Gris des tuiles (survol)",
+                "Blanc translucide (aussi les mots-clés de Spotlight)",
+                ratio(0.0, 0.5),
+                Plasma,
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"],
+            ),
             p("controle_alpha", "Gris des contrôles", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
             p("controle_survol_alpha", "Gris des contrôles (survol)", "Blanc translucide", ratio(0.0, 0.5), Plasma, ILOT),
             p("remplissage_alpha", "Remplissage des grands curseurs", "Volume, luminosité", alpha(), Plasma, ILOT),
@@ -447,10 +495,24 @@ const PILULE: &[Section] = &[
                 ILOT,
             ),
             p("bouton_musique", "Bouton musique dans la pilule", "Note à gauche", Toggle, Plasma, ILOT),
+            p(
+                "ilot_ecrans",
+                "Pilule sur plusieurs écrans",
+                "principal : écran principal ; tous : chaque écran ; curseur : écran du curseur",
+                Ctrl::Choice(&["principal", "tous", "curseur"]),
+                Plasma,
+                ILOT,
+            ),
+            p("ranger_plein_ecran", "Ranger la pilule en plein écran", "Vidéo, jeu : pilule masquée, ni notification ni activité", Toggle, Plasma, ILOT),
             p("format_date_pilule", "Format de la date (pilule)", "Format Qt", Ctrl::Text, Plasma, ILOT),
             p("format_date_deplie", "Format de la date (déplié)", "Format Qt", Ctrl::Text, Plasma, ILOT),
             p("lignes_max", "Lignes visibles des listes", "Wi-Fi, Bluetooth, audio", Ctrl::Slider { min: 3.0, max: 12.0, step: 1.0, unit: "", decimals: 0 }, Plasma, ILOT),
             p("icones_arriere_plan", "Icônes des applis en arrière-plan", "Îlot déplié", Toggle, Plasma, ILOT),
+            p("quotas_claude", "Quotas Claude", "Îlot déplié : limites 5 h et 7 jours", Toggle, Plasma, ILOT),
+            p("etagere_ilot", "Étagère de fichiers", "Fichiers déposés sur la pilule", Toggle, Plasma, ILOT),
+            p("codes_notif", "Copier les codes reçus", "Bouton « Copier » sur une notification", Toggle, Plasma, ILOT),
+            p("accent_fond_ecran", "Accent du fond d'écran", "Remplace le bleu des contrôles de l'îlot", Toggle, Plasma, ILOT),
+            p("onde_sonore", "Onde sonore", "Remplace la note pendant une lecture", Toggle, Plasma, ILOT),
             fixe("Widgets KDE pris en charge", "Presse-papiers, clé USB…", "Liste fixe", Ctrl::Text, Plasma),
         ],
     },
@@ -470,6 +532,7 @@ const DOCK_SECTIONS: &[Section] = &[
     Section {
         title: "Zoom",
         params: &[
+            p("dock_ecrans", "Dock sur plusieurs écrans", "principal : écran principal ; tous : chaque écran", Ctrl::Choice(&["principal", "tous"]), Plasma, DOCK),
             p("zoom_dock", "Zoom au survol", "Taille max / repos", Ctrl::Slider { min: 1.0, max: 2.5, step: 0.05, unit: "", decimals: 2 }, Plasma, DOCK),
             p("vague_dock", "Étendue de la vague", "En tailles d'icône", Ctrl::Slider { min: 0.5, max: 3.0, step: 0.1, unit: "", decimals: 1 }, Plasma, DOCK),
             p("temps_suivi_dock", "Suivi de la souris", "Plus haut = plus doux", Ctrl::Slider { min: 0.0, max: 0.5, step: 0.01, unit: " s", decimals: 2 }, Plasma, DOCK),
@@ -528,22 +591,22 @@ const SPOTLIGHT: &[Section] = &[
     Section {
         title: "Palette",
         params: &[
-            p("largeur_spotlight", "Largeur de la palette", "Centrée", px(480.0, 900.0), Plasma, LANCEUR),
-            p("position_spotlight", "Position verticale", "Part de l'écran depuis le haut", ratio(0.0, 0.5), Plasma, LANCEUR),
-            p("rayon_spotlight", "Rayon de la palette", "Coins", px(0.0, 28.0), Plasma, LANCEUR),
-            p("marge_spotlight", "Marge intérieure", "Palette", px(4.0, 28.0), Plasma, LANCEUR),
-            p("opacite_spotlight", "Opacité du fond", "Palette", ratio(0.8, 1.0), Plasma, LANCEUR),
-            p("voile_spotlight", "Voile derrière la palette", "Noir translucide", ratio(0.0, 0.6), Plasma, LANCEUR),
-            p("trait_spotlight", "Séparateurs", "Blanc translucide (le contour suit « Contour blanc »)", ratio(0.0, 0.3), Plasma, LANCEUR),
-            p("selection_spotlight", "Sélection", "Blanc translucide", ratio(0.0, 0.3), Plasma, LANCEUR),
-            p("fondu_spotlight", "Durée du fondu", "Ouverture / fermeture", ms(0.0, 500.0), Plasma, LANCEUR),
+            p("largeur_spotlight", "Largeur de la palette", "Centrée", px(480.0, 900.0), Plasma, PALETTES),
+            p("position_spotlight", "Position verticale", "Part de l'écran depuis le haut", ratio(0.0, 0.5), Plasma, PALETTES),
+            p("rayon_spotlight", "Rayon de la palette", "Coins", px(0.0, 28.0), Plasma, PALETTES_ALT_TAB),
+            p("marge_spotlight", "Marge intérieure", "Palette", px(4.0, 28.0), Plasma, PALETTES_ALT_TAB),
+            p("opacite_spotlight", "Opacité du fond", "Palette", ratio(0.8, 1.0), Plasma, PALETTES_ALT_TAB),
+            p("voile_spotlight", "Voile derrière la palette", "Noir translucide", ratio(0.0, 0.6), Plasma, PALETTES),
+            p("trait_spotlight", "Séparateurs", "Blanc translucide (le contour suit « Contour blanc »)", ratio(0.0, 0.3), Plasma, PALETTES),
+            p("selection_spotlight", "Sélection", "Blanc translucide", ratio(0.0, 0.3), Plasma, PALETTES_ALT_TAB),
+            p("fondu_spotlight", "Durée du fondu", "Ouverture / fermeture", ms(0.0, 500.0), Plasma, PALETTES),
         ],
     },
     Section {
         title: "Résultats",
         params: &[
-            p("hauteur_resultats", "Hauteur max des résultats", "Part de l'écran", ratio(0.2, 0.9), Plasma, LANCEUR),
-            p("police_champ_spotlight", "Texte du champ", "Taille", px(12.0, 28.0), Plasma, LANCEUR),
+            p("hauteur_resultats", "Hauteur max des résultats", "Part de l'écran", ratio(0.2, 0.9), Plasma, PALETTES),
+            p("police_champ_spotlight", "Texte du champ", "Taille", px(12.0, 28.0), Plasma, PALETTES),
             p("police_resultats_spotlight", "Texte des résultats", "Taille", px(10.0, 20.0), Plasma, LANCEUR),
             fixe("Texte des détails", "Taille", "11–12 px", px(8.0, 16.0), Plasma),
             fixe("Mots-clés des sources", "app, fic, calc…", "Liste", Ctrl::Text, Plasma),
@@ -579,6 +642,7 @@ const SPOTLIGHT: &[Section] = &[
             fixe("Raccourci d'ouverture", "Raccourci global KDE", "Touche Windows", Ctrl::Text, Kwin),
         ],
     },
+    Section { title: "Alt+Tab", params: &[p("largeur_alt_tab", "Largeur des miniatures", "Sélecteur de fenêtres", px(140.0, 360.0), Reinstall, ALT_TAB)] },
 ];
 
 /// Réglages des éléments majeurs, seuls affichés au premier plan ; tous les autres sont sous
@@ -597,6 +661,8 @@ const MAJEURS: &[&str] = &[
     "accent",
     "rayon_fenetre",
     "matiere",
+    "matiere_opacite_haut",
+    "matiere_opacite_bas",
     // Pilule
     "largeur_ilot",
     "ilot_colle",
@@ -606,9 +672,15 @@ const MAJEURS: &[&str] = &[
     "ombre_opacite",
     "texte_ilot",
     "duree_ressort",
+    "elasticite_pilule",
     "barre_etendue",
     "bouton_musique",
+    "ranger_plein_ecran",
+    "ilot_ecrans",
+    "quotas_claude",
+    "etagere_ilot",
     // Dock
+    "dock_ecrans",
     "zoom_dock",
     "nom_dock",
     "apercus_dock",
@@ -630,7 +702,7 @@ pub fn sections(tab: Tab) -> &'static [Section] {
         Tab::Pilule => PILULE,
         Tab::Dock => DOCK_SECTIONS,
         Tab::Spotlight => SPOTLIGHT,
-        Tab::Settings => &[],
+        Tab::Ecrans | Tab::Settings => &[],
     }
 }
 

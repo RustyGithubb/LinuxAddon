@@ -14,8 +14,9 @@ script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluat
 RENDU="$(mktemp -d)"
 trap 'rm -rf "$RENDU"' EXIT
 cp -r "$ICI/$ID" "$RENDU/$ID"
-# Fichiers partagés du thème (entraille-variables) : matière du fond (Matiere.qml), son ombre (ombre.frag.qsb) et fond d'écran.
-cp "$ICI/../entraille-variables/qml/Matiere.qml" "$ICI/../entraille-variables/qml/fond-ecran.sh" \
+cp -r "$ICI/entraille_dock_glisse" "$RENDU/entraille_dock_glisse"
+# Fichiers partagés du thème (entraille-variables) : matière du fond (Matiere.qml), son ombre (ombre.frag.qsb), fond d'écran et ressort (Ressort.qml).
+cp "$ICI/../entraille-variables/qml/Matiere.qml" "$ICI/../entraille-variables/qml/fond-ecran.sh" "$ICI/../entraille-variables/qml/Ressort.qml" \
     "$ICI/../entraille-variables/qml/ombre.frag.qsb" "$RENDU/$ID/contents/ui/"
 python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 if kpackagetool6 --type Plasma/Applet --show "$ID" >/dev/null 2>&1; then
@@ -45,12 +46,37 @@ fi
 kwriteconfig6 --file kwinrc --group ScreenEdges --key RemainActiveOnFullscreen true
 "$QDBUS" org.kde.KWin /KWin reconfigure
 
+# 3 bis. Effet KWin : apparition et rangement du dock sur le ressort du thème (à la place du glissement de KWin).
+GLISSE="entraille_dock_glisse"
+if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/kwin/effects/$GLISSE" ]]; then
+    kpackagetool6 --type KWin/Effect --upgrade "$RENDU/$GLISSE"
+else
+    kpackagetool6 --type KWin/Effect --install "$RENDU/$GLISSE"
+fi
+kwriteconfig6 --file kwinrc --group Plugins --key "${GLISSE}Enabled" true
+# Un effet déjà chargé ne relit pas son code : on le recharge.
+"$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect "$GLISSE" >/dev/null 2>&1 || true
+"$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect "$GLISSE" >/dev/null
+
+# 3 ter. Lueur de KWin à l'approche d'un bord actif (effet « screenedge ») coupée : elle s'allumait en bas de
+#        l'écran avant l'apparition du dock. Valeur d'origine sauvegardée une seule fois (vide = clé absente).
+if [[ ! -f "$ETAT/kwin-lueur-bord" ]]; then
+    mkdir -p "$ETAT"
+    kreadconfig6 --file kwinrc --group Plugins --key screenedgeEnabled > "$ETAT/kwin-lueur-bord" || true
+fi
+kwriteconfig6 --file kwinrc --group Plugins --key screenedgeEnabled false
+"$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect screenedge >/dev/null 2>&1 || true
+
 # 4. Remplacement et réglage du panneau.
 #    Zoom au survol : valeur de theme.json écrite dans la configuration du dock.
 ZOOM="$(python3 "$ICI/../entraille-variables/theme.py" valeur zoom_dock)"
 resultat="$(script "$(sed "s/ZOOM_DOCK/$ZOOM/" "$ICI/remplacer.js")")"
 echo "$resultat"
 [[ "$resultat" == OK* ]] || exit 1
+
+# 5. Dock sur les autres écrans (dock_ecrans : principal, tous) : panneaux du bas ajoutés ou retirés.
+MODE_ECRANS="$(python3 "$ICI/../entraille-variables/theme.py" valeur dock_ecrans)"
+script "$(sed -e "s/MODE/\"$MODE_ECRANS\"/" -e "s/ZOOM_DOCK/$ZOOM/" "$ICI/ecrans.js")"
 
 # Une mise à jour du widget n'est prise en compte qu'au redémarrage de plasmashell.
 echo "Si le dock n'a pas changé après une mise à jour : systemctl --user restart plasma-plasmashell"

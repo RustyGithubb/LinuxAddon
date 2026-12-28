@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Description": "Fenêtres agrandies posées sous la barre de l'îlot Entraille, qui ne réserve pas de place",
+        "Id": "entraille_ilot_haut",
+        "License": "GPL",
+        "Name": "Entraille — agrandies sous la barre",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

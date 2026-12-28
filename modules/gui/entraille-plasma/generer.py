@@ -24,7 +24,9 @@ CONTOUR_ALPHA = V["contour_alpha"]
 # Popups : matière commune du thème. Opaque : quasi opaques (opacite_popups) ; transparent, verre, aquarelle :
 # teinte à matiere_opacite (flou activé dans plasmarc en verre et aquarelle). Même opacité avec ou sans le flou
 # de KWin (dossiers « » et translucent/).
-OPACITE = V["opacite_popups"] if V["matiere"] == "opaque" else V["matiere_opacite"]
+# Verre dégradé : (opacité du haut, opacité du bas) ; coins du haut et du bas unis, le fondu est dans les côtés et le
+# centre, étirés par Plasma à la hauteur de la popup.
+OPACITE = (V["matiere_opacite_haut"], V["matiere_opacite_bas"]) if V["matiere"] == "verre_degrade" else V["opacite_popups"] if V["matiere"] == "opaque" else V["matiere_opacite"]
 OPACITE_FLOU = OPACITE
 # Panneaux (barre du haut, dock) : toujours opaques, sans effet de verre.
 # Ombre commune du thème (section « ombre ») : popups aux 3/4 de la taille des fenêtres, sans décalage
@@ -53,7 +55,12 @@ def neuf(prefixe, ox, oy, r, fond, alpha, contour=True, masque=False):
     """9 pièces d'un rectangle arrondi de rayon r (r=0 : carré)."""
     f = max(r, 2)
     o = []
-    remplissage = 'fill="#000"' if masque else f'fill="rgb({fond})" fill-opacity="{alpha}"'
+    haut, bas = alpha if isinstance(alpha, tuple) else (alpha, alpha)
+    degrade = f"d-{prefixe}{ox}"
+    if haut != bas and not masque:
+        o.append(f'<linearGradient id="{degrade}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{oy + f}" y2="{oy + f + C}">'
+                 f'<stop offset="0" stop-color="rgb({fond})" stop-opacity="{haut}"/>'
+                 f'<stop offset="1" stop-color="rgb({fond})" stop-opacity="{bas}"/></linearGradient>')
     ligne = f'fill="rgb({CONTOUR})" fill-opacity="{CONTOUR_ALPHA}"'
     borne = 'fill="#000" fill-opacity="0.001"'
     x = [ox, ox + f, ox + f + C]
@@ -61,6 +68,12 @@ def neuf(prefixe, ox, oy, r, fond, alpha, contour=True, masque=False):
     noms = [["topleft", "top", "topright"], ["left", "center", "right"],
             ["bottomleft", "bottom", "bottomright"]]
     for j in range(3):
+        if masque:
+            remplissage = 'fill="#000"'
+        elif j == 1 and haut != bas:
+            remplissage = f'fill="url(#{degrade})"'
+        else:
+            remplissage = f'fill="rgb({fond})" fill-opacity="{haut if j < 2 else bas}"'
         for i in range(3):
             nom = noms[j][i]
             w = C if i == 1 else f

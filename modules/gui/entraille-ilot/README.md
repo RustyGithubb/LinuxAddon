@@ -1,30 +1,72 @@
 # entraille-ilot
 
-Îlot Entraille : la barre du haut devient une **pilule noire flottante**, centrée, à 5 px du bord de l'écran
-(28 px de haut, entièrement arrondie, fin contour clair). Le reste de la barre est transparent.
+Îlot Entraille : la barre du haut devient **trois bulles flottantes**, centrées, à 5 px du bord de l'écran
+(`hauteur_pilule`, 36 px de haut, entièrement arrondies, fin contour clair), qui se mélangent comme un liquide. Le reste de la barre est transparent.
 
 ## Étape 1
-- Largeur unique `largeurIlot` (440 px, `main.qml`) : pilule, îlot déplié, notifications, activités, page musique,
-  hub et sous-pages font toujours la même largeur ; les cases du hub en sont déduites.
-- Îlot replié (pilule de 440 px) : loupe à gauche (ouvre le lanceur de la barre, `activateLauncherMenu` :
-  entraille-lanceur s'il est installé, sinon le menu de KDE), heure au centre, à droite Bluetooth (atténué s'il est
+- Largeur unique `largeurIlot` (440 px, `main.qml`) : panneaux, notifications, activités, hub et
+  sous-pages font toujours la même largeur ; les cases du hub en sont déduites.
+- Îlot replié (trois bulles) : loupe à gauche (ouvre le lanceur de la barre, `activateLauncherMenu` :
+  entraille-lanceur s'il est installé, sinon le menu de KDE), date et heure au centre, à droite Bluetooth (atténué s'il est
   coupé), Wi-Fi (icône de la connexion : signal, filaire ou déconnecté) et pile dessinée sans pourcentage (verte en
-  charge, rouge ≤ 20 %). Note de musique après la loupe (éclairée pendant une lecture) : clic = page « musique »
-  (lecteur MPRIS en cours, quel qu'il soit : pochette, titre, artiste, précédent / lecture-pause / suivant).
-- Survol de la pilule : léger zoom (×1,04) ; l'îlot ne se déplie qu'au clic. Ombre portée sous la forme
+  charge, rouge ≤ 20 %). Note de musique après la loupe (éclairée pendant une lecture) : clic = panneau de gauche.
+- **Un panneau par bulle** (`ouvrirBulle()`), selon la bulle cliquée :
+  - gauche (`page = "musique"`) : lecteur MPRIS en cours (pochette, titre, commandes, position), volume, étagère ;
+  - centre (`page = ""`) : heure et date, minuteur, quotas Claude, applis en arrière-plan ;
+  - droite (`page = "controle"`) : batterie, tuiles Wi-Fi et Bluetooth (icône = bascule, tuile = liste), luminosité,
+    rond bleu vers le hub. Le retour du hub y ramène ; celui d'une liste ramène à la page qui l'a ouverte.
+  Seule la bulle cliquée grandit (`largeur_ilot`), les deux autres restent à côté, poussées par elle, et ouvrent leur
+  panneau au clic : l'ancien se vide dans le nouveau (`Bulles.qml` : `ouvertures`, `parts`). L'ensemble (~700 px) reste
+  centré sur l'écran. Chaque page est découpée par sa bulle (composant `Panneau`). En encoche et par-dessus la barre
+  étendue : un seul îlot, au centre, sans voisines ; une fenêtre agrandie ou restaurée panneau ouvert le fait glisser
+  (`recentrage`). Une notification reçue panneau ouvert s'affiche au repli.
+  Clic pendant une activité : volume → gauche ; luminosité, batterie → droite. Barre étendue : heure et date → centre.
+- Survol : la bulle s'étire et pousse les autres ; l'îlot ne se déplie qu'au clic. Ombre portée sous la forme
   (shader, ombre commune du thème) : courte (~3 px) sous la pilule, plus longue déplié et sur les notifications ;
-  s'efface quand la barre s'étend. La fenêtre de l'îlot garde une taille fixe (largeur de l'écran × 36 px) entre
+  s'efface quand la barre s'étend. La fenêtre de l'îlot garde une taille fixe (largeur de l'écran × 44 px, 36 en barre étendue posée) entre
   pilule et barre : un redimensionnement de fenêtre « layer shell » pouvait afficher 1-2 images fausses ; seul
   le dépliage l'agrandit, vers le bas.
-- Largeur animée par un léger ressort (`OutBack`), prête pour les activités.
+- Hauteur et arrondi animés par le ressort commun (`entraille-variables/qml/Ressort.qml`, copié par `install.sh`) :
+  vitesse gardée si l'on interrompt le mouvement, léger rebond à l'ouverture, aucun au repli. Vivacité tirée de
+  `duree_ressort`. La largeur est fixe.
+- Heure fournie par l'horloge de Plasma (`org.kde.plasma.clock`) : un réveil par minute au lieu d'un par seconde.
+- Souris : la fenêtre de l'îlot ne prend les clics que sur les bulles, la barre étendue et l'îlot déplié
+  (`zonesSouris`, `Clics.qml`, élément `ZoneClics` du greffon `entraille-verre`) ; ailleurs ils vont aux fenêtres
+  derrière. Sans le greffon : toute la largeur de l'écran les prend.
 - Fond du panneau Plasma masqué (même technique que le dock).
 
-## Étape 2 : déploiement au survol
-- Survol de la pilule (120 ms) ou clic → une fenêtre *layer shell* (`org.kde.layershell`, couche Top, ancrée en
-  haut, centrée) se pose exactement sur la pilule et la fait grandir vers le bas (400 px, ressort `OutBack`).
-- Contenu : heure en grand, date ; batterie (« en charge ») ; réseau (icône + connexion) ; curseurs volume
-  (clic sur l'icône = muet, molette possible) et luminosité (un par écran réglable, jamais à 0).
-- La souris quitte l'îlot 300 ms → repli (`OutQuint`), puis la fenêtre est masquée. Pas de repli pendant un glisser.
+## Plusieurs écrans
+- Réglage `ilot_ecrans` (Visceral Settings › Pilule) :
+  - `principal` (défaut) : une seule pilule, sur l'écran 0 de Plasma ;
+  - `tous` : une barre du haut avec l'îlot sur chaque écran ; notifications et activités (volume, luminosité,
+    batterie) seulement sur l'écran du curseur ;
+  - `curseur` : seule la pilule de l'écran du curseur est affichée, les autres se rangent (comme en plein écran).
+- `ecrans.js` (lancé par `install.sh`) ajoute une barre du haut (menu global, îlot, zone de notification, même hauteur)
+  sur chaque écran qui n'en a pas, marquée `entrailleEcran` dans la configuration de l'îlot ; en `principal`, seules
+  les barres marquées sont retirées. Une barre du haut déjà présente sans îlot est laissée telle quelle. Écran
+  branché plus tard : relancer `install.sh` (Visceral Settings le fait à chaque changement de la pilule).
+- Écran du curseur : script KWin `entraille_ilot_ecran` (actif hors `principal`) ; à chaque changement d'écran,
+  il écrit le nom de l'écran (`ecranActif`, `contents/config/main.xml`) dans la configuration de chaque îlot.
+  Sans lui, l'écran 0 de Plasma compte comme écran du curseur.
+
+## Fenêtres derrière les bulles
+- La barre du haut ne réserve aucune place (`hiding = "windowsgobelow"`) : une fenêtre non agrandie peut monter
+  jusqu'au bord de l'écran, derrière les bulles. Le panneau, vide, laisse passer la souris (`traverserPanneau`),
+  sauf en mode édition de Plasma.
+- Fenêtre agrandie : le script KWin `entraille_ilot_haut` la pose sous la barre étendue (36 px), avant qu'elle ne
+  reçoive sa taille (un seul redimensionnement). Il attend la barre si elle arrive après (ouverture de session).
+
+## Plein écran
+- Réglage `ranger_plein_ecran` (activé par défaut, Visceral Settings › Pilule) : une fenêtre en plein écran (vidéo,
+  jeu…) sur l'écran de la pilule, le bureau et l'activité en cours → la pilule se replie (déplié, notification,
+  activité), remonte hors de l'écran en s'effaçant, puis sa fenêtre est masquée (couche Overlay : elle passerait
+  sinon devant la vidéo). Ni notification ni activité (volume, luminosité, batterie) pendant le plein écran ;
+  la pilule revient à la sortie. Détection : `TasksModel` filtré par écran, rôle `IsFullScreen`.
+
+## Étape 2 : déploiement au clic
+- La fenêtre de l'îlot grandit vers le bas (ressort commun) ; le survol est lu sur toute la fenêtre (`survolFenetre`),
+  sinon les icônes des bulles le prendraient et l'îlot se refermerait sous la souris.
+- La souris quitte l'îlot 300 ms → repli (ressort sans rebond), puis la fenêtre est masquée. Pas de repli pendant un glisser.
 - L'îlot déplié reste flottant (coins arrondis de 28 px partout).
 - Fichiers : `Forme.qml` (pilule flottante), `Pile.qml`, `Curseur.qml`.
 
@@ -60,13 +102,15 @@
 
 ## Hub de réglages (en cours)
 - Entrée du hub (Centre de contrôle, icône à curseurs) :
-  - îlot déplié : rond bleu en haut à droite, à côté de la batterie et du réseau ;
+  - panneau de droite : rond bleu en haut à droite ;
   - barre longue : même icône à droite de la barre, juste avant la date et l'heure ; un clic déplie
     l'îlot directement sur le hub.
   L'îlot prend la forme d'un centre de contrôle (grille de 5 colonnes × 3 rangées, cases déduites de la largeur
   de l'îlot (`cote`, ~70 px) ; boutons et icônes proportionnels à la case ; tuiles grises
   translucides très arrondies, même ressort ; retour par la flèche, refermé avec l'îlot).
-- Style commun : `Style.qml` (singleton, `qmldir`) — palette, gris, textes, ronds, rayons, durées.
+- Style commun : `Style.qml` (singleton, `qmldir`) — palette, gris, textes, ronds, rayons, durées, vides.
+- Vides en hauteur, partout les mêmes : `espaceBloc` 20 (entre blocs), `espaceGroupe` 12 (titre et contenu, rangées
+  de même nature), `espaceLigne` 4 (lignes de texte liées) ; bords : `marge_depliee`.
 - Tuiles (fichiers `Tuile.qml`, `Rond.qml`, `CurseurVertical.qml`) :
   - connexions (2 × 2) : Wi-Fi, Bluetooth (bleus), mode avion (orange), économie d'énergie (jaune) ;
   - écrans (sélecteur d'affichage de KDE), réglages système (1 × 1) ;
@@ -105,28 +149,61 @@
   macOS : heure au centre, à l'extrême droite Centre de contrôle puis date (« Sam. 19 déc. », clic = îlot
   déplié) ; l'heure reste au centre, la même horloge en pilule et en barre, zone de notification (batterie comprise) à leur gauche ; la pilule ne réapparaît au
   centre que le temps d'une activité (volume, luminosité, batterie) ;
-- Forme pilule → barre dessinée par un shader (`contents/shaders/barre.frag`, compilé en `barre.frag.qsb`
-  avec `qsb-qt6`, voir l'en-tête du fichier ; nécessite `qt6-qtshadertools` seulement pour recompiler) :
-  sa progression (uniforme « progres ») est animée par une NumberAnimation calée sur la synchro verticale
-  de l'écran (une valeur par image affichée).
+- **Bulles** (`Bulles.qml` + `contents/shaders/barre.frag`) : au repos, trois bulles serrées au centre de l'écran
+  (loupe, musique, étagère | minuteur, date, heure | Bluetooth, Wi-Fi, pile). Largeur au plus près du contenu (~370 px,
+  ~430 avec un minuteur), côtés égaux pour que l'heure reste au milieu. Elles se mélangent comme un liquide
+  (minimum adouci) : col entre deux gouttes, puis une seule forme. Avancées : `ouvertures` (îlot déplié), `unions` (activité,
+  notification : une goutte de `largeur_ilot`) et `etendues` (barre étendue). Seules les bulles sont
+  cliquables, pas l'intervalle. En encoche (`ilot_colle`), la forme reste d'un seul tenant. Liseré `contour_alpha`.
+  Shader compilé en `barre.frag.qsb` avec `qsb-qt6` (en-tête du fichier ; `qt6-qtshadertools` seulement pour
+  recompiler). Mouvement : une
+  `Goutte.qml` par bulle (ressort commun, réponses décalées 470 / 560 / 650 ms, amortissement 0,45). La largeur se
+  pose au premier contact avec le bord de l'écran ; le rebond devient un ventre qui ondule sous la barre (12 px,
+  la fenêtre gagne 16 px pendant ce temps). Rangement en ~300 ms, sans rebond. Notifications et activités :
+  trois ressorts `Union` (0,5) ; panneaux : trois ressorts `Ouverture` (0,62) ; hauteur à 0,6, repli environ deux fois plus rapide.
+  Survol (`Bousculade.qml`) : la bulle survolée s'étire (14 px, réglage `zoom_pilule` : 1,04 = 14 px) et pousse ses
+  voisines de 7 px, chacune sur son ressort (340 / 420 / 540 ms, la plus lointaine en dernier) ; souris partie :
+  retour en ~300 ms sans rebond. Clic : la bulle s'écrase (8 px × 4 px, au moins 90 ms) puis rebondit, icônes
+  comprises. `elasticite_pilule` (0 à 1, 0,5 d'origine) règle tous ces rebonds. Le survol se décide sur la position au repos, pour ne pas clignoter.
+  Matière « verre » : une zone floutée par bulle ; le col n'est pas flouté (KWin ne prend que des rectangles).
 - Fond : UNE seule surface pour la pilule, la barre étendue et l'îlot déplié (dessinée par le shader
   `barre.frag`), dans la matière commune du thème (`matiere` de `entraille-variables`, comme le dock et
   Spotlight) : opaque (`Style.fond`, `fond_ilot`), transparent (`Style.fondVoile`, opacité `matiere_opacite`),
-  verre (voile + flou de KWin, `Verre.qml`) ou aquarelle (fond d'écran flouté sous le voile,
-  `contents/code/fond-ecran.sh`, copié depuis `entraille-variables/qml/`, relu à chaque barre longue).
+  verre (voile + flou de KWin, `Verre.qml`), verre dégradé (`fondVoile` en haut → `fondVoileBas` en bas) ou aquarelle (fond d'écran flouté sous le voile,
+  `contents/code/fond-ecran.sh`, copié depuis `entraille-variables/qml/` : fond du bureau de l'écran de la pilule,
+  relu à chaque barre longue et toutes les 30 s ; même flou et même saturation que `Matiere.qml`). La forme reste
+  dessinée par `shaders/barre.frag` (pilule ↔ barre étendue, encoche), que `Matiere.qml` (rectangle arrondi) ne sait pas faire.
   L'îlot n'utilise pas `Matiere.qml` : sa forme (pilule ↔ barre, encoche) n'est pas un rectangle arrondi ;
   même rendu, même ombre (`barre.frag` et `ombre.frag` partagent le calcul).
 - Transition pilule ↔ barre en deux temps : la forme s'étale comme un liquide, puis le contenu
   de la barre (menu global, zone de notification, date et heure) se dévoile avec un flou qui se résorbe
   (MultiEffect) ; au retour, le contenu se brouille et s'efface pendant que la forme se rétracte (en parallèle, ~150 ms). Le
-  menu global n'est affiché qu'en barre longue ; fenêtre restaurée → pilule flottante, aussitôt (synchronisée avec la
-  restauration). Durée et courbe de la forme lues dans `kwinrc` `[Effect-entraille_agrandir] Duree / Courbe`,
-  les mêmes que l'étirement des fenêtres de `entraille-animations` (défaut sans ce module : `duree_agrandir` / `courbe_agrandir` de `entraille-variables`). Barre unique : la fenêtre de l'îlot (taille
-  fixe : largeur de l'écran × 36 px) dessine la pilule comme la barre étendue ; la zone de
+  menu global n'est affiché qu'en barre longue ; fenêtre restaurée → bulles, aussitôt. Une inversion en route garde
+  position et vitesse. Le rythme est propre à l'îlot : il ne suit plus la durée d'agrandissement des fenêtres.
+  Barre unique : la fenêtre de l'îlot (largeur de l'écran × 36 px) dessine les bulles comme la barre étendue ; la zone de
   notification et le menu global y sont déplacés, rendus au panneau à la désinstallation. La barre du panneau
-  ne dessine plus rien et reste toujours visible (36 px réservés) : plus de changement de mode ni
+  ne dessine plus rien et reste toujours visible, sans réserver de place (voir « Fenêtres derrière les bulles ») : plus de changement de mode ni
   de glissement (cause des saccades et artefacts du tiroir). Au démarrage, une barre laissée en masquage
   automatique par l'ancien tiroir est remise toujours visible.
+
+## Minuteur, quotas, étagère et ajouts (0.71)
+- **Minuteur** : « timer 10 », « timer 90s », « timer 1h30 », « timer stop » dans le lanceur (`entraille-lanceur`), ou
+  panneau du centre. Anneau et décompte à gauche de la date ; clic → panneau du centre (pause, +1 min, arrêt).
+  État dans la clé `minuteur` (« fin;duree;reste » en ms) : survit à un redémarrage de Plasma. Fin : notification
+  critique et son, une seule fois (pilule de l'écran courant). `Minuteur.qml`, `PageMinuteur.qml`.
+- **Quotas Claude** (`quotas_claude`) : limites 5 h et 7 jours, lues dans `~/.cache/linuxaddon/claude-quotas.json`,
+  écrit par la barre d'état de Claude Code (`statusline.sh`, dépôt `claude-config`). Aucune requête réseau. Lu au
+  dépliage puis toutes les 30 s îlot ouvert ; masqué si le fichier n'existe pas ; orange à 70 %, rouge à 90 %.
+- **Musique** : position, durée et déplacement dans le morceau (si le lecteur le permet).
+- **Son** : volume de chaque application en cours, sous la liste des sorties ; clic sur l'icône = muet.
+- **Codes reçus** (`codes_notif`) : bouton « Copier » quand une notification parle d'un code à usage unique.
+- **Captures** : la notification de Spectacle montre la vignette, à glisser ailleurs, « Annoter » ou « Garder ».
+- **Étagère** (`etagere_ilot`) : fichiers déposés sur la pilule (12 au plus, chemins seulement : rien n'est copié).
+  Compteur à gauche dans la pilule ; clic → page, d'où on les glisse dans une application.
+- **Accent du fond d'écran** (`accent_fond_ecran`, coupé) : teinte dominante du fond à la place du bleu.
+- **Onde sonore** (`onde_sonore`, coupée) : barres au rythme du niveau de sortie (pas un spectre) pendant une lecture.
+
+Tout minuteur, moniteur ou lecture de fichier s'arrête quand rien n'est affiché.
 
 ## Fonctions de l'ancienne barre
 - Menu global (`org.kde.plasma.appmenu`) gardé à gauche de la barre du haut, comme macOS (`remplacer.js` le
@@ -143,9 +220,14 @@
 1. Installe / met à jour le plasmoïde `org.entraille.ilot`.
 2. `remplacer.js` sur la barre du haut : retire ses widgets (menu d'appli, espaceur, horloge), garde la zone de
    notification (cachée par l'îlot) et `org.entraille.lanceur` avec son icône cachée (`iconeCachee=true`, touche Windows seule),
-   ajoute l'îlot, panneau à 36 px, non flottant, toujours visible.
+   ajoute l'îlot, panneau à 36 px, non flottant, « les fenêtres passent en dessous ».
+   Installe et active le script KWin `entraille_ilot_haut` (`kwinrc [Plugins] entraille_ilot_hautEnabled=true`).
 3. Installe et active le script KWin `entraille_ilot_osd` (`kwinrc [Plugins] entraille_ilot_osdEnabled=true`).
+   Installe le script KWin `entraille_ilot_ecran` (`kwinrc [Plugins] entraille_ilot_ecranEnabled`, vrai hors
+   `ilot_ecrans = principal`) et ajoute ou retire les barres des autres écrans (`ecrans.js`).
 4. `PopupPosition=TopCenter` dans `plasmanotifyrc` (valeur d'origine dans `popupposition`).
+   `ShowPopupTimeout=false` (valeur d'origine dans `showpopuptimeout`) : le compte à rebours des bulles de KDE,
+   animé même invisible, faisait redessiner l'écran en continu pendant chaque notification.
 5. Sauvegarde l'état d'origine une seule fois : `~/.local/state/linuxaddon/entraille-ilot/barre.json`.
 
 `uninstall.sh` remet les widgets d'origine (et l'option date de l'horloge), la hauteur et le mode du panneau,
@@ -157,11 +239,12 @@ remet la position d'origine des bulles de notification. Redémarrer Plasma aprè
   par `../entraille-variables/theme.py` (`~/.config/entraille/theme.json`, sinon valeurs de référence).
 - `entraille-lanceur` (facultatif) : s'il est dans la barre, il y reste, icône cachée. **Nécessite sa version avec
   le réglage `iconeCachee`.**
-- `entraille-verre` (facultatif) : flou de KWin pour la matière « verre » (`Verre.qml`, chargé par un `Loader`) ;
-  sans lui, la matière verre se limite à une teinte translucide.
+- `entraille-verre` (facultatif) : flou de KWin pour la matière « verre » (`Verre.qml`, chargé par un `Loader`)
+  et souris limitée aux bulles (`Clics.qml`) ; sans lui, teinte translucide et clics pris sur toute la largeur.
 - Une barre en haut de l'écran (`entraille-disposition`).
 - Modules QML : `org.kde.plasma.plasma5support` (moteur `powermanagement`), `QtQuick.Shapes`, `org.kde.layershell`,
   `org.kde.plasma.private.volume`, `org.kde.plasma.private.brightnesscontrolplugin`, `org.kde.plasma.networkmanagement`,
-  `org.kde.notificationmanager`, `org.kde.bluezqt`, `org.kde.plasma.private.batterymonitor`, `org.kde.taskmanager`.
+  `org.kde.notificationmanager`, `org.kde.bluezqt`, `org.kde.plasma.private.batterymonitor`, `org.kde.taskmanager`,
+  `org.kde.plasma.clock`.
 - Applet `org.kde.plasma.systemtray` (fourni par Plasma).
 - Pas de `sudo`.

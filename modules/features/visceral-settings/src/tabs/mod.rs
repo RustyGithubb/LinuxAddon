@@ -3,6 +3,7 @@
 //! le reste).
 
 pub mod confirm;
+pub mod ecrans;
 pub mod settings;
 
 use std::collections::{HashMap, HashSet};

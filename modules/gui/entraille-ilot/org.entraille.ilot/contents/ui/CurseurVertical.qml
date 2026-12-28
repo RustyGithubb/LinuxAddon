@@ -60,14 +60,16 @@ Item {
             clip: true
             anchors.bottom: parent.bottom
             width: parent.width
-            height: parent.height * curseur.borner(curseur.valeur)
+            height: parent.height * curseur.borner(ressortNiveau.valeur)
             color: Style.remplissage
-            Behavior on height {
-                enabled: !zone.pressed
-                NumberAnimation {
-                    duration: Style.rapide
-                    easing.type: Easing.OutQuad
-                }
+            // Sous le doigt, le remplissage suit sans retard.
+            Ressort {
+                id: ressortNiveau
+                cible: curseur.borner(curseur.valeur)
+                reponse: 1.6 * Style.rapide
+                amortissement: 1
+                seuil: 0.001
+                immediat: zone.pressed || Kirigami.Units.longDuration <= 1
             }
             // Même icône en noir, découpée par le remplissage.
             Kirigami.Icon {

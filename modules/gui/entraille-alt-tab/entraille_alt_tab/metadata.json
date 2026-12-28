@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Description": "Alt+Tab Entraille : miniatures, chiffres pour choisir, lettres pour filtrer, Suppr pour fermer",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "Id": "entraille_alt_tab",
+        "License": "GPL",
+        "Name": "Entraille — Alt+Tab",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

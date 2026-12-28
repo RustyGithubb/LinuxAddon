@@ -9,6 +9,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.milou as Milou
 import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.private.sessions as Sessions
+import org.kde.plasma.plasma5support as P5Support
 
 PlasmoidItem {
     id: root
@@ -23,7 +24,8 @@ PlasmoidItem {
     // Même matière que la pilule et le dock (entraille-ilot, entraille-dock) : noir de l'îlot, liseré blanc
     // « contour_alpha », textes de l'îlot.
     readonly property color texte: "@@texte_ilot@@"
-    readonly property color texteDoux: "@@texte_doux_ilot@@"
+    // Gris éclairci en verre dégradé : illisible sinon en bas des surfaces, presque sans teinte.
+    readonly property color texteDoux: "@@matiere@@" === "verre_degrade" ? Qt.tint("@@texte_doux_ilot@@", "#b3ffffff") : "@@texte_doux_ilot@@"
     readonly property color contour: Qt.rgba(1, 1, 1, @@contour_alpha@@)
     readonly property color selection: Qt.rgba(1, 1, 1, @@selection_spotlight@@)
     readonly property color trait: Qt.rgba(1, 1, 1, @@trait_spotlight@@)
@@ -180,7 +182,50 @@ PlasmoidItem {
                 return c;
             }
         }
-        return null;
+        return commandeMinuteur(n);
+    }
+    // Minuteur de l'îlot (entraille-ilot) : « timer 10 » (minutes), « timer 90s », « timer 1h30 », « timer 2:30 »,
+    // « timer stop » ; « minuteur » marche aussi.
+    function dureeMinuteur(d) {
+        let m = d.match(/^(\d+):([0-5]\d)$/);
+        if (m) {
+            return (m[1] * 60 + Number(m[2])) * 1000;
+        }
+        m = d.match(/^(\d+)\s*(?:m|mn|min|mins|minutes?)?$/);
+        if (m) {
+            return m[1] * 60000;
+        }
+        m = d.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*(?:m|mn|min)?)?\s*(?:(\d+)\s*s(?:ec)?)?$/);
+        return m ? ((m[1] || 0) * 3600 + (m[2] || 0) * 60 + Number(m[3] || 0)) * 1000 : 0;
+    }
+    function commandeMinuteur(n) {
+        const m = n.match(/^(?:timer|minuteur)\s+(.+)$/);
+        if (!m) {
+            return null;
+        }
+        if (/^(stop|off|annuler|arreter)$/.test(m[1])) {
+            return { nom: "Arrêter le minuteur", couleur: rouge, action: () => ecrireMinuteur("") };
+        }
+        const d = /^\d+\s*s(ec)?$/.test(m[1]) ? parseInt(m[1]) * 1000 : dureeMinuteur(m[1]);
+        if (!(d > 0 && d <= 86400000)) {
+            return null;
+        }
+        const h = Math.floor(d / 3600000), min = Math.floor(d / 60000) % 60, s = d / 1000 % 60;
+        const texte = [h ? h + " h" : "", min ? min + " min" : "", s ? s + " s" : ""].filter(x => x !== "").join(" ");
+        return { nom: "Minuteur de " + texte, couleur: orange,
+                 action: () => ecrireMinuteur([Date.now() + d, d, 0].join(";")) };
+    }
+    // État du minuteur (chiffres et points-virgules seulement), écrit dans la configuration de chaque pilule.
+    function ecrireMinuteur(etat) {
+        commandesHote.connectSource("$(command -v qdbus-qt6 || command -v qdbus6 || echo qdbus) org.kde.plasmashell "
+            + "/PlasmaShell org.kde.PlasmaShell.evaluateScript 'panels().forEach(function (p) { "
+            + "p.widgets(\"org.entraille.ilot\").forEach(function (w) { w.currentConfigGroup = [\"General\"]; "
+            + "w.writeConfig(\"minuteur\", \"" + etat + "\"); }); });'");
+    }
+    P5Support.DataSource {
+        id: commandesHote
+        engine: "executable"
+        onNewData: source => disconnectSource(source)
     }
     readonly property var commande: trouverCommande(champ.text)
 
@@ -391,6 +436,7 @@ PlasmoidItem {
 
             NumberAnimation {
                 id: entree
+                onStarted: palette.montree = true
                 target: scene
                 property: "opacity"
                 to: 1
@@ -399,6 +445,7 @@ PlasmoidItem {
             }
             SequentialAnimation {
                 id: sortie
+                onStarted: palette.montree = false
                 NumberAnimation {
                     target: scene
                     property: "opacity"
@@ -407,7 +454,10 @@ PlasmoidItem {
                     easing.type: Easing.InCubic
                 }
                 ScriptAction {
-                    script: fenetre.close()
+                    script: {
+                        fenetre.close();
+                        echellePalette.placer(echellePalette.cible);
+                    }
                 }
             }
 
@@ -423,6 +473,17 @@ PlasmoidItem {
 
             Rectangle {
                 id: palette
+                // Apparition : léger agrandissement sur le ressort commun, en plus du fondu.
+                property bool montree: false
+                transformOrigin: Item.Top
+                scale: echellePalette.valeur
+                Ressort {
+                    id: echellePalette
+                    cible: palette.montree ? 1 : 0.96
+                    reponse: palette.montree ? 300 : 200
+                    amortissement: palette.montree ? 0.72 : 1
+                    seuil: 0.0005
+                }
                 width: Math.min(root.largeur, scene.width - 40)
                 height: colonne.implicitHeight + 2 * root.marge
                 x: Math.round((scene.width - width) / 2)
@@ -441,6 +502,7 @@ PlasmoidItem {
                     anchors.margins: palette.border.width
                     rayon: root.rayon - palette.border.width
                     alphaOpaque: @@opacite_spotlight@@
+                    ecran: Plasmoid.containment.screen
                     // Aquarelle : la fenêtre couvre tout l'écran, la position de la palette y est celle à l'écran.
                     positionEcran: Qt.point(palette.x + x, palette.y + y)
                     tailleEcran: Qt.size(scene.width, scene.height)
@@ -485,12 +547,12 @@ PlasmoidItem {
                                     id: contenuTag
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    Text {
+                                    Texte {
                                         text: tag.modelData.nom
                                         color: root.texte
                                         font.pixelSize: 13
                                     }
-                                    Text {
+                                    Texte {
                                         text: "✕"
                                         color: root.texteDoux
                                         font.pixelSize: 11
@@ -525,7 +587,7 @@ PlasmoidItem {
                                     resultats.positionViewAtBeginning();
                                 }
                             }
-                            Text {
+                            Texte {
                                 anchors.fill: parent
                                 verticalAlignment: Text.AlignVCenter
                                 visible: champ.text === ""
@@ -565,14 +627,14 @@ PlasmoidItem {
                             border.width: 1
                             border.color: Qt.rgba(0, 0, 0, @@bord_bouton_alpha@@)
                         }
-                        Text {
+                        Texte {
                             x: 44
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.commande ? root.commande.nom : ""
                             color: root.texte
                             font.pixelSize: @@police_resultats_spotlight@@
                         }
-                        Text {
+                        Texte {
                             anchors.right: parent.right
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
@@ -619,7 +681,7 @@ PlasmoidItem {
 
                         section.property: "category"
                         section.criteria: ViewSection.FullString
-                        section.delegate: Text {
+                        section.delegate: Texte {
                             required property string section
                             width: ListView.view.width
                             height: 26
@@ -663,7 +725,7 @@ PlasmoidItem {
                                 x: 44
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - x - (ligne.courante ? 80 : 10)
-                                Text {
+                                Texte {
                                     width: parent.width
                                     text: ligne.model.display || ""
                                     color: root.texte
@@ -671,7 +733,7 @@ PlasmoidItem {
                                     elide: Text.ElideRight
                                 }
                                 // Pas de sous-titre pour les applis : le nom seul, centré à côté de l'icône.
-                                Text {
+                                Texte {
                                     width: parent.width
                                     text: ligne.model.category === "Applications" ? "" : (ligne.model.subtext || "")
                                     visible: text !== ""
@@ -680,7 +742,7 @@ PlasmoidItem {
                                     elide: Text.ElideRight
                                 }
                             }
-                            Text {
+                            Texte {
                                 anchors.right: parent.right
                                 anchors.rightMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
@@ -706,14 +768,14 @@ PlasmoidItem {
                         topPadding: 6
                         bottomPadding: 6
                         spacing: 4
-                        Text {
+                        Texte {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: "Aucun résultat"
                             color: root.texte
                             font.pixelSize: @@police_resultats_spotlight@@
                         }
-                        Text {
+                        Texte {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: "Essaie un nom d'appli, « 12*4 », « 10 km en miles »…"
@@ -734,7 +796,7 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         Layout.topMargin: 2
                         spacing: 8
-                        Text {
+                        Texte {
                             visible: @@heure_spotlight@@
                             text: Qt.formatTime(root.maintenant, "HH:mm")
                             color: root.texte
@@ -742,7 +804,7 @@ PlasmoidItem {
                             font.weight: Font.DemiBold
                         }
                         // Date (majuscule en tête, comme l'écran de verrouillage) ; nom de l'action au survol d'un rond.
-                        Text {
+                        Texte {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: root.survolAlimentation !== "" ? root.survolAlimentation

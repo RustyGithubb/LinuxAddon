@@ -19,6 +19,18 @@ if [[ -f "$ETAT/flou-kwin" ]]; then
     fi
     [[ -n "$QDBUS" ]] && "$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect blur || true
 fi
+# Effet Flou de KWin : état d'origine (coupé seulement s'il l'était avant l'installation).
+if [[ -f "$ETAT/effet-flou" ]]; then
+    origine="$(cat "$ETAT/effet-flou")"
+    if [[ "$origine" == absente ]]; then
+        kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled --delete
+    else
+        kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled "$origine"
+    fi
+    if [[ "$origine" == false && -n "$QDBUS" ]]; then
+        "$QDBUS" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect blur || true
+    fi
+fi
 rm -rf "$ETAT"
 
 if [[ -d "$DOSSIER" ]]; then

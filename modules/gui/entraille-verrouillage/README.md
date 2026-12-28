@@ -21,6 +21,13 @@ façon macOS :
   les fenêtres (celles qui passent au-dessus, comme l'îlot, apparaissent au même rythme). Désactivable
   dans Configuration du système → Effets du bureau.
 
+## Matière commune
+Le champ de mot de passe prend la teinte de la matière du thème (section `matiere` de `theme.json`, comme
+la pilule, le dock et Spotlight) : pleine en opaque, à `matiere_opacite` sinon, en dégradé avec le verre dégradé. En verre et aquarelle, le fond
+d'écran affiché au moindre geste est flouté au rayon `matiere_flou` × 8 (64 px sinon) et, en aquarelle,
+saturé de `matiere_saturation`. Pas de flou de KWin : il montrerait le bureau derrière l'écran verrouillé.
+Valeurs lues à l'installation : relancer `install.sh` après un changement de matière (Visceral Settings le fait).
+
 ## Fonctionnement
 L'écran de verrouillage de KDE est dans le paquet du bureau Plasma
 (`/usr/share/plasma/shells/org.kde.plasma.desktop`). Le réglage qui le choisit (`plasmashellrc`,

@@ -10,5 +10,9 @@
     <entry name="zoom" type="Double">
       <default>@@zoom_dock@@</default>
     </entry>
+    <!-- Marque des panneaux ajoutés par ecrans.js sur les autres écrans (retirés en mode « principal »). -->
+    <entry name="entrailleEcran" type="Bool">
+      <default>false</default>
+    </entry>
   </group>
 </kcfg>

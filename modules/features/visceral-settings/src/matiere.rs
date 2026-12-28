@@ -193,9 +193,13 @@ fn lire_entraille(chemin: &Path) -> Option<Valeurs> {
     let d = MatierePrefs::default();
     let m = json.get("matiere");
     let f = |k: &str| m.and_then(|m| m.get(k)).and_then(|v| v.as_f64());
+    let nom = m.and_then(|m| m.get("matiere")).and_then(|v| v.as_str());
+    // Verre dégradé d'Entraille : verre uni ici, à la moyenne des deux opacités (défauts 0,75 et 0,25).
+    let degrade = nom == Some("verre_degrade");
+    let moyenne = (f("matiere_opacite_haut").unwrap_or(0.75) + f("matiere_opacite_bas").unwrap_or(0.25)) / 2.0;
     Some(Valeurs {
-        matiere: m.and_then(|m| m.get("matiere")).and_then(|v| v.as_str()).and_then(Kind::from_name).unwrap_or(d.matiere),
-        opacite: f("matiere_opacite").map(|v| v as f32).unwrap_or(d.opacite),
+        matiere: if degrade { Kind::Verre } else { nom.and_then(Kind::from_name).unwrap_or(d.matiere) },
+        opacite: if degrade { moyenne as f32 } else { f("matiere_opacite").map(|v| v as f32).unwrap_or(d.opacite) },
         flou: f("matiere_flou").map(|v| v.clamp(1.0, 15.0) as u8).unwrap_or(d.flou),
         saturation: f("matiere_saturation").map(|v| v as f32).unwrap_or(d.saturation),
     })
@@ -818,6 +822,9 @@ mod tests {
         std::fs::write(&f, r#"{"_note": "x", "matiere": {"matiere": "aquarelle", "matiere_opacite": 0.59}}"#).unwrap();
         let v = lire_entraille(&f).unwrap();
         assert_eq!(v, Valeurs { matiere: Kind::Aquarelle, opacite: 0.59, flou: 3, saturation: 0.3 });
+        std::fs::write(&f, r#"{"matiere": {"matiere": "verre_degrade", "matiere_opacite_haut": 0.65}}"#).unwrap();
+        let v = lire_entraille(&f).unwrap();
+        assert_eq!((v.matiere, v.opacite), (Kind::Verre, 0.45));
         std::fs::write(&f, r#"{"_note": "x"}"#).unwrap();
         assert_eq!(lire_entraille(&f).unwrap().matiere, Kind::Opaque);
         let _ = std::fs::remove_file(f);

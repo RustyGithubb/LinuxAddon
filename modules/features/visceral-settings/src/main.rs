@@ -7,10 +7,12 @@
 mod i18n;
 mod app;
 mod apply;
+mod ecrans;
 mod liquid;
 mod matiere;
 mod overlay;
 mod prefs;
+mod ressort;
 mod schema;
 mod sidebar;
 mod store;

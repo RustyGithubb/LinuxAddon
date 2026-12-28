@@ -497,6 +497,7 @@ PlasmoidItem {
         id: matiere
         anchors.fill: fond
         rayon: root.rayon
+        ecran: Plasmoid.containment.screen
         echelleOmbre: 0.5
         // Aquarelle : position du fond sur son écran (le panneau ne bouge pas, seul le fond suit la rangée).
         positionEcran: {
@@ -1126,7 +1127,16 @@ PlasmoidItem {
                 transformOrigin: Item.Bottom      // grandit depuis le dock
                 property real flou: 1
                 opacity: 0
-                scale: 0.9
+                // Taille sur le ressort commun : fermée puis rouverte en route, la bulle garde son élan.
+                property bool grande: false
+                scale: echelleBulle.valeur
+                Ressort {
+                    id: echelleBulle
+                    cible: bulleContenu.grande ? 1 : 0.9
+                    reponse: bulleContenu.grande ? root.dureeEntreeApercu : 1.2 * root.dureeSortieApercu
+                    amortissement: bulleContenu.grande ? 0.72 : 1
+                    seuil: 0.0005
+                }
 
                 layer.enabled: flou > 0.001
                 layer.effect: MultiEffect {
@@ -1138,18 +1148,18 @@ PlasmoidItem {
 
                 SequentialAnimation {
                     id: entreeBulle
+                    onStarted: bulleContenu.grande = true
                     ParallelAnimation {
                         NumberAnimation { target: bulleContenu; property: "flou"; to: 0; duration: root.dureeEntreeApercu; easing.type: Easing.OutCubic }
                         NumberAnimation { target: bulleContenu; property: "opacity"; to: 1; duration: root.dureeEntreeApercu * 0.8; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: bulleContenu; property: "scale"; to: 1; duration: root.dureeEntreeApercu; easing.type: Easing.OutCubic }
                     }
                     ScriptAction { script: root.bulleStable = true }
                 }
                 ParallelAnimation {
                     id: sortieBulle
+                    onStarted: bulleContenu.grande = false
                     NumberAnimation { target: bulleContenu; property: "flou"; to: 1; duration: root.dureeSortieApercu; easing.type: Easing.InCubic }
                     NumberAnimation { target: bulleContenu; property: "opacity"; to: 0; duration: root.dureeSortieApercu; easing.type: Easing.InCubic }
-                    NumberAnimation { target: bulleContenu; property: "scale"; to: 0.9; duration: root.dureeSortieApercu; easing.type: Easing.InCubic }
                 }
                 Connections {
                     target: root
@@ -1161,7 +1171,8 @@ PlasmoidItem {
                             root.bulleStable = false;
                             bulleContenu.flou = 1;
                             bulleContenu.opacity = 0;
-                            bulleContenu.scale = 0.9;
+                            bulleContenu.grande = false;
+                            echelleBulle.placer(0.9);
                         } else if (!root.bulleStable && !entreeBulle.running) {
                             entreeBulle.start();
                         }
@@ -1223,7 +1234,14 @@ PlasmoidItem {
                             // Animation : flou + transparence + légère réduction, à l'apparition et à la disparition.
                             property real flou: 1
                             opacity: 0
-                            scale: 0.92
+                            property bool affiche: false
+                            scale: echelleApercu.valeur
+                            Ressort {
+                                id: echelleApercu
+                                cible: apercu.affiche ? 1 : 0.92
+                                reponse: root.dureeEntreeApercu
+                                seuil: 0.0005
+                            }
 
                             width: root.largeurApercu
                             height: root.hauteurApercu + 26
@@ -1231,10 +1249,10 @@ PlasmoidItem {
                             SequentialAnimation {
                                 id: entree
                                 PauseAnimation { duration: apercu.index * root.decalageApercu }
+                                ScriptAction { script: apercu.affiche = true }
                                 ParallelAnimation {
                                     NumberAnimation { target: apercu; property: "flou"; to: 0; duration: root.dureeEntreeApercu; easing.type: Easing.OutCubic }
                                     NumberAnimation { target: apercu; property: "opacity"; to: 1; duration: root.dureeEntreeApercu * 0.8; easing.type: Easing.OutCubic }
-                                    NumberAnimation { target: apercu; property: "scale"; to: 1; duration: root.dureeEntreeApercu; easing.type: Easing.OutCubic }
                                 }
                             }
                             // À l'ouverture, c'est toute la bulle qui s'anime : l'aperçu est affiché net d'emblée.
@@ -1245,7 +1263,8 @@ PlasmoidItem {
                                 } else {
                                     flou = 0;
                                     opacity = 1;
-                                    scale = 1;
+                                    affiche = true;
+                                    echelleApercu.placer(1);
                                 }
                             }
 
@@ -1291,8 +1310,14 @@ PlasmoidItem {
                                         anchors.centerIn: parent
                                         width: Math.min(parent.width, parent.height * boite.ratio)
                                         height: Math.min(parent.height, parent.width / boite.ratio)
-                                        scale: apercu.survole ? 1.03 : 1
-                                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                        scale: zoomCadre.valeur
+                                        Ressort {
+                                            id: zoomCadre
+                                            cible: apercu.survole ? 1.03 : 1
+                                            reponse: 220
+                                            amortissement: 1
+                                            seuil: 0.0005
+                                        }
 
                                         // Coins arrondis : masque sur l'image.
                                         layer.enabled: true

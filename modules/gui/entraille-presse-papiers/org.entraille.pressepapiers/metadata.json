@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Clipboard",
+        "Description": "Historique du presse-papiers Entraille, ouvert par Windows+V",
+        "FormFactors": ["desktop", "horizontal", "vertical"],
+        "Icon": "edit-paste",
+        "Id": "org.entraille.pressepapiers",
+        "License": "GPL",
+        "Name": "Entraille — presse-papiers",
+        "Version": "0.2"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

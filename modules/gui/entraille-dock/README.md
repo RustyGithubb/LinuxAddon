@@ -24,6 +24,7 @@ et ajoute le **zoom au survol façon macOS**.
   grossissement au survol), titre gris (clair pour la fenêtre active).
   Animation : **toute la bulle** (fond dessiné par le dock, ombre, aperçus) apparaît du flou au net avec
   fondu et léger agrandissement depuis le dock ; disparition inverse (reprend si la souris revient).
+  La taille suit le ressort commun (`Ressort.qml`) : bulle refermée puis rouverte en route, sans à-coup.
   En passant d'une appli à l'autre bulle ouverte, les nouveaux aperçus apparaissent un à un (décalage 40 ms).
 - **Glisser-déposer** :
   - maintenir le clic sur une icône et la glisser pour changer sa place ; les autres s'écartent en douceur.
@@ -49,6 +50,16 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 - Le panneau passe en **masquage automatique** (façon macOS) : le dock se cache dès que la souris
   s'éloigne et réapparaît quand elle touche le bas de l'écran, **y compris au-dessus d'une fenêtre en plein écran**.
   Caché, il ne bloque aucun clic.
+- **Apparition et rangement** : effet KWin `entraille_dock_glisse`, sur le ressort du thème : rebond marqué
+  à l'apparition (dépasse d'environ 18 px), aucun au rangement, demi-tour en route sans à-coup.
+  - Force du rebond : `REBOND` (0.42 ; plus petit = plus de rebond) et `REPONSE_APPARITION` (420 ms) en haut de
+    `entraille_dock_glisse/contents/code/main.js`, puis `./install.sh`.
+  - Remplace le glissement de KWin (`slidingpopups`) pour ce panneau seulement ; les autres popups gardent le leur.
+  - Course limitée à la partie visible du dock, pour qu'il paraisse dès les premières images.
+  - Glissement de KWin conservé : bureau affiché ou vue d'ensemble, premier mouvement après l'ouverture de session,
+    animations de KDE coupées. Le délai avant le rangement (0,5 s) est celui de Plasma.
+- **Lueur des bords d'écran** : l'effet KWin `screenedge` (halo blanc à l'approche de la souris) est coupé, sur
+  tous les bords et coins actifs ; ceux-ci fonctionnent toujours. Rendu par `uninstall.sh`.
 - Pour le plein écran, le réglage KWin « bords d'écran actifs en plein écran »
   (`kwinrc` → `[ScreenEdges] RemainActiveOnFullscreen=true`) est activé. Il concerne tous les bords et
   coins actifs de l'écran ; sa valeur d'origine est sauvegardée et restaurée par `uninstall.sh`.
@@ -77,14 +88,25 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 - Hauteur du panneau : `remplacer.js`. Après modification : `./install.sh` puis, si besoin,
   `systemctl --user restart plasma-plasmashell`.
 
+## Plusieurs écrans
+- Réglage `dock_ecrans` (Visceral Settings › Dock) : `principal` (défaut, écran 0 de Plasma) ou `tous`.
+- `tous` : `ecrans.js` (lancé par `install.sh`) ajoute un panneau du bas avec le dock sur chaque écran qui n'en a
+  pas (masquage automatique, même zoom, applis épinglées copiées de l'écran principal à la création), marqué
+  `entrailleEcran` ; en `principal`, seuls les panneaux marqués sont retirés. Chaque dock montre toutes les
+  fenêtres ; ses applis épinglées sont ensuite propres à son écran.
+
 ## Fichiers touchés
 - `~/.local/share/plasma/plasmoids/org.entraille.dock/` (ajouté)
 - `~/.config/plasma-org.kde.plasma.desktop-appletsrc` (via Plasma : widget et réglages du panneau du bas)
 - `~/.local/state/linuxaddon/entraille-dock/panneau.json` (hauteur, flottant, masquage d'origine)
-- `~/.config/kwinrc` : `[ScreenEdges] RemainActiveOnFullscreen`
+- `~/.config/kwinrc` : `[ScreenEdges] RemainActiveOnFullscreen`, `[Plugins] entraille_dock_glisseEnabled`, `[Plugins] screenedgeEnabled`
+- `~/.local/share/kwin/effects/entraille_dock_glisse/` (ajouté)
 - `~/.local/state/linuxaddon/entraille-dock/kwin-plein-ecran` (valeur d'origine)
+- `~/.local/state/linuxaddon/entraille-dock/kwin-lueur-bord` (valeur d'origine)
 
 ## Limites
+- L'effet de glissement annule celui de KWin par une astuce (plein écran pris puis rendu dans le même instant) :
+  à revérifier après une mise à jour de Plasma.
 - L'ordre des applis ouvertes non épinglées n'est pas conservé après leur fermeture (comme dans Plasma).
 - Les aperçus passent par PipeWire (comme le dock de Plasma) : nécessite une session Wayland.
 - Le fond du panneau est masqué par une astuce (recherche de l'élément `panel-background`) :

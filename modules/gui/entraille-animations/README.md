@@ -12,10 +12,13 @@ Animations des fenêtres façon macOS.
 - **Réduction / restauration** : effet génie de KWin (« lampe magique »), Squash coupé, durée 450 ms
   (`[Effect-magiclamp] AnimationDuration`, variable `DUREE_GENIE` de `install.sh`).
 - **Agrandissement / restauration** : effet `entraille_agrandir`, copie de l'effet « Étirer » (`maximize`) de KWin
-  avec une durée de 300 ms au lieu de 250 (non réglable dans l'original) ; `maximize` est coupé. Même durée que
-  l'extension de la barre de `entraille-ilot`, qui lit les mêmes clés `[Effect-entraille_agrandir] Duree / Courbe` de
-  `kwinrc` (variables `DUREE_AGRANDIR` / `COURBE_AGRANDIR` de `install.sh`, actuellement 400 ms, InOutCubic) : changer l'une change l'autre. Allégé : ni fondu enchaîné (CrossFadePrevious) ni flou forcé, seul l'étirement (taille + position, OutCubic) reste.
+  avec une durée de 300 ms au lieu de 250 (non réglable dans l'original) ; `maximize` est coupé. Durée et courbe
+  dans `kwinrc [Effect-entraille_agrandir] Duree / Courbe` (variables `DUREE_AGRANDIR` / `COURBE_AGRANDIR` de
+  `install.sh`, actuellement 400 ms, InOutCubic). Allégé : ni fondu enchaîné (CrossFadePrevious) ni flou forcé, seul l'étirement (taille + position, OutCubic) reste.
   La fenêtre est aspirée dans **son icône du dock** : le module `entraille-dock` publie la position de ses icônes.
+
+**Interruptions** : une fenêtre fermée en pleine ouverture, ou restaurée en plein agrandissement, repart de la taille
+affichée. KWin n'accepte que des courbes à durée fixe : la position est gardée, pas la vitesse.
 
 Les durées suivent le réglage global de vitesse des animations de KDE.
 

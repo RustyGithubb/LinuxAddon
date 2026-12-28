@@ -42,8 +42,10 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 ### Matière (commune à toutes les interfaces)
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
 |---|---|---|---|---|---|
-| ★ Matière | opaque | liste (opaque, transparent, verre, aquarelle) | `matiere` (pilule, dock, Spotlight, popups Plasma ; popups : aquarelle → verre) | oui | R+P |
-| Opacité de la teinte | 0,6 | curseur 0–1 | `matiere_opacite` | oui | R+P |
+| ★ Matière | opaque | liste (opaque, transparent, verre, verre_degrade, aquarelle) | `matiere` (pilule, dock, Spotlight, popups Plasma ; popups : aquarelle → verre) | oui | R+P |
+| Opacité de la teinte | 0,6 | curseur 0–1 | `matiere_opacite` (sauf verre dégradé) | oui | R+P |
+| ★ Teinte en haut (verre dégradé) | 0,75 | curseur 0–1 | `matiere_opacite_haut` | oui | R+P |
+| ★ Teinte en bas (verre dégradé) | 0,25 | curseur 0–1 | `matiere_opacite_bas` | oui | R+P |
 | Intensité du flou | 3 | curseur 1–15 | `matiere_flou` (KWin `[Effect-blur] BlurStrength` ; aquarelle × 8 px) | oui | R+P |
 | Saturation ajoutée | 0,3 | curseur 0–1 | `matiere_saturation` | oui | R+P |
 
@@ -123,7 +125,7 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 |---|---|---|---|---|---|
 | ★ Durée d'ouverture / de fermeture | 250 / 180 ms | curseur 0–600 | `entraille_ouverture` | oui | K |
 | Échelle de départ (ouverture) / d'arrivée (fermeture) | 0,90 / 0,94 | curseur 0,5–1 | idem | oui | K |
-| ★ Durée de l'agrandissement (partagée avec la pilule) | 400 ms | curseur 100–800 | `entraille_agrandir`, îlot | oui | K |
+| ★ Durée de l'agrandissement (fenêtres) | 400 ms | curseur 100–800 | `entraille_agrandir` | oui | K |
 | Courbe de l'agrandissement | InOutCubic | liste (QEasingCurve) | idem | oui | K |
 | Durée de l'effet génie (réduction) | 450 ms | curseur | `entraille-animations/install.sh` | oui | K |
 | Effets KDE remplacés (scale, glide, fade, squash, maximize) | désactivés | inter par effet | idem | non | K |
@@ -145,14 +147,15 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
 |---|---|---|---|---|---|
 | ★ Largeur de l'îlot (pilule, déplié, hub) | 440 px | curseur 320–600 | `main.qml` `largeurIlot` | oui | R+P |
-| Hauteur de la pilule | 28 px | curseur 24–36 | `main.qml` `hauteurPilule` | oui | R+P |
+| Hauteur de la pilule | 36 px | curseur 24–44 | `main.qml` `hauteurPilule` | oui | R+P |
 | Écart avec le haut de l'écran | 5 px | curseur 0–12 | `main.qml` `ecartHaut` | oui | R+P |
 | ★ Pilule collée au bord (encoche) | non | inter | `Style.ilotColle` | oui | R+P |
 | Rayon des raccords de l'encoche | 10 px | curseur | `Style.oreilleEncoche` | oui | R+P |
 | ★ Couleur de fond (pilule, barre, déplié) | #000000 | couleur | `Style.fond` (partagée avec le dock) | oui | R+P |
 | Rayon de l'îlot déplié | 28 px | curseur | `Style.rayonIlot` | oui | R+P |
 | Ombre de la pilule | ombre commune : portée 1/10 (repliée) / 3/10 (dépliée), décalage ¼ / ½ | — | `main.qml`, `barre.frag` | oui | R+P |
-| Zoom au survol de la pilule | ×1,04 | curseur 1–1,1 | `main.qml` `zoomPilule` | oui | R+P |
+| Étirement de la bulle survolée (×1,04 = 14 px) | ×1,04 | curseur 1–1,1 | `main.qml` `bousculade` | oui | R+P |
+| ★ Élasticité des bulles (0 aucun rebond, 0,5 d'origine) | 0,5 | curseur 0–1 | `Style.qml` `rebond()` | oui | R+P |
 | Marges intérieures (pilule / déplié) | 16 / 22 px | curseur | `main.qml` | oui | R+P |
 
 ### Couleurs et styles
@@ -184,12 +187,19 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Chargeur branché / débranché | 2500 ms | curseur, inter | `dureeBatterie` | oui | R+P |
 | Batterie faible : seuils, durée | 20 / 10 / 5 %, 4000 ms | éditeur, curseur | `seuilsFaible`, `dureeFaible` | oui | R+P |
 | ★ Notifications dans la pilule : durée | 5000 ms (critique 10 s) | curseur, inter | `dureeNotif` | oui | R+P |
-| Hauteur d'une notification | 72 px | curseur | `hauteurNotif` | oui | R+P |
+| Hauteur d'une notification | 88 px | curseur | `hauteurNotif` | oui | R+P |
 | Position des notifications KDE | en haut au centre | liste | `install.sh` (`plasmanotifyrc`) | oui | R |
 | ★ Bouton musique dans la pilule | affiché | inter | `main.qml` | oui | R+P |
+| ★ Ranger la pilule en plein écran (`ranger_plein_ecran`) | activé | inter | `main.qml` | oui | R+P |
+| ★ Pilule sur plusieurs écrans (`ilot_ecrans`) | principal | liste (principal, tous, curseur) | `ecrans.js`, `main.qml`, script KWin `entraille_ilot_ecran` | oui | R+P |
 | Format de la date (pilule / déplié) | « ddd d MMM » / « dddd d MMMM » | texte | `main.qml` | oui | R+P |
 | Lignes visibles des listes (Wi-Fi, Bluetooth, audio) | 6 | curseur | `lignesMax` | oui | R+P |
 | Icônes des applis en arrière-plan | affichées | inter | `main.qml` | oui | R+P |
+| ★ Quotas Claude dans l'îlot déplié (`quotas_claude`) | activé | inter | `Quotas.qml` | oui | R+P |
+| ★ Étagère de fichiers (`etagere_ilot`) | activée | inter | `main.qml`, `PageEtagere.qml` | oui | R+P |
+| Bouton « Copier » sur les codes reçus (`codes_notif`) | activé | inter | `main.qml` `chercherCode` | oui | R+P |
+| Accent tiré du fond d'écran (`accent_fond_ecran`) | coupé | inter | `main.qml`, `Style.qml` | oui | R+P |
+| Onde sonore (`onde_sonore`) | coupée | inter | `Onde.qml` | oui | R+P |
 | Widgets KDE pris en charge (presse-papiers, clé USB…) | liste fixe | éditeur | `widgetUtile` | non | R+P |
 
 ### Hub de réglages
@@ -207,6 +217,7 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
 |---|---|---|---|---|---|
 | ★ Zoom au survol (taille max / repos) | 1,7 | curseur 1–2,5 | `config/main.xml` `zoom` | oui (écrit dans la config du dock) | à chaud |
+| ★ Dock sur plusieurs écrans (`dock_ecrans`) | principal | liste (principal, tous) | `ecrans.js` | oui | R+P |
 | ★ Étendue de la vague de zoom | 1,7 icône | curseur 0,5–3 | `largeurVague` | oui | R+P |
 | Temps de suivi du zoom / montée-descente | 0,12 s / 0,18 s | curseur | `tempsSuivi`, `tempsApparition` | oui | R+P |
 | Glissement lors d'un déplacement | 0,14 s | curseur | `tempsOrdre` | oui | R+P |
@@ -250,6 +261,13 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Raccourci d'ouverture | touche Windows | liste | (KDE, raccourci global) | non | — |
 
 ---
+
+### Alt+Tab (entraille-alt-tab)
+| Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
+|---|---|---|---|---|---|
+| Largeur des miniatures (`largeur_alt_tab`) | 220 px | curseur | `main.qml` | oui | R |
+
+Le presse-papiers (`entraille-presse-papiers`) n'a pas de réglage propre : il suit la palette de Spotlight.
 
 ## Pistes pour l'app de réglage
 - **Ce qui peut être réglé sans réinstallation**

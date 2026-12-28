@@ -34,6 +34,8 @@ import org.kde.bluezqt as BluezQt
 import org.kde.plasma.private.batterymonitor as Batterie
 import org.kde.taskmanager as TaskManager
 import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.clock as Horloge
+import org.kde.kquickcontrolsaddons as Outils
 
 PlasmoidItem {
     id: root
@@ -89,7 +91,7 @@ PlasmoidItem {
     }
     function montrerActivite(type, valeur, icone) {
         // Pas pendant que l'îlot est déplié : on y règle déjà le volume et la luminosité.
-        if (!pret || deplie || notifActive) {
+        if (!pret || deplie || notifActive || silencieux) {
             return;
         }
         activite = type;
@@ -99,7 +101,7 @@ PlasmoidItem {
         finActivite.restart();
     }
     function montrerBatterie(message, couleur, duree) {
-        if (!pret || deplie || notifActive || !aBatterie) {
+        if (!pret || deplie || notifActive || silencieux || !aBatterie) {
             return;
         }
         activite = "batterie";
@@ -126,8 +128,94 @@ PlasmoidItem {
     }
     onVolumeChanged: montrerActivite("volume", muet ? 0 : volume, iconeVolume)
     onMuetChanged: montrerActivite("volume", muet ? 0 : volume, iconeVolume)
+    // Message court dans la pilule (étagère) : texte centré.
+    function montrerMessage(message, duree) {
+        if (!pret || deplie || notifActive || silencieux) {
+            return;
+        }
+        activite = "message";
+        activiteTexte = message;
+        finActivite.interval = duree;
+        finActivite.restart();
+    }
+
+    // --- Minuteur et étagère : clés de configuration, écrites dans toutes les pilules (une par écran) ------------
+    // Valeur encodée (encodeURIComponent, apostrophe comprise) : aucun nom de fichier ne peut sortir des guillemets.
+    function ecrirePartout(cle, valeur) {
+        const code = encodeURIComponent(valeur).replace(/'/g, "%27");
+        commandes.connectSource("$(command -v qdbus-qt6 || command -v qdbus6 || echo qdbus) org.kde.plasmashell "
+            + "/PlasmaShell org.kde.PlasmaShell.evaluateScript '" + "panels().forEach(function (p) { "
+            + "p.widgets(\"org.entraille.ilot\").forEach(function (w) { w.currentConfigGroup = [\"General\"]; "
+            + "w.writeConfig(\"" + cle + "\", decodeURIComponent(\"" + code + "\")); }); });" + "'");
+    }
+    readonly property alias minuteur: etatMinuteur
+    Minuteur {
+        id: etatMinuteur
+        etat: Plasmoid.configuration.minuteur
+        affiche: !root.rangee
+        pret: root.pret
+        // Une seule pilule écrit et annonce la fin : celle de l'écran courant.
+        onEcrire: etat => {
+            Plasmoid.configuration.minuteur = etat;
+            root.ecrirePartout("minuteur", etat);
+        }
+        onTermine: (duree, fin) => {
+            if (!root.ecranCourant) {
+                return;
+            }
+            const retard = Date.now() - fin > 60000 ? " (à " + Qt.formatTime(new Date(fin), "HH:mm") + ")" : "";
+            commandes.connectSource("notify-send -a Minuteur -i chronometer -u critical 'Minuteur terminé' '"
+                + formater(duree) + retard + "'; pw-play /usr/share/sounds/ocean/stereo/alarm-clock-elapsed.oga "
+                + "|| pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga");
+        }
+    }
+    readonly property bool avecEtagere: @@etagere_ilot@@
+    readonly property int etagereMax: 12
+    readonly property var etagere: avecEtagere && Plasmoid.configuration.etagere !== ""
+                                   ? Plasmoid.configuration.etagere.split("\n") : []
+    function ecrireEtagere(l) {
+        Plasmoid.configuration.etagere = l.join("\n");
+        ecrirePartout("etagere", l.join("\n"));
+    }
+    function deposer(urls) {
+        const neufs = Array.from(urls).map(String).filter(u => u !== "");
+        const l = neufs.concat(etagere.filter(u => neufs.indexOf(u) < 0)).slice(0, etagereMax);
+        ecrireEtagere(l);
+        montrerMessage(l.length > 1 ? l.length + " fichiers sur l'étagère" : "1 fichier sur l'étagère", dureeActivite);
+    }
+    function ouvrirFichier(url) {
+        Qt.openUrlExternally(url);
+        replier();
+    }
+    function ouvrirPage(nom) {
+        page = nom;
+        bulle = nom === "" ? 1 : nom === "musique" ? 0 : 2;
+        deplier();
+    }
+    // Bulle dépliée en panneau (gardée pendant le repli, pour que la bonne bulle se range).
+    property int bulle: 1
+    // Bulle cliquée seule dépliée, les deux autres à côté. Encoche et barre étendue : un seul îlot, au centre.
+    readonly property bool separe: deplie && !barreLongue && !Style.ilotColle
+    readonly property int voisine: separe && survolFenetre.bulle !== bulle ? survolFenetre.bulle : -1    // bulle survolée à côté du panneau
+    onVoisineChanged: {
+        if (voisine >= 0) {
+            fermeture.stop();
+        } else if (deplie && !survolFenetre.surIlot) {
+            fermeture.restart();
+        }
+    }
+    // Contenu au repos d'une bulle (icônes, heure) affiché ?
+    function reposVisible(i) {
+        return !notifActive && (deplie ? separe && bulle !== i : activite === "");
+    }
+    // Panneau d'une bulle (0 gauche, 1 centre, 2 droite).
+    function ouvrirBulle(i) {
+        ouvrirPage(i === 0 ? "musique" : i === 2 ? "controle" : "");
+    }
+
     readonly property real hauteurDepliee: contenu.implicitHeight + 2 * margeDepliee
-    // Page de l'îlot déplié : "" (accueil) ou "reglages" (hub).
+    // Page de l'îlot déplié : un panneau par bulle ("musique" à gauche, "" au centre, "controle" à droite), puis
+    // "reglages" (hub, depuis le panneau de droite) et ses sous-pages.
     property string page: ""
     // Case de la grille du hub (5 colonnes) : déduite de la largeur de l'îlot.
     readonly property real cote: (largeurIlot - 4 * ecart - 2 * margeDepliee) / 5
@@ -144,35 +232,39 @@ PlasmoidItem {
     readonly property real hauteurHub: hub.implicitHeight + 2 * margeDepliee
     // Sous-pages du hub : "wifi", "bluetooth", "audio".
     readonly property bool sousPage: page === "wifi" || page === "bluetooth" || page === "audio"
+    // Page qui a ouvert la sous-page : le retour y ramène.
+    property string origine: "reglages"
+    function ouvrirSousPage(nom) {
+        origine = page;
+        page = nom;
+    }
     readonly property real hauteurSousPage: sousPageContenu.implicitHeight + 2 * margeDepliee
     readonly property real largeurOuverte: largeurIlot
     readonly property real hauteurOuverte: page === "reglages" ? hauteurHub : sousPage ? hauteurSousPage
-                                         : page === "musique" ? hauteurMusique : hauteurDepliee
-    // Page « musique » : lecture en cours de n'importe quel lecteur MPRIS (Spotify, Firefox, VLC…).
-    readonly property real hauteurMusique: 96 + 2 * margeDepliee
+                                         : page === "musique" ? panneauGauche.implicitHeight + 2 * margeDepliee
+                                         : page === "controle" ? panneauDroit.implicitHeight + 2 * margeDepliee : hauteurDepliee
+    // Panneau de gauche : lecture en cours de n'importe quel lecteur MPRIS (Spotify, Firefox, VLC…).
+    readonly property bool avecPosition: positionMusique.duree > 0
     Mpris.Mpris2Model {
         id: mpris
     }
     readonly property var lecteur: mpris.currentPlayer
     readonly property bool musiqueEnCours: lecteur !== null && lecteur !== undefined
                                           && lecteur.playbackStatus === Mpris.PlaybackStatus.Playing
-    function ouvrirMusique() {
-        page = "musique";
-        deplier();
+    // Survol d'une bulle : elle s'étire et pousse les autres (aucune ouverture, l'îlot se déplie au clic).
+    property int bulleSurvolee: -1
+    property int bulleAppuyee: -1       // sous le bouton de la souris : elle s'écrase, puis rebondit
+    Bousculade {
+        id: bousculade
+        survol: root.separe ? root.voisine
+            : root.barreLongue || root.deplie || root.notifActive || root.activite !== "" ? -1 : root.bulleSurvolee
+        ancre: root.separe ? root.bulle : -1
+        etirement: 350 * (@@zoom_pilule@@ - 1)      // 1,04 = 14 px
+        appui: root.bulleAppuyee
     }
-    // Survol de la pilule : léger zoom (aucune ouverture, l'îlot se déplie au clic).
-    property bool survolPilule: false
-    readonly property real zoomPilule: survolPilule && !barreLongue && !deplie ? @@zoom_pilule@@ : 1
-    property real zoomAffiche: zoomPilule
-    Behavior on zoomAffiche {
-        NumberAnimation {
-            duration: Style.rapide
-            easing.type: Easing.OutCubic
-        }
-    }
-    readonly property real hauteurLigne: 44
+    readonly property real hauteurLigne: 48
     // Niveau de la page affichée, pour le glissement latéral façon iOS (vers la gauche en entrant).
-    readonly property int niveau: page === "" ? 0 : page === "reglages" || page === "musique" ? 1 : 2
+    readonly property int niveau: sousPage ? 2 : page === "reglages" ? 1 : 0
     readonly property real glissement: @@glissement_pages@@
     readonly property int lignesMax: @@lignes_max@@           // au-delà, la liste défile
     onPageChanged: {
@@ -209,57 +301,136 @@ PlasmoidItem {
     }
     readonly property bool fenetreAgrandie: fenetresAgrandies.count > 0
 
+    // --- Plein écran : pilule rangée (réglage ranger_plein_ecran) ---------------------------------------
+    // Fenêtre en plein écran (vidéo, jeu…), non réduite, sur l'écran de l'îlot, le bureau et l'activité en
+    // cours : la pilule se replie (déplié, notification, activité), remonte hors de l'écran en s'effaçant, puis
+    // sa fenêtre est masquée (couche Overlay : elle passerait sinon devant la vidéo). Aucune notification ni
+    // activité tant que le plein écran dure ; retour à la sortie du plein écran.
+    TaskManager.TasksModel {
+        id: fenetresEcran
+        groupMode: TaskManager.TasksModel.GroupDisabled
+        virtualDesktop: bureaux.currentDesktop
+        activity: activites.currentActivity
+        screenGeometry: Plasmoid.containment.screenGeometry
+        filterByVirtualDesktop: true
+        filterByActivity: true
+        filterByScreen: true
+        filterMinimized: true
+        filterHidden: true
+    }
+    Instantiator {
+        id: pleinsEcrans
+        active: @@ranger_plein_ecran@@
+        model: fenetresEcran
+        delegate: QtObject {
+            readonly property bool plein: model.IsFullScreen === true
+            onPleinChanged: root.majPleinEcran()
+        }
+        onObjectAdded: root.majPleinEcran()
+        onObjectRemoved: Qt.callLater(root.majPleinEcran)
+    }
+    property bool pleinEcran: false
+
+    // --- Plusieurs écrans (réglage ilot_ecrans) ------------------------------------------------------
+    // « principal » : une seule pilule. « tous » : une pilule par écran, notifications et activités sur
+    // l'écran du curseur seulement. « curseur » : seule la pilule de l'écran du curseur est affichée (les autres
+    // se rangent comme en plein écran). Écran du curseur : clé ecranActif, écrite par le script KWin
+    // entraille_ilot_ecran ; vide (script absent) → écran 0 de Plasma.
+    readonly property string modeEcrans: "@@ilot_ecrans@@"
+    readonly property string ecranActif: Plasmoid.configuration.ecranActif
+    readonly property bool ecranCourant: modeEcrans === "principal"
+                                         || (ecranActif === "" ? Plasmoid.containment.screen <= 0 : ecranActif === root.Screen.name)
+    // Ni notification ni activité ; rangée : pilule masquée.
+    readonly property bool silencieux: pleinEcran || !ecranCourant
+    readonly property bool rangee: pleinEcran || (modeEcrans === "curseur" && !ecranCourant)
+    function majPleinEcran() {
+        let plein = false;
+        for (let i = 0; i < pleinsEcrans.count; i++) {
+            const o = pleinsEcrans.objectAt(i);
+            if (o && o.plein) {
+                plein = true;
+                break;
+            }
+        }
+        pleinEcran = plein;
+    }
+    // 0 = pilule à sa place, 1 = rangée (remontée de sa hauteur et effacée).
+    readonly property real rangement: ressortRangement.valeur
+    Ressort {
+        id: ressortRangement
+        reponse: 0.81 * root.dureeRessort
+        amortissement: 1
+        seuil: 0.001
+    }
+    onSilencieuxChanged: {
+        if (silencieux) {
+            finNotif.stop();
+            notifActive = false;
+            notifEnAttente = null;
+            activite = "";
+            if (deplie) {
+                replier();
+            }
+        }
+    }
+    onRangeeChanged: {
+        if (rangee) {
+            if (deplie) {
+                replier();
+            }
+            ressortRangement.cible = 1;
+        } else {
+            montrerIlot();
+            ressortRangement.cible = 0;
+        }
+    }
+    onRangementChanged: {
+        if (rangement >= 1 && rangee) {
+            fenetre.visible = false;
+        }
+    }
+
     // --- Barre longue ------------------------------------------------------------------------
     // Fenêtre agrandie : la pilule s'élargit en barre noire sur toute la largeur de l'écran, collée en haut,
     // comme la barre de menus de macOS (menu global à gauche, heure au centre, zone de notification et date à
-    // droite). Le panneau ne dessine rien et réserve seulement les 36 px du haut (toujours visible).
+    // droite). Le panneau ne dessine rien et réserve seulement le haut de l'écran (toujours visible).
     property bool barreLongue: false
-    // 0 = pilule, 1 = barre étendue. Forme sur la courbe partagée courbeForme (aller et retour).
+    // Forme : une goutte par bulle (Goutte.qml), ressorts décalés ; une inversion en route garde position et vitesse.
     // contenuBarre : 0 = contenu de la barre (menu global, zone de notification, date et heure) flou et
     // invisible, 1 = net. Aller : la forme s'étend, PUIS le contenu se dévoile ; retour : le contenu se
     // brouille et s'efface PENDANT que la forme se rétracte. contenuMonte : contenu actif (cliquable), seulement
     // barre pleine.
-    property real progresBarre: 0
+    readonly property real progresBarre: fondBarre.progres
     property real contenuBarre: 0
     property bool contenuMonte: false
-    // Durée et courbe PARTAGÉES avec l'étirement des fenêtres (effet KWin entraille_agrandir, module
-    // entraille-animations) : une seule source, ~/.config/kwinrc [Effect-entraille_agrandir] Duree / Courbe
-    // (nom d'une courbe Qt, ex. InOutCubic), lue au démarrage (lireMouvement). Changer l'une change l'autre.
-    // Valeurs ci-dessous = défaut si la clé est absente (même défaut que l'effet KWin).
-    property int dureeEtalement: @@duree_agrandir@@
-    property int courbeForme: Easing.InOutCubic
+    Goutte {
+        id: goutteGauche
+        ouverte: root.barreLongue
+        ouverture: 560
+        rangement: 250
+    }
+    Goutte {
+        id: goutteCentre
+        ouverte: root.barreLongue
+        ouverture: 470
+        rangement: 280
+    }
+    Goutte {
+        id: goutteDroite
+        ouverte: root.barreLongue
+        ouverture: 650
+        rangement: 230
+    }
+    readonly property bool barrePosee: goutteGauche.posee && goutteCentre.posee && goutteDroite.posee
+    readonly property bool gouttesEnMouvement: goutteGauche.running || goutteCentre.running || goutteDroite.running
+    onBarrePoseeChanged: {
+        if (barrePosee) {
+            contenuMonte = true;
+            devoilement.start();
+        }
+    }
     SequentialAnimation {
-        id: versBarre
-        // Forme et fondu de la pilule sur le fil principal (NumberAnimation) : pilote d'animation Qt calé
-        // sur la synchro verticale de l'écran (4,17 ms à 240 Hz, QSG_INFO), une valeur par image affichée.
-        ParallelAnimation {
-            NumberAnimation {
-                target: root.formeBarre
-                property: "progres"
-                from: root.departForme
-                to: 1
-                duration: root.dureeForme
-                easing.type: root.courbeForme
-            }
-            NumberAnimation {
-                target: root.pilule
-                property: "opacity"
-                to: root.activite === "" ? 0 : 1
-                duration: root.dureeForme
-                easing.type: root.courbeForme
-            }
-        }
-        // Valeur finale garantie : au démarrage de Plasma (fenêtre pas encore affichée), l'animation peut
-        // s'arrêter sans l'écrire.
-        ScriptAction {
-            script: {
-                if (root.formeBarre) {
-                    root.formeBarre.progres = 1;
-                }
-                root.progresBarre = 1;
-                root.contenuMonte = true;
-            }
-        }
+        id: devoilement
         NumberAnimation {
             target: root
             property: "contenuBarre"
@@ -272,131 +443,28 @@ PlasmoidItem {
         }
     }
     SequentialAnimation {
-        id: versPilule
-        // Contenu de la barre inerte dès le départ ; il se brouille et s'efface pendant que la forme se retire
-        // (en parallèle : la forme part en même temps que la restauration de la fenêtre).
-        ScriptAction {
-            script: root.contenuMonte = false
-        }
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "contenuBarre"
-                to: 0
-                duration: root.dureeContenu
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: root.formeBarre
-                property: "progres"
-                from: root.departForme
-                to: 0
-                duration: root.dureeForme
-                easing.type: root.courbeForme
-            }
-            NumberAnimation {
-                target: root.pilule
-                property: "opacity"
-                to: 1
-                duration: root.dureeForme
-                easing.type: root.courbeForme
-            }
+        id: effacement
+        NumberAnimation {
+            target: root
+            property: "contenuBarre"
+            to: 0
+            duration: Style.rapide
+            easing.type: Easing.OutCubic
         }
         ScriptAction {
-            script: {
-                if (root.formeBarre) {
-                    root.formeBarre.progres = 0;
-                }
-                root.progresBarre = 0;
-                root.flouActif = false;
-            }
+            script: root.flouActif = false
         }
     }
-    // Durées figées au départ, au prorata du chemin restant (inversion en cours de route sans à-coup).
-    property int dureeForme: dureeEtalement
-    property int dureeContenu: Style.rapide
-    property var formeBarre: null       // ShaderEffect de la forme (fondBarre, fenêtre de l'îlot)
-    // Forme créée après le passage en barre (démarrage avec une fenêtre déjà agrandie) : recalée sur l'état.
-    onFormeBarreChanged: if (formeBarre) formeBarre.progres = progresBarre
-    property real departForme: 0        // point de départ de l'uniforme (inversion en cours de route)
-    // Mesuré (écran 240 Hz) : les premières images après le déclenchement arrivent en retard (réveil du
-    // rendu). L'animation attend donc 1 image « à vide » (forme encore immobile) avant de partir : ce
-    // retard tombe hors du mouvement (~4 ms de délai).
-    property int imagesAttente: 0
-    property bool imagesBranchees: false
     function animerBarre() {
+        devoilement.stop();
+        effacement.stop();
+        flouActif = true;
         if (barreLongue) {
             lireFondEcran();
+        } else {
+            contenuMonte = false;
+            effacement.start();
         }
-        progresBarre = progresEstime();      // avant l'arrêt (inversion en cours de route)
-        flouActif = true;
-        versBarre.stop();
-        versPilule.stop();
-        const fen = formeBarre ? formeBarre.Window.window : null;
-        if (!fen) {
-            lancerBarre();
-            return;
-        }
-        if (!imagesBranchees) {
-            imagesBranchees = true;
-            fen.frameSwapped.connect(() => {
-                if (root.imagesAttente > 0 && --root.imagesAttente === 0) {
-                    Qt.callLater(root.lancerBarre);
-                }
-            });
-        }
-        imagesAttente = 1;
-        secoursImages.restart();
-        fen.requestUpdate();
-        formeBarre.update();
-    }
-    // Secours si aucune image n'arrive (fenêtre cachée) : départ quand même.
-    Timer {
-        id: secoursImages
-        interval: 60
-        onTriggered: if (root.imagesAttente > 0) { root.imagesAttente = 0; root.lancerBarre(); }
-    }
-    // Progression de la forme au moment d'une inversion en cours de route, estimée d'après le temps écoulé.
-    property real debutForme: 0
-    property bool formeVersBarre: true
-    // Valeur de la courbe partagée à t (Qt.easing n'existe pas en QML 6) : courbes Qt usuelles, sinon linéaire.
-    function appliquerCourbe(c, t) {
-        switch (c) {
-        case Easing.InOutSine: return -(Math.cos(Math.PI * t) - 1) / 2;
-        case Easing.InOutQuad: return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        case Easing.InOutCubic: return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        case Easing.InOutQuart: return t < 0.5 ? 8 * Math.pow(t, 4) : 1 - Math.pow(-2 * t + 2, 4) / 2;
-        case Easing.OutQuad: return 1 - Math.pow(1 - t, 2);
-        case Easing.OutCubic: return 1 - Math.pow(1 - t, 3);
-        case Easing.OutQuart: return 1 - Math.pow(1 - t, 4);
-        case Easing.OutBack: return 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
-        case Easing.OutElastic:   // amplitude 1, période 0,3 (défauts Qt)
-            return (t <= 0 || t >= 1) ? t : Math.pow(2, -10 * t) * Math.sin((t - 0.075) * 2 * Math.PI / 0.3) + 1;
-        case Easing.InOutElastic: {
-            if (t <= 0 || t >= 1) return t;
-            const u = 2 * t - 1, w = Math.sin((u - 0.1125) * 2 * Math.PI / 0.45);
-            return u < 0 ? -0.5 * Math.pow(2, 10 * u) * w : Math.pow(2, -10 * u) * w * 0.5 + 1;
-        }
-        default: return t;
-        }
-    }
-    function progresEstime() {
-        const enCours = versBarre.running || versPilule.running;
-        if (!enCours || debutForme === 0) {
-            return progresBarre;
-        }
-        const t = Math.min(1, (Date.now() - debutForme) / Math.max(1, dureeForme));
-        const e = appliquerCourbe(courbeForme, t);
-        return formeVersBarre ? departForme + (1 - departForme) * e : departForme * (1 - e);
-    }
-    function lancerBarre() {
-        secoursImages.stop();
-        formeVersBarre = barreLongue;
-        departForme = progresBarre;
-        dureeForme = Math.max(1, Math.round(dureeEtalement * (barreLongue ? 1 - progresBarre : progresBarre)));
-        dureeContenu = Math.max(1, Math.round(Style.rapide * contenuBarre));
-        debutForme = Date.now();
-        (barreLongue ? versBarre : versPilule).start();
     }
     // Flou du contenu de la barre (aussi posé sur les applets voisines : zone de notification, menu global).
     Component {
@@ -415,7 +483,7 @@ PlasmoidItem {
         // Monté en permanence (aucune remise en page au dévoilement) ; inerte tant que la barre n'est pas pleine.
         item.enabled = Qt.binding(() => root.contenuMonte);
     }
-    // Calques du flou créés pendant l'image d'attente (hors mouvement), supprimés une fois le contenu
+    // Calques du flou créés au déclenchement (avant le dévoilement), supprimés une fois le contenu
     // net ou effacé : leur création au premier image du dévoilement causait un à-coup.
     property bool flouActif: false
     property var conteneurMenu: null
@@ -432,32 +500,35 @@ PlasmoidItem {
             disconnectSource(source);
         }
     }
-    P5Support.DataSource {
-        id: lecteurMouvement
-        engine: "executable"
-        onNewData: (source, data) => {
-            const l = String(data["stdout"] || "").trim().split("\n");
-            const d = parseInt(l[0]);
-            const c = Easing[String(l[1] || "").trim()];
-            if (d > 0) {
-                root.dureeEtalement = d;
-            }
-            if (typeof c === "number") {
-                root.courbeForme = c;
-            }
-            disconnectSource(source);
-        }
-    }
-    function lireMouvement() {
-        lecteurMouvement.connectSource("k=$(command -v kreadconfig6 || echo kreadconfig5); "
-            + "$k --file kwinrc --group Effect-entraille_agrandir --key Duree --default @@duree_agrandir@@; "
-            + "$k --file kwinrc --group Effect-entraille_agrandir --key Courbe --default @@courbe_agrandir@@");
-    }
     function lireFondEcran() {
-        if (!Style.fondAquarelle) {
+        if (!Style.fondAquarelle && !@@accent_fond_ecran@@) {
             return;
         }
-        lecteurFond.connectSource("bash '" + String(Qt.resolvedUrl("../code/fond-ecran.sh")).replace("file://", "") + "'");
+        // Fond du bureau de l'écran de la pilule (comme Matiere.qml du dock et du lanceur).
+        const ecran = Plasmoid.containment.screen;
+        lecteurFond.connectSource("bash '" + String(Qt.resolvedUrl("../code/fond-ecran.sh")).replace("file://", "") + "'"
+            + (ecran >= 0 ? " " + ecran : ""));
+    }
+    // Fond d'écran changé sans redémarrer Plasma : relu toutes les 30 s en aquarelle (même rythme que Matiere.qml).
+    Timer {
+        interval: 30000
+        repeat: true
+        running: Style.fondAquarelle
+        onTriggered: root.lireFondEcran()
+    }
+    // Accent tiré du fond d'écran (réglage accent_fond_ecran, coupé par défaut) : teinte dominante, ramenée à une
+    // clarté où l'icône blanche reste lisible. Fond presque gris : couleur du thème. Lu au démarrage et à chaque
+    // barre étendue.
+    Loader {
+        active: @@accent_fond_ecran@@ && root.fondEcran !== ""
+        sourceComponent: Kirigami.ImageColors {
+            source: root.fondEcran
+            onPaletteChanged: {
+                const c = highlight;
+                Style.accentFond = c.hslSaturation < 0.15 ? "transparent"
+                    : Qt.hsla(c.hslHue, Math.max(0.5, c.hslSaturation), Math.max(0.42, Math.min(0.56, c.hslLightness)), 1);
+            }
+        }
     }
     onConteneurMenuChanged: {
         if (conteneurMenu && conteneurMenu.applet) {
@@ -467,7 +538,7 @@ PlasmoidItem {
         }
     }
     // Fenêtre agrandie ou restaurée : la barre s'étend ou redevient pilule aussitôt, en même temps que
-    // l'étirement de la fenêtre (même durée, même courbe).
+    // l'étirement de la fenêtre.
     Timer {
         id: tiroir
         interval: 200
@@ -503,7 +574,7 @@ PlasmoidItem {
         appliquerBarre();
     }
     // Rien à faire au dévoilement du contenu (tout est déjà en place) : appliquerBarre() tourne au
-    // déclenchement, pendant l'image d'attente.
+    // déclenchement.
     onBarreLongueChanged: {
         appliquerBarre();
         animerBarre();
@@ -521,7 +592,6 @@ PlasmoidItem {
     // Barre laissée en masquage automatique par l'ancien tiroir : remise toujours visible au démarrage.
     Component.onCompleted: {
         Qt.callLater(montrerIlot);
-        lireMouvement();
         lireFondEcran();
         tiroir.restart();
         const script = "panels().forEach(function (p) { if (p.widgets(\"org.entraille.ilot\").length && p.hiding != \"none\") p.hiding = \"none\"; });";
@@ -530,13 +600,15 @@ PlasmoidItem {
     }
 
     // --- Heure, batterie ----------------------------------------------------------
-    property date maintenant: new Date()
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: root.maintenant = new Date()
+    // Horloge de Plasma : un réveil par minute, recalée au changement d'heure et à la sortie de veille.
+    readonly property date maintenant: horloge.dateTime
+    Horloge.Clock {
+        id: horloge
+    }
+
+    readonly property string dateCourte: {
+        const d = maintenant.toLocaleDateString(Qt.locale(), "@@format_date_pilule@@");
+        return d.charAt(0).toUpperCase() + d.slice(1);
     }
 
     P5Support.DataSource {
@@ -620,6 +692,23 @@ PlasmoidItem {
     property string notifTitre: ""
     property string notifTexte: ""
     property string notifIcone: ""
+    property string notifImage: ""        // capture d'écran : vignette à glisser, à annoter ou à garder
+    property string notifCode: ""         // code de connexion repéré dans le texte
+    property bool notifCopie: false
+    property bool vignetteGlissee: false  // un fichier est glissé depuis l'îlot : il reste ouvert
+    // Code à usage unique : 4 à 8 chiffres, seulement si le texte parle d'un code. Jamais écrit ailleurs que
+    // dans le presse-papiers, et seulement au clic.
+    function chercherCode(t) {
+        if (!@@codes_notif@@ || !/\b(codes?|otp|2fa|v[ée]rification|authentification|usage unique|passcode)\b/i.test(t) || /code (postal|promo|barre|source)/i.test(t)) {
+            return "";
+        }
+        const l = (t.match(/(?:^|G-|[^\d.,:\/-])(\d{3}[ -]\d{3}|\d{4,8})(?![\d:\/%€]|[.,]\d)/g) || [])
+            .map(x => x.replace(/\D/g, ""));
+        return l.find(x => x.length >= 6) || l.find(x => !/^(19|20)\d\d$/.test(x)) || "";
+    }
+    Outils.Clipboard {
+        id: pressePapiers
+    }
     property var notifIndex: null         // index persistant, pour l'action par défaut
     NotificationManager.Notifications {
         id: notifications
@@ -650,8 +739,8 @@ PlasmoidItem {
                               .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").trim();
     }
     function montrerNotification(i) {
-        // Au démarrage, les lignes reçues sont l'historique : pas d'affichage.
-        if (!pret) {
+        // Au démarrage, les lignes reçues sont l'historique : pas d'affichage. Plein écran : pilule rangée.
+        if (!pret || silencieux) {
             return;
         }
         const N = NotificationManager.Notifications;
@@ -674,6 +763,10 @@ PlasmoidItem {
         notifTexte = sansBalises(lire(i, N.BodyRole));
         notifIcone = lire(i, N.ApplicationIconNameRole) || lire(i, N.IconNameRole) || "preferences-desktop-notification";
         notifIndex = notifications.makePersistentModelIndex(i);
+        const liens = Array.from(lire(i, N.UrlsRole) || []).map(String);
+        notifImage = liens.length === 1 && /^file:.*\.(png|jpe?g|webp|avif)$/i.test(liens[0]) ? liens[0] : "";
+        notifCode = chercherCode(notifTitre + " " + notifTexte);
+        notifCopie = false;
         activite = "";
         notifActive = true;
         finNotif.interval = lire(i, N.UrgencyRole) === N.CriticalUrgency ? 2 * dureeNotif : dureeNotif;
@@ -702,7 +795,7 @@ PlasmoidItem {
     Timer {
         id: finNotif
         onTriggered: {
-            if (survolFenetre.hovered) {
+            if (survolFenetre.surIlot || root.vignetteGlissee) {
                 restart();          // pas de disparition sous la souris
             } else {
                 root.cacherNotification();
@@ -858,7 +951,7 @@ PlasmoidItem {
     // Fenêtre de l'îlot toujours affichée hors barre étendue : elle dessine la pilule elle-même, avec la place
     // de grandir (et l'ombre) sous la barre du haut.
     function montrerIlot() {
-        if (fenetre.visible) {
+        if (fenetre.visible || rangee) {
             return;
         }
         const e = ecranDuPanneau();
@@ -868,6 +961,9 @@ PlasmoidItem {
         fenetre.visible = true;
     }
     function deplier() {
+        if (rangee) {
+            return;
+        }
         if (notifActive) {
             finNotif.stop();
             notifActive = false;
@@ -886,11 +982,9 @@ PlasmoidItem {
     }
     function retour() {
         if (sousPage) {
-            page = "reglages";
-        } else if (page === "musique") {
-            replier();
-        } else if (page !== "") {
-            page = "";
+            page = origine;
+        } else if (page === "reglages") {
+            page = "controle";
         } else {
             replier();
         }
@@ -908,12 +1002,12 @@ PlasmoidItem {
     }
     Timer {
         id: fermeture
-        interval: root.page !== "" ? root.delaiFermetureHub : root.delaiFermeture
+        interval: root.niveau > 0 ? root.delaiFermetureHub : root.delaiFermeture
         onTriggered: {
-            if (survolFenetre.hovered) {
+            if (survolFenetre.surIlot || root.voisine >= 0) {
                 return;                 // la sortie de la souris relancera le minuteur
             }
-            if (root.curseurAppuye || attenteMotDePasse.running) {
+            if (root.curseurAppuye || root.vignetteGlissee || attenteMotDePasse.running) {
                 restart();              // glissé en cours, ou mot de passe Wi-Fi demandé par KDE : on réessaie
                 return;
             }
@@ -935,68 +1029,119 @@ PlasmoidItem {
             }
         }
     }
-    // Taille de la barre du panneau (36 px réservés) : celle de la fenêtre de l'îlot hors dépliage.
+    // Barre étendue : la place réservée par le panneau (36 px).
     readonly property real hauteurBarre: root.Window.window ? root.Window.window.height : 36
+    // Bulles au repos : elles dépassent sous la place réservée, les fenêtres passent derrière.
+    readonly property real hauteurRepos: Math.max(hauteurBarre, ecartHaut + hauteurPilule + 3)
+    // Haut du contenu : suit les bulles, puis se centre dans la barre étendue, moins haute.
+    readonly property real hautContenu: ecartHaut + ((hauteurBarre - hauteurPilule) / 2 - ecartHaut) * Math.max(0, Math.min(1, progresBarre))
     readonly property real largeurBarre: root.Window.window ? root.Window.window.width : 2048
     property bool curseurAppuye: false     // un curseur (volume, luminosité) est en cours de glissé
 
-    // Contenu replié (loupe, heure, Bluetooth, Wi-Fi, pile) de la pilule.
-    // Heure centrée, comme l'horloge commune de la pilule et de la barre étendue (horlogeCommune) : mêmes
-    // police et position, aucun saut quand l'îlot se déplie. avecHeure faux : l'horloge commune s'en charge.
+    // Contenu des bulles de côté : à gauche loupe, note, étagère ; à droite Bluetooth, Wi-Fi, pile. L'heure (bulle du
+    // centre) est horlogeCommune. Éléments répartis dans leur bulle, qui suit le plus large des deux côtés.
     component Replie: Item {
-        property bool avecHeure: true
-        Text {
-            visible: parent.avecHeure
-            anchors.centerIn: parent
-            text: Qt.formatTime(root.maintenant, "HH:mm")
-            color: root.texte
-            font.pixelSize: Style.corps
-            font.weight: Font.DemiBold
-        }
-        // À gauche : loupe (Spotlight). Ouvre le lanceur de la barre (touche Windows) : entraille-lanceur
-        // s'il est installé, sinon le menu des applications de KDE.
-        Kirigami.Icon {
-            anchors.left: parent.left
-            anchors.leftMargin: root.margeInterieure
+        readonly property real largeurCote: Math.ceil(Math.max(rangeeGauche.implicitWidth, rangeeDroite.implicitWidth)) + 2 * (root.margeInterieure - 3)
+        Row {
+            id: rangeeGauche
+            x: Math.round(fondBarre.centre0 - width / 2)
+            opacity: root.reposVisible(0) ? 1 : 0
+            enabled: opacity > 0.5 && fondBarre.progres < 0.5
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Style.rapide
+                }
+            }
+            scale: 1 - 0.1 * bousculade.tasses.x
             anchors.verticalCenter: parent.verticalCenter
-            width: 15
-            height: 15
-            source: "search-symbolic"
-            isMask: true
-            color: survolLoupe.hovered ? root.texte : root.texteDoux
-            HoverHandler {
-                id: survolLoupe
+            spacing: 18
+            // À gauche : loupe (Spotlight). Ouvre le lanceur de la barre (touche Windows) : entraille-lanceur
+            // s'il est installé, sinon le menu des applications de KDE.
+            Kirigami.Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 15
+                height: 15
+                source: "search-symbolic"
+                isMask: true
+                color: survolLoupe.hovered ? root.texte : root.texteDoux
+                HoverHandler {
+                    id: survolLoupe
+                }
+                TapHandler {
+                    margin: 6
+                    gesturePolicy: TapHandler.ReleaseWithinBounds   // prise exclusive : la pilule ne se déplie pas
+                    onTapped: root.executer("$(command -v qdbus-qt6 || command -v qdbus6 || echo qdbus) org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.activateLauncherMenu")
+                }
             }
-            TapHandler {
-                margin: 6
-                gesturePolicy: TapHandler.ReleaseWithinBounds   // prise exclusive : la pilule ne se déplie pas
-                onTapped: root.executer("$(command -v qdbus-qt6 || command -v qdbus6 || echo qdbus) org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.activateLauncherMenu")
+            // Musique : note, éclairée pendant une lecture ; clic = panneau de gauche de l'îlot.
+            Kirigami.Icon {
+                visible: @@bouton_musique@@
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                source: "audio-x-generic-symbolic"
+                isMask: true
+                color: ondeActive ? "transparent" : survolNote.hovered || root.musiqueEnCours ? root.texte : root.texteDoux
+                // Réglage « onde sonore » : l'onde prend la place de la note pendant une lecture, toujours cliquable.
+                readonly property bool ondeActive: @@onde_sonore@@ && root.musiqueEnCours
+                Loader {
+                    active: parent.ondeActive
+                    anchors.centerIn: parent
+                    sourceComponent: Onde {
+                        sortie: root.sortie
+                        active: !root.rangee && !root.deplie
+                    }
+                }
+                HoverHandler {
+                    id: survolNote
+                }
+                TapHandler {
+                    margin: 6
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: root.ouvrirBulle(0)
+                }
             }
-        }
-        // Musique : note, éclairée pendant une lecture ; clic = page « musique » de l'îlot.
-        Kirigami.Icon {
-            visible: @@bouton_musique@@
-            x: root.margeInterieure + 15 + 14
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            source: "audio-x-generic-symbolic"
-            isMask: true
-            color: survolNote.hovered || root.musiqueEnCours ? root.texte : root.texteDoux
-            HoverHandler {
-                id: survolNote
-            }
-            TapHandler {
-                margin: 6
-                gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: root.ouvrirMusique()
+            // Étagère : nombre de fichiers gardés ; clic = panneau de gauche.
+            Row {
+                visible: root.etagere.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Kirigami.Icon {
+                    width: 16
+                    height: 16
+                    source: "folder-symbolic"
+                    isMask: true
+                    color: survolEtagere.hovered ? root.texte : root.texteDoux
+                }
+                Texte {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.etagere.length
+                    color: survolEtagere.hovered ? root.texte : root.texteDoux
+                    font.pixelSize: Style.legende
+                }
+                HoverHandler {
+                    id: survolEtagere
+                }
+                TapHandler {
+                    margin: 6
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: root.ouvrirBulle(0)
+                }
             }
         }
         // À droite : Bluetooth, Wi-Fi (icône de la connexion : force du signal, filaire ou déconnecté), pile
         // sans pourcentage.
         Row {
-            anchors.right: parent.right
-            anchors.rightMargin: root.margeInterieure
+            id: rangeeDroite
+            x: Math.round(fondBarre.centre2 - width / 2)
+            opacity: root.reposVisible(2) ? 1 : 0
+            enabled: opacity > 0.5 && fondBarre.progres < 0.5
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Style.rapide
+                }
+            }
+            scale: 1 - 0.1 * bousculade.tasses.z
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             Kirigami.Icon {
@@ -1029,6 +1174,20 @@ PlasmoidItem {
     }
 
     // Activité dans la pilule : icône, jauge, pourcentage.
+    // Page de l'îlot déplié : découpée par la bulle qui la porte, qu'elle suit pendant que celle-ci grandit ou se range.
+    component Panneau: Item {
+        property int bulle: 1
+        readonly property bool seul: Style.ilotColle || fondBarre.progres > 0       // un seul îlot : celui de « grande »
+        readonly property rect cadre: seul ? Qt.rect(grande.x, grande.y, grande.width, grande.height)
+            : bulle === 0 ? fondBarre.bulle0 : bulle === 1 ? fondBarre.bulle1 : fondBarre.bulle2
+        // Contenu de largeur fixe, centré dans la bulle.
+        readonly property real decalage: Math.round((width - root.largeurIlot) / 2)
+        x: Math.round(cadre.x) - grande.x
+        y: cadre.y - grande.y
+        width: cadre.width
+        height: cadre.height
+        clip: true
+    }
     component Activite: Item {
         Kirigami.Icon {
             id: iconeActivite
@@ -1050,19 +1209,20 @@ PlasmoidItem {
             radius: 2.5
             color: Style.controle
             Rectangle {
-                width: Math.max(parent.height, parent.width * root.activiteValeur)
+                width: Math.max(parent.height, parent.width * Math.min(1, ressortJauge.valeur))
                 height: parent.height
                 radius: parent.radius
                 color: root.texte
-                Behavior on width {
-                    NumberAnimation {
-                        duration: Style.rapide
-                        easing.type: Easing.OutQuad
-                    }
+                Ressort {
+                    id: ressortJauge
+                    cible: root.activiteValeur
+                    reponse: 1.6 * Style.rapide
+                    amortissement: 1
+                    seuil: 0.001
                 }
             }
         }
-        Text {
+        Texte {
             id: pourcent
             anchors.right: parent.right
             anchors.rightMargin: root.margeInterieure
@@ -1077,7 +1237,7 @@ PlasmoidItem {
 
     // Activité batterie : message à gauche, pourcentage et pile à droite.
     component ActiviteBatterie: Item {
-        Text {
+        Texte {
             x: root.margeInterieure
             anchors.verticalCenter: parent.verticalCenter
             text: root.activiteTexte
@@ -1090,7 +1250,7 @@ PlasmoidItem {
             anchors.rightMargin: root.margeInterieure
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
-            Text {
+            Texte {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.pourcentage + " %"
                 color: root.activiteCouleur
@@ -1146,6 +1306,8 @@ PlasmoidItem {
         property string titre: ""
         property string sousTitre: ""
         property real margeDroite: 10
+        property bool bascule: false        // l'icône se clique à part
+        signal basculer()
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.right: parent.right
@@ -1160,12 +1322,14 @@ PlasmoidItem {
             icone: parent.icone
             actif: parent.actif
             teinte: parent.teinte
-            enabled: false
+            enabled: parent.bascule
+            onActive: parent.basculer()
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - rondTexte.width - parent.spacing
-            Text {
+            spacing: Style.espaceLigne
+            Texte {
                 width: parent.width
                 text: parent.parent.titre
                 color: root.texte
@@ -1173,7 +1337,7 @@ PlasmoidItem {
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
-            Text {
+            Texte {
                 width: parent.width
                 text: parent.parent.sousTitre
                 color: root.texteDoux
@@ -1215,14 +1379,15 @@ PlasmoidItem {
             anchors.right: droite.left
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            Text {
+            spacing: Style.espaceLigne
+            Texte {
                 width: parent.width
                 text: ligne.titre
                 color: root.texte
                 font.pixelSize: Style.corps
                 elide: Text.ElideRight
             }
-            Text {
+            Texte {
                 width: parent.width
                 visible: text !== ""
                 text: ligne.etat
@@ -1289,7 +1454,7 @@ PlasmoidItem {
             plein: root.texte
             onDeplace: v => root.reglerVolume(v)
         }
-        Text {
+        Texte {
             Layout.preferredWidth: 38
             horizontalAlignment: Text.AlignRight
             text: root.muet ? "muet" : Math.round(root.volume * 100) + " %"
@@ -1300,7 +1465,7 @@ PlasmoidItem {
     // Luminosité : un curseur par écran réglable (jamais à 0).
     component LignesLuminosite: ColumnLayout {
         visible: luminosite.isBrightnessAvailable
-        spacing: 14
+        spacing: Style.espaceGroupe
         Repeater {
             model: luminosite.isBrightnessAvailable ? luminosite.displays : null
             delegate: RowLayout {
@@ -1327,7 +1492,7 @@ PlasmoidItem {
                     onDeplace: v => luminosite.setBrightness(ligneLum.displayName,
                                                               Math.max(1, Math.round(v * ligneLum.maxBrightness)))
                 }
-                Text {
+                Texte {
                     Layout.preferredWidth: 38
                     horizontalAlignment: Text.AlignRight
                     text: (ligneLum.maxBrightness > 0 ? Math.round(100 * ligneLum.brightness / ligneLum.maxBrightness) : 0) + " %"
@@ -1346,7 +1511,7 @@ PlasmoidItem {
         Layout.minimumWidth: root.largeurRepliee
         // Barre unique : forme, pilule, contenu de la barre étendue (zone de notification, menu global,
         // date, heure) sont tous dans la fenêtre de l'îlot. Cette zone ne fait que réserver la place dans la
-        // barre du panneau (36 px en haut de l'écran).
+        // barre du panneau (en haut de l'écran).
     }
 
     // --- Fenêtre de l'îlot : fenêtre « layer shell » collée en haut, la barre unique ----------------
@@ -1361,18 +1526,33 @@ PlasmoidItem {
         // partie transparente bloquerait les clics sur les fenêtres en dessous).
         readonly property real hauteurVisee: root.deplie ? root.hauteurOuverte : root.notifActive ? root.hauteurNotif : root.hauteurPilule
         property real hauteurEnveloppe: hauteurVisee
-        function elargir() {
-            // Rebond OutBack (overshoot 1) : dépasse d'environ 10 % de l'écart ; marge de 15 %.
-            hauteurEnveloppe = Math.max(hauteurEnveloppe, hauteurVisee, grande.height) + 0.15 * Math.abs(hauteurVisee - grande.height);
-            ajustement.restart();
+        // Hauteur et arrondi de l'îlot : ressort commun (entraille-variables), qui garde sa vitesse si l'on change
+        // d'avis en route. Léger rebond à l'ouverture, aucun au repli. Vivacité tirée de duree_ressort.
+        Ressort {
+            id: ressortHauteur
+            cible: fenetre.hauteurVisee
+            // Rangement environ deux fois plus rapide que le dépliage.
+            reponse: (root.deplie || root.notifActive ? 0.81 : 0.5) * root.dureeRessort
+            readonly property real rebond: Style.rebond(0.6)
+            amortissement: root.deplie || root.notifActive ? rebond : 1
+            onCibleChanged: {
+                // Point le plus bas du mouvement à venir, rebond et vitesse en cours compris.
+                fenetre.hauteurEnveloppe = Math.max(fenetre.hauteurEnveloppe, maximum(rebond) + 1);
+                ajustement.restart();
+            }
+            onRunningChanged: if (!running) ajustement.restart()
         }
-        onHauteurViseeChanged: elargir()
+        Ressort {
+            id: ressortRayon
+            cible: root.deplie || root.notifActive ? root.rayonDeplie : root.hauteurPilule / 2
+            reponse: ressortHauteur.reponse
+            amortissement: 1
+        }
+        // Mouvement fini : la fenêtre reprend la hauteur visée.
         Timer {
             id: ajustement
-            interval: root.dureeRessort + 40
-            onTriggered: {
-                fenetre.hauteurEnveloppe = fenetre.hauteurVisee;
-            }
+            interval: 40
+            onTriggered: if (!ressortHauteur.running) fenetre.hauteurEnveloppe = fenetre.hauteurVisee
         }
         // Taille fixe (toute la largeur × hauteur de la barre) entre pilule et barre étendue : chaque redimensionnement
         // d'une fenêtre « layer shell » pouvait afficher 1-2 images fausses (KWin applique la taille puis recentre ;
@@ -1381,7 +1561,23 @@ PlasmoidItem {
         readonly property real hauteurDepliee: Math.ceil(root.ecartHaut + hauteurEnveloppe) + 4 + Style.margeOmbre
         readonly property bool agrandie: hauteurEnveloppe > root.hauteurPilule + 1
         width: root.largeurBarre
-        height: agrandie ? Math.max(root.hauteurBarre, hauteurDepliee) : root.hauteurBarre
+        // Barre qui s'étend ou se range : 16 px de plus vers le bas, le temps du débordement des gouttes.
+        // Barre posée : juste sa hauteur, pour ne pas prendre les clics de la fenêtre agrandie.
+        height: Math.max(root.gouttesEnMouvement ? root.hauteurRepos + 16
+                         : root.barreLongue && root.barrePosee ? root.hauteurBarre : root.hauteurRepos,
+                         agrandie ? hauteurDepliee : 0)
+
+        // Plein écran : contenu remonté de sa hauteur et effacé (root.rangement), avant le masquage de la fenêtre.
+        Binding {
+            target: fenetre.contentItem
+            property: "opacity"
+            value: 1 - root.rangement
+        }
+        Component.onCompleted: fenetre.contentItem.transform = [rangementY]
+        Translate {
+            id: rangementY
+            y: -root.rangement * (root.ecartHaut + root.hauteurPilule + 8)
+        }
 
         LayerShell.Window.scope: "entraille-ilot"
         // Couche Overlay : au-dessus des bulles de notification de KDE (invisibles) placées sous l'îlot.
@@ -1393,67 +1589,152 @@ PlasmoidItem {
                                                              : LayerShell.Window.KeyboardInteractivityNone
         LayerShell.Window.activateOnShow: false
 
+        // --- Souris : seulement les bulles, la barre étendue et l'îlot déplié ; ailleurs, les clics vont aux fenêtres
+        // placées derrière (greffon entraille-verre). Les 6 px entre deux bulles comptent, sinon le survol se perdrait
+        // en passant de l'une à l'autre ; le bord de l'écran aussi.
+        readonly property var zonesSouris: {
+            const z = [];
+            if (root.barreLongue || root.progresBarre > 0) {
+                z.push(Qt.rect(0, 0, width, root.hauteurBarre));
+            } else {
+                const g = fondBarre.zone(0), d = fondBarre.zone(2);
+                z.push(Qt.rect(Math.floor(g.x), 0, Math.ceil(d.x + d.width) - Math.floor(g.x), root.ecartHaut + root.hauteurPilule));
+            }
+            if (root.deplie || root.notifActive || root.activite !== "") {
+                z.push(Qt.rect(grande.x, 0, grande.width, root.ecartHaut + hauteurVisee));
+            }
+            return z;
+        }
+        Loader {
+            id: clics
+            source: "Clics.qml"
+        }
+        Binding {
+            target: clics.item
+            when: clics.item !== null
+            property: "zones"
+            value: fenetre.zonesSouris
+        }
+
         // --- Barre unique : forme pilule ↔ barre étendue (shaders/barre.frag), contenu de la barre ----------
-        // L'élément couvre toute la fenêtre ; seule l'uniforme « progres » bouge (0 = pilule, 1 = barre).
-        ShaderEffect {
+        // L'élément couvre toute la fenêtre ; trois bulles qui se réunissent (union) ou s'étalent (progres),
+        // voir Bulles.qml.
+        Bulles {
             id: fondBarre
-            Component.onCompleted: root.formeBarre = fondBarre
             // Toujours affiché : il dessine la forme de l'îlot (pilule, déplié, notification) et son ombre portée,
             // puis la barre étendue ; l'ombre suit donc la forme dans tous ses états.
             width: fenetre.width
             height: fenetre.height
-            property real progres: 0
-            property real rayonPilule: grande.rayon * root.zoomAffiche
-            property size taille: Qt.size(width, height)
-            property real basBarre: root.hauteurBarre
-            // Rectangle de la pilule (forme de l'îlot), zoom de survol compris.
-            property rect pilule: Qt.rect(grande.x - grande.width * (root.zoomAffiche - 1) / 2,
-                                          grande.y - grande.height * (root.zoomAffiche - 1) / 2,
-                                          grande.width * root.zoomAffiche, grande.height * root.zoomAffiche)
+            basBarre: root.hauteurBarre
+            etendues: Qt.vector3d(goutteGauche.etendue, goutteCentre.etendue, goutteDroite.etendue)
+            ventres: Qt.vector3d(goutteGauche.debord, goutteCentre.debord, goutteDroite.debord)
+            ouvertures: Qt.vector3d(ouvertureGauche.valeur, ouvertureCentre.valeur, ouvertureDroite.valeur)
+            elan: ouvertureGauche.vitesse + ouvertureCentre.vitesse + ouvertureDroite.vitesse
+            largeurPanneau: root.largeurOuverte
+            unions: Qt.vector3d(unionGauche.valeur, unionCentre.valeur, unionDroite.valeur)
+            largeurCote: ressortCote.valeur
+            largeurCentre: ressortCentre.valeur
+            hauteurBulle: root.hauteurPilule
+            yBulle: root.ecartHaut
+            gonfles: bousculade.gonfles
+            pousses: bousculade.pousses
+            tasses: bousculade.tasses
+            etirement: bousculade.etirement
+            epaississement: 0.16 * bousculade.etirement
+            ilot: Qt.rect((fenetre.width - grande.width) / 2, grande.y, grande.width, grande.height)
+            rayonIlot: grande.rayon
             // Ombre commune du thème (section « ombre ») : opacité telle quelle ; portée et décalage à un rapport fixe
             // de la taille commune, la fenêtre de l'îlot n'ayant que Style.margeOmbre de marge : courte en pilule
             // (la fenêtre s'arrête au bas de la barre), plus longue déplié. 24 / 4 px → pilule 2,4 / 1, déplié 7,2 / 2.
-            property real ombre: @@ombre_opacite@@
-            property real portee: (fenetre.agrandie ? 0.3 : 0.1) * @@ombre_taille@@
-            property real decalage: (fenetre.agrandie ? 0.5 : 0.25) * @@ombre_decalage@@
-            property color couleur: Style.matiereOpaque ? Style.fond : Style.fondVoile
-            property real avecFond: Style.fondAquarelle && imageFond.status === Image.Ready ? 1 : 0
-            property var source: textureFond
-            property real colle: Style.ilotColle ? 1 : 0
-            property real oreille: Style.oreilleEncoche
-            fragmentShader: Qt.resolvedUrl("../shaders/barre.frag.qsb")
+            ombreRepos: @@ombre_opacite@@
+            portee: (fenetre.agrandie ? 0.3 : 0.1) * @@ombre_taille@@
+            decalage: (fenetre.agrandie ? 0.5 : 0.25) * @@ombre_decalage@@
+            contour: Style.contour
+            couleur: Style.matiereOpaque ? Style.fond : Style.fondVoile
+            couleurBas: Style.matiereOpaque ? Style.fond : Style.fondVoileBas
+            avecFond: Style.fondAquarelle && imageFond.status === Image.Ready ? 1 : 0
+            source: textureFond
+            colle: Style.ilotColle ? 1 : 0
+            oreilleRepos: Style.oreilleEncoche
         }
-        // Matière « verre » : flou de KWin sous la forme dessinée par fondBarre (pilule ↔ barre étendue), même
-        // calcul que shaders/barre.frag, suivi à chaque image (progres est animé sur le fil principal).
-        Loader {
-            id: verreBarre
-            active: Style.matiereVerre
-            source: "Verre.qml"
-            readonly property real pl: fondBarre.progres
-            readonly property real ph: Math.sign(pl) * Math.pow(Math.abs(pl), 1.6)
-            readonly property rect p: fondBarre.pilule
-            readonly property real x0: p.x + (-2 - p.x) * pl
-            readonly property real x1: p.x + p.width + (fondBarre.width + 2 - p.x - p.width) * pl
-            readonly property real py0: p.y * (1 - fondBarre.colle)
-            readonly property real y0: py0 + (-2 - py0) * ph
-            readonly property real y1brut: p.y + p.height + (fondBarre.basBarre + 2 - p.y - p.height) * ph
-            readonly property real y1: ph > 0 && y1brut > fondBarre.basBarre ? fondBarre.basBarre : y1brut
-            x: x0
-            y: y0
-            width: Math.max(0, x1 - x0)
-            height: Math.max(0, y1 - y0)
+        // Bulles : largeur au plus près du contenu ; les deux côtés ont la même, l'heure reste au centre de l'écran.
+        Ressort {
+            id: ressortCote
+            cible: contenuReplie.largeurCote
+            reponse: 0.81 * root.dureeRessort
         }
-        Binding {
-            target: verreBarre.item
-            when: verreBarre.item !== null
-            property: "rayon"
-            value: fondBarre.rayonPilule * Math.max(0, 1 - verreBarre.ph)
+        Ressort {
+            id: ressortCentre
+            cible: horlogeCommune.implicitWidth + 8 + dateCentre.implicitWidth + 2 * root.margeInterieure + (root.minuteur.actif ? puceMinuteur.width + 12 : 0)
+            reponse: 0.81 * root.dureeRessort
         }
-        Binding {
-            target: verreBarre.item
-            when: verreBarre.item !== null
-            property: "hautDroit"
-            value: Style.ilotColle
+        // Îlot déplié : la bulle cliquée grandit en panneau et pousse les deux autres, qui restent à côté. D'un panneau à
+        // l'autre, l'ancien se range pendant que le nouveau gonfle.
+        component Ouverture: Ressort {
+            property int bulle
+            cible: root.separe && root.bulle === bulle ? 1 : 0
+            reponse: (cible > 0 ? 0.81 : 0.5) * root.dureeRessort
+            amortissement: cible > 0 ? Style.rebond(0.62) : 1
+            seuil: 0.0005
+        }
+        Ouverture {
+            id: ouvertureGauche
+            bulle: 0
+        }
+        Ouverture {
+            id: ouvertureCentre
+            bulle: 1
+        }
+        Ouverture {
+            id: ouvertureDroite
+            bulle: 2
+        }
+        // Activité ou notification : les trois bulles se réunissent en une goutte, qui déborde sur les
+        // côtés l'un après l'autre ; elles se séparent plus vite, sans rebond.
+        component Union: Ressort {
+            property int ouverture: 340
+            cible: root.notifActive || (!root.deplie && root.activite !== "") ? 1 : 0
+            reponse: cible > 0 ? ouverture : 0.55 * root.dureeRessort
+            amortissement: cible > 0 ? Style.rebond(0.5) : 1
+            seuil: 0.001
+        }
+        Union {
+            id: unionGauche
+        }
+        Union {
+            id: unionCentre
+            ouverture: 300
+        }
+        Union {
+            id: unionDroite
+            ouverture: 400
+        }
+        // Matière « verre » : une zone floutée par KWin sous chaque bulle, suivie à chaque image. Le col entre deux
+        // bulles n'est pas flouté : KWin ne prend que des rectangles arrondis.
+        Repeater {
+            model: Style.matiereVerre ? 3 : 0
+            Loader {
+                id: verreBulle
+                required property int index
+                readonly property rect zone: fondBarre.zone(index)
+                source: "Verre.qml"
+                x: zone.x
+                y: zone.y
+                width: zone.width
+                height: zone.height
+                Binding {
+                    target: verreBulle.item
+                    when: verreBulle.item !== null
+                    property: "rayon"
+                    value: verreBulle.index === 0 ? fondBarre.rayons.x : verreBulle.index === 1 ? fondBarre.rayons.y : fondBarre.rayons.z
+                }
+                Binding {
+                    target: verreBulle.item
+                    when: verreBulle.item !== null
+                    property: "hautDroit"
+                    value: Style.ilotColle
+                }
+            }
         }
         // Effet aquarelle (Style.fondAquarelle) : copie floutée du fond d'écran sous la barre.
         Item {
@@ -1546,17 +1827,13 @@ PlasmoidItem {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        root.deplier();
-                        root.page = "reglages";
+                        root.ouvrirPage("reglages");
                     }
                 }
             }
-            Text {
+            Texte {
                 anchors.verticalCenter: parent.verticalCenter
-                text: {
-                    const d = root.maintenant.toLocaleDateString(Qt.locale(), "@@format_date_pilule@@");
-                    return d.charAt(0).toUpperCase() + d.slice(1);
-                }
+                text: root.dateCourte
                 color: root.texte
                 font.pixelSize: Style.corps
                 font.weight: Font.Medium
@@ -1564,35 +1841,36 @@ PlasmoidItem {
                     anchors.fill: parent
                     anchors.margins: -6
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.deplier()
+                    onClicked: root.ouvrirBulle(1)
                 }
             }
         }
 
+        Ressort {
+            id: recentrage
+            cible: root.separe ? fondBarre.xPanneau(root.bulle) - (fenetre.width - root.largeurOuverte) / 2 : 0
+            reponse: 0.81 * root.dureeRessort
+            amortissement: 1
+        }
         Forme {
             id: grande
             width: root.deplie ? root.largeurOuverte : root.notifActive ? root.largeurDepliee : root.largeurCible
-            height: root.deplie ? root.hauteurOuverte : root.notifActive ? root.hauteurNotif : root.hauteurPilule
-            x: Math.round((fenetre.width - width) / 2)
-            y: root.ecartHaut
-            rayon: root.deplie || root.notifActive ? root.rayonDeplie : root.hauteurPilule / 2
-            // Pendant la barre étendue et ses transitions, la forme est dessinée par fondBarre (même surface).
-            // Fond dessiné par fondBarre (avec l'ombre). Déplié ou notification : la forme se peint aussi, par-dessus
-            // la barre étendue si elle est là (sinon les deux coïncident).
-            // Matière translucide : fondBarre dessine seul la forme (une seconde couche doublerait la teinte et
-            // masquerait l'aquarelle), sauf par-dessus la barre étendue, qui ne dessine pas le bas du déplié.
-            couleur: !(root.deplie || root.notifActive) ? "transparent"
-                     : Style.matiereOpaque ? root.noir
-                     : root.barreLongue || root.progresBarre > 0 ? Style.fondVoile : "transparent"
-            bord: root.deplie || root.notifActive ? Style.contour : "transparent"
-            clip: true                  // pages en glissement : rien ne dépasse de l'îlot
-            scale: root.zoomAffiche     // léger zoom au survol de la pilule (zoomPilule)
-            // Matière « verre », déplié ou notification : la zone de verreBarre ne couvre que la barre quand elle
-            // est étendue ; celle-ci couvre le bas du déplié (les deux coïncident sinon).
+            height: Math.max(root.hauteurPilule, ressortHauteur.valeur)
+            // Centré, sauf panneau d'une bulle de côté. Fenêtre agrandie ou restaurée panneau ouvert : il glisse.
+            x: Math.round((fenetre.width - width) / 2 + (surBarre ? recentrage.valeur : recentrage.cible))
+            y: root.deplie || root.notifActive ? root.ecartHaut : root.hautContenu
+            rayon: ressortRayon.valeur
+            // Forme dessinée par fondBarre (Bulles.qml), sauf par-dessus la barre étendue, qui ne dessine pas le bas
+            // de l'îlot déplié ou d'une notification.
+            readonly property bool surBarre: (root.deplie || root.notifActive) && (root.barreLongue || root.progresBarre > 0)
+            couleur: !surBarre ? "transparent" : Style.matiereOpaque ? root.noir : Style.fondVoile
+            couleurBas: !surBarre ? "transparent" : Style.matiereOpaque ? root.noir : Style.fondVoileBas
+            bord: surBarre ? Style.contour : "transparent"      // sinon liseré du shader
+            // Matière « verre » par-dessus la barre étendue : couvre le bas de l'îlot déplié.
             Loader {
                 id: verreForme
                 anchors.fill: parent
-                active: Style.matiereVerre && (root.deplie || root.notifActive)
+                active: Style.matiereVerre && grande.surBarre
                 source: "Verre.qml"
             }
             Binding {
@@ -1601,41 +1879,30 @@ PlasmoidItem {
                 property: "rayon"
                 value: grande.radius
             }
-            Behavior on width {
-                NumberAnimation {
-                    duration: root.dureeRessort
-                    easing.type: root.deplie || root.notifActive ? Easing.OutBack : Easing.OutQuint
-                    easing.overshoot: 1.0
-                }
-            }
-            Behavior on height {
-                NumberAnimation {
-                    duration: root.dureeRessort
-                    easing.type: root.deplie || root.notifActive ? Easing.OutBack : Easing.OutQuint
-                    easing.overshoot: 1.0
-                }
-            }
-            Behavior on rayon {
-                NumberAnimation {
-                    duration: root.dureeRessort
-                    easing.type: Easing.OutQuint
-                }
-            }
-
             // Échap (dans le hub) : remonte d'un niveau (sous-page → hub → îlot).
             Item {
                 focus: true
                 Keys.onEscapePressed: root.retour()
             }
 
+            // Survol, lu sur toute la fenêtre : les icônes des bulles, posées au-dessus de l'îlot avec leur propre survol,
+            // le lui prendraient sinon (et l'îlot se refermerait sous la souris).
             HoverHandler {
                 id: survolFenetre
-                onHoveredChanged: {
-                    root.survolPilule = hovered;     // zoom de la pilule (fenêtre de l'îlot)
+                parent: fenetre.contentItem
+                readonly property real px: point.position.x
+                readonly property real py: point.position.y
+                readonly property bool surIlot: hovered && px >= grande.x && px <= grande.x + grande.width
+                                                && py >= grande.y && py <= grande.y + grande.height
+                readonly property real abscisse: surIlot ? px : -1000
+                // Bulle sous la souris, à la hauteur des bulles au repos.
+                readonly property int bulle: hovered && py <= root.ecartHaut + root.hauteurPilule ? fondBarre.bulleSous(px) : -1
+                onAbscisseChanged: root.bulleSurvolee = fondBarre.bulleSurvolee(abscisse, root.bulleSurvolee)
+                onSurIlotChanged: {
                     if (root.notifActive) {
                         return;
                     }
-                    hovered ? fermeture.stop() : fermeture.restart();
+                    surIlot ? fermeture.stop() : fermeture.restart();
                 }
             }
 
@@ -1657,22 +1924,35 @@ PlasmoidItem {
                     width: root.largeurDepliee - 36
                     spacing: 12
                     Kirigami.Icon {
+                        visible: root.notifImage === ""
                         Layout.preferredWidth: 36
                         Layout.preferredHeight: 36
                         Layout.alignment: Qt.AlignVCenter
                         source: root.notifIcone
                     }
+                    Vignette {
+                        visible: root.notifImage !== ""
+                        Layout.preferredWidth: 84
+                        Layout.preferredHeight: root.hauteurNotif - 2 * Style.espaceGroupe
+                        fichier: root.notifImage
+                        avecRetrait: false
+                        onGlisseChanged: root.vignetteGlissee = glisse
+                        onOuvrir: {
+                            Qt.openUrlExternally(root.notifImage);
+                            root.cacherNotification();
+                        }
+                    }
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 1
-                        Text {
+                        spacing: Style.espaceLigne
+                        Texte {
                             Layout.fillWidth: true
                             text: root.notifApp
                             color: root.texteDoux
                             font.pixelSize: Style.legende
                             elide: Text.ElideRight
                         }
-                        Text {
+                        Texte {
                             Layout.fillWidth: true
                             text: root.notifTitre
                             color: root.texte
@@ -1680,7 +1960,7 @@ PlasmoidItem {
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
-                        Text {
+                        Texte {
                             Layout.fillWidth: true
                             visible: text !== ""
                             text: root.notifTexte
@@ -1690,49 +1970,88 @@ PlasmoidItem {
                             maximumLineCount: 1
                         }
                     }
+                    BoutonTexte {
+                        visible: root.notifCode !== ""
+                        height: Style.rondPetit
+                        texte: root.notifCopie ? "Copié" : "Copier " + root.notifCode
+                        onActive: {
+                            pressePapiers.content = root.notifCode;
+                            root.notifCopie = true;
+                            finNotif.interval = 900;
+                            finNotif.restart();
+                        }
+                    }
+                    Row {
+                        visible: root.notifImage !== ""
+                        spacing: 8
+                        BoutonTexte {
+                            height: Style.rondPetit
+                            texte: "Annoter"
+                            onActive: {
+                                // Chemin entre apostrophes, apostrophes du nom échappées pour le shell.
+                                const chemin = decodeURIComponent(root.notifImage.replace("file://", "")).replace(/'/g, "'\\''");
+                                commandes.connectSource("spectacle --edit-existing '" + chemin + "'");
+                                root.cacherNotification();
+                            }
+                        }
+                        BoutonTexte {
+                            visible: root.avecEtagere
+                            height: Style.rondPetit
+                            texte: "Garder"
+                            onActive: {
+                                const f = root.notifImage;
+                                root.cacherNotification();
+                                root.deposer([f]);
+                            }
+                        }
+                    }
                 }
                 TapHandler {
                     onTapped: root.ouvrirNotification()
                 }
             }
 
-            // Clic sur la pilule (fenêtre de l'îlot) : déplie l'accueil.
+            // Clic sur la pilule (fenêtre de l'îlot) : déplie le panneau de la bulle visée.
             TapHandler {
                 enabled: !root.deplie && !root.notifActive
-                onTapped: {
-                    root.page = "";
-                    root.deplier();
-                }
-            }
-            // Contenu replié : s'efface dès que l'îlot grandit ou pendant une activité.
-            // Contenu de la pilule : absorbé par la barre étendue, rendu au retour (versBarre / versPilule).
-            Item {
-                id: contenuPilule
-                Component.onCompleted: root.pilule = contenuPilule
-                width: parent.width
-                height: root.hauteurPilule
-                Replie {
-                    anchors.fill: parent
-                    avecHeure: false        // horlogeCommune, qui reste affichée en barre étendue
-                    opacity: root.deplie || root.notifActive || root.activite !== "" ? 0 : 1
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Style.rapide
-                        }
+                onTapped: point => {
+                    // Activité affichée : panneau où elle se règle. Barre étendue : seule l'heure est là, au centre.
+                    const bulle = root.activite === "volume" ? 0
+                        : root.activite === "luminosite" || root.activite === "batterie" ? 2
+                        : root.activite !== "" || root.barreLongue ? 1
+                        : fondBarre.bulleSous(grande.x + point.position.x);
+                    if (bulle >= 0) {       // -1 : à côté des bulles
+                        root.ouvrirBulle(bulle);
                     }
                 }
             }
-            // Horloge commune : la même en pilule et en barre étendue, au centre de l'écran ; ne bouge ni ne
-            // s'efface pendant l'étalement. Cachée pendant une activité, l'îlot déplié ou une notification.
-            Text {
-                id: horlogeCommune
-                x: Math.round((parent.width - width) / 2)
-                y: Math.round((root.hauteurPilule - height) / 2)
-                text: Qt.formatTime(root.maintenant, "HH:mm")
+            // Fichiers glissés sur la pilule : gardés sur l'étagère.
+            DropArea {
+                anchors.fill: parent
+                enabled: root.avecEtagere
+                onEntered: depot => {
+                    if (!depot.hasUrls) {
+                        depot.accepted = false;
+                    } else if (!root.vignetteGlissee) {
+                        root.montrerMessage("Déposer sur l'étagère", 30000);
+                    }
+                }
+                onExited: if (root.activite === "message") root.activite = ""
+                onDropped: depot => {
+                    depot.accept(Qt.CopyAction);
+                    root.activite = "";
+                    root.deposer(depot.urls);
+                }
+            }
+            Texte {
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: root.hauteurPilule
+                verticalAlignment: Text.AlignVCenter
+                text: root.activiteTexte
                 color: root.texte
                 font.pixelSize: Style.corps
                 font.weight: Font.DemiBold
-                opacity: root.deplie || root.notifActive || root.activite !== "" ? 0 : 1
+                opacity: !root.deplie && !root.notifActive && root.activite === "message" ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity {
                     NumberAnimation {
@@ -1765,10 +2084,9 @@ PlasmoidItem {
                 }
             }
 
-            // Contenu déplié : largeur fixe (pas de réagencement pendant l'animation), fondu en entrée.
-            Item {
-                anchors.fill: parent
-                clip: true
+            // Panneau du centre (heure, date, minuteur, quotas, applis) : largeur fixe (pas de réagencement pendant l'animation), fondu en entrée.
+            Panneau {
+                bulle: 1
                 visible: opacity > 0
                 opacity: root.deplie && root.page === "" ? 1 : 0
                 Behavior on opacity {
@@ -1777,36 +2095,33 @@ PlasmoidItem {
                         easing.type: Easing.InQuad
                     }
                 }
-                transform: Translate {
-                    x: root.deplie ? (0 - root.niveau) * root.glissement : 0
-                    Behavior on x {
-                        NumberAnimation {
-                            duration: Style.ressort
-                            easing.type: Easing.OutQuint
-                        }
-                    }
+                Ressort {
+                    id: glissement0
+                    cible: root.deplie ? (0 - root.niveau) * root.glissement : 0
+                    reponse: 0.81 * root.dureeRessort
+                    amortissement: 1
                 }
 
                 ColumnLayout {
                     id: contenu
-                    x: root.margeDepliee
+                    x: root.margeDepliee + parent.decalage + glissement0.valeur
                     y: root.margeDepliee
                     width: root.largeurDepliee - 2 * root.margeDepliee
-                    spacing: 14
+                    spacing: Style.espaceBloc
 
-                    // Heure et date à gauche ; batterie et réseau à droite.
+                    // Heure et date.
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 12
                         ColumnLayout {
-                            spacing: 0
-                            Text {
+                            spacing: Style.espaceLigne
+                            Texte {
                                 text: Qt.formatTime(root.maintenant, "HH:mm")
                                 color: root.texte
                                 font.pixelSize: Style.heure
                                 font.weight: Font.Light
                             }
-                            Text {
+                            Texte {
                                 text: {
                                     const d = root.maintenant.toLocaleDateString(Qt.locale(), "@@format_date_deplie@@");
                                     return d.charAt(0).toUpperCase() + d.slice(1);
@@ -1815,72 +2130,24 @@ PlasmoidItem {
                                 font.pixelSize: Style.corps
                             }
                         }
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                        ColumnLayout {
-                            Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                            Layout.maximumWidth: 180
-                            spacing: 6
-                            RowLayout {
-                                visible: root.aBatterie
-                                Layout.alignment: Qt.AlignRight
-                                spacing: 6
-                                Text {
-                                    text: root.pourcentage + " %" + (root.enCharge ? " · en charge" : "")
-                                    color: root.texte
-                                    font.pixelSize: Style.corps
-                                }
-                                Pile {
-                                    pourcentage: root.pourcentage
-                                    enCharge: root.enCharge
-                                    trait: root.texteDoux
-                                    plein: root.texte
-                                    vert: root.vert
-                                    rouge: root.rouge
-                                }
-                            }
-                            RowLayout {
-                                Layout.alignment: Qt.AlignRight
-                                Layout.maximumWidth: 180
-                                spacing: 6
-                                Text {
-                                    Layout.maximumWidth: 152
-                                    text: root.nomReseau
-                                    color: root.texteDoux
-                                    font.pixelSize: Style.corps
-                                    elide: Text.ElideRight
-                                }
-                                Kirigami.Icon {
-                                    Layout.preferredWidth: 16
-                                    Layout.preferredHeight: 16
-                                    source: iconeReseau.connectionIcon
-                                    isMask: true
-                                    color: root.texteDoux
-                                }
-                            }
-                        }
-                        // Centre de contrôle (hub de réglages) : rond bleu bien visible, en haut à droite.
-                        Rond {
-                            Layout.alignment: Qt.AlignTop
-                            width: Style.rondMoyen
-                            height: Style.rondMoyen
-                            icone: "adjustlevels-symbolic"
-                            actif: true
-                            onActive: root.page = "reglages"
-                        }
                     }
 
-                    // Volume : icône (clic = muet), curseur, pourcentage.
-                    LigneVolume {
+                    // Minuteur : décompte en cours, ou durées toutes prêtes.
+                    PageMinuteur {
                         Layout.fillWidth: true
+                        minuteur: root.minuteur
+                    }
+
+                    // Quotas Claude (5 h, 7 jours).
+                    Quotas {
+                        Layout.fillWidth: true
+                        ouvert: @@quotas_claude@@ && root.deplie && root.page === ""
                     }
 
                     // Applis en arrière-plan : icônes.
                     RowLayout {
                         Layout.fillWidth: true
                         visible: @@icones_arriere_plan@@ && root.applisVisibles > 0
-                        Layout.topMargin: 2
                         spacing: 8
                         Repeater {
                             model: root.zoneNotif ? root.zoneNotif.systemTrayModel : null
@@ -1923,18 +2190,12 @@ PlasmoidItem {
                             }
                         }
                     }
-
-                    // Luminosité : un curseur par écran réglable.
-                    LignesLuminosite {
-                        Layout.fillWidth: true
-                    }
                 }
             }
 
-            // Page « musique » : pochette, titre, artiste, précédent / lecture / suivant.
-            Item {
-                anchors.fill: parent
-                clip: true
+            // Panneau de gauche : lecteur (pochette, titre, artiste, commandes, position), volume, étagère.
+            Panneau {
+                bulle: 0
                 visible: opacity > 0
                 opacity: root.deplie && root.page === "musique" ? 1 : 0
                 Behavior on opacity {
@@ -1943,86 +2204,209 @@ PlasmoidItem {
                         easing.type: Easing.InQuad
                     }
                 }
-                RowLayout {
-                    x: root.margeDepliee
+                ColumnLayout {
+                    id: panneauGauche
+                    x: root.margeDepliee + parent.decalage
                     y: root.margeDepliee
                     width: root.largeurDepliee - 2 * root.margeDepliee
-                    height: 96
-                    spacing: 16
-                    Rectangle {
-                        Layout.preferredWidth: 96
+                    spacing: Style.espaceBloc
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: 96
-                        radius: Style.rayonLigne
-                        color: Style.tuile
-                        clip: true
-                        Kirigami.Icon {
-                            anchors.centerIn: parent
-                            width: 36
-                            height: 36
-                            visible: pochette.status !== Image.Ready
-                            source: "audio-x-generic-symbolic"
-                            isMask: true
-                            color: root.texteDoux
+                        spacing: 16
+                        Rectangle {
+                            Layout.preferredWidth: 96
+                            Layout.preferredHeight: 96
+                            radius: Style.rayonLigne
+                            color: Style.tuile
+                            clip: true
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 36
+                                height: 36
+                                visible: pochette.status !== Image.Ready
+                                source: "audio-x-generic-symbolic"
+                                isMask: true
+                                color: root.texteDoux
+                            }
+                            Image {
+                                id: pochette
+                                anchors.fill: parent
+                                source: root.lecteur ? root.lecteur.artUrl : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                            }
                         }
-                        Image {
-                            id: pochette
-                            anchors.fill: parent
-                            source: root.lecteur ? root.lecteur.artUrl : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.espaceLigne
+                            Texte {
+                                Layout.fillWidth: true
+                                text: root.lecteur && root.lecteur.track ? root.lecteur.track : "Aucune lecture en cours"
+                                color: root.texte
+                                font.pixelSize: Style.titre
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            Texte {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                text: root.lecteur ? (root.lecteur.artist || root.lecteur.identity || "") : ""
+                                color: root.texteDoux
+                                font.pixelSize: Style.corps
+                                elide: Text.ElideRight
+                            }
+                            RowLayout {
+                                Layout.topMargin: Style.espaceGroupe - Style.espaceLigne
+                                visible: !!root.lecteur
+                                spacing: 6
+                                Bouton {
+                                    icone: "media-skip-backward-symbolic"
+                                    nom: "Précédent"
+                                    enabled: root.lecteur && root.lecteur.canGoPrevious
+                                    opacity: enabled ? 1 : 0.4
+                                    onActive: root.lecteur.Previous()
+                                }
+                                Bouton {
+                                    icone: root.musiqueEnCours ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
+                                    nom: root.musiqueEnCours ? "Pause" : "Lecture"
+                                    onActive: root.lecteur.PlayPause()
+                                }
+                                Bouton {
+                                    icone: "media-skip-forward-symbolic"
+                                    nom: "Suivant"
+                                    enabled: root.lecteur && root.lecteur.canGoNext
+                                    opacity: enabled ? 1 : 0.4
+                                    onActive: root.lecteur.Next()
+                                }
+                                Loader {
+                                    active: @@onde_sonore@@ && root.deplie && root.page === "musique"
+                                    Layout.leftMargin: 8
+                                    sourceComponent: Onde {
+                                        height: 20
+                                        sortie: root.sortie
+                                        active: root.musiqueEnCours
+                                    }
+                                }
+                            }
                         }
                     }
-                    ColumnLayout {
+                    PositionMusique {
+                        id: positionMusique
                         Layout.fillWidth: true
-                        spacing: 4
-                        Text {
+                        Layout.preferredHeight: 22
+                        visible: root.avecPosition
+                        lecteur: root.lecteur
+                        enCours: root.musiqueEnCours
+                        ouvert: root.deplie && root.page === "musique"
+                        onAppuyeChanged: root.curseurAppuye = appuye
+                    }
+                    // Volume : icône (clic = muet), curseur, pourcentage.
+                    LigneVolume {
+                        Layout.fillWidth: true
+                    }
+                    PageEtagere {
+                        Layout.fillWidth: true
+                        visible: root.avecEtagere
+                        // Vignettes créées panneau ouvert seulement.
+                        fichiers: root.page === "musique" ? root.etagere : []
+                        onGlisseChanged: root.vignetteGlissee = glisse
+                        onRetirer: fichier => root.ecrireEtagere(root.etagere.filter(u => u !== fichier))
+                        onVider: root.ecrireEtagere([])
+                        onOuvrir: fichier => root.ouvrirFichier(fichier)
+                    }
+                }
+            }
+
+            // Panneau de droite : batterie, accès à tous les réglages, Wi-Fi, Bluetooth, luminosité.
+            Panneau {
+                bulle: 2
+                visible: opacity > 0
+                opacity: root.deplie && root.page === "controle" ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: root.deplie && root.page === "controle" ? Style.fondu : Style.rapide
+                        easing.type: Easing.InQuad
+                    }
+                }
+
+                ColumnLayout {
+                    id: panneauDroit
+                    x: root.margeDepliee + parent.decalage + glissement0.valeur
+                    y: root.margeDepliee
+                    width: root.largeurDepliee - 2 * root.margeDepliee
+                    spacing: Style.espaceBloc
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Pile {
+                            visible: root.aBatterie
+                            pourcentage: root.pourcentage
+                            enCharge: root.enCharge
+                            trait: root.texteDoux
+                            plein: root.texte
+                            vert: root.vert
+                            rouge: root.rouge
+                        }
+                        Texte {
                             Layout.fillWidth: true
-                            text: root.lecteur && root.lecteur.track ? root.lecteur.track : "Aucune lecture en cours"
+                            text: root.aBatterie ? root.pourcentage + " %" + (root.enCharge ? " · en charge" : "") : "Connexions"
                             color: root.texte
                             font.pixelSize: Style.titre
                             font.weight: Font.DemiBold
-                            elide: Text.ElideRight
                         }
-                        Text {
-                            Layout.fillWidth: true
-                            visible: text !== ""
-                            text: root.lecteur ? (root.lecteur.artist || root.lecteur.identity || "") : ""
-                            color: root.texteDoux
-                            font.pixelSize: Style.corps
-                            elide: Text.ElideRight
+                        // Centre de contrôle (hub de réglages) : rond bleu bien visible, en haut à droite.
+                        Rond {
+                            width: Style.rondMoyen
+                            height: Style.rondMoyen
+                            icone: "adjustlevels-symbolic"
+                            actif: true
+                            onActive: root.page = "reglages"
                         }
-                        RowLayout {
-                            Layout.topMargin: 6
-                            visible: !!root.lecteur
-                            spacing: 6
-                            Bouton {
-                                icone: "media-skip-backward-symbolic"
-                                nom: "Précédent"
-                                enabled: root.lecteur && root.lecteur.canGoPrevious
-                                opacity: enabled ? 1 : 0.4
-                                onActive: root.lecteur.Previous()
-                            }
-                            Bouton {
-                                icone: root.musiqueEnCours ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                                nom: root.musiqueEnCours ? "Pause" : "Lecture"
-                                onActive: root.lecteur.PlayPause()
-                            }
-                            Bouton {
-                                icone: "media-skip-forward-symbolic"
-                                nom: "Suivant"
-                                enabled: root.lecteur && root.lecteur.canGoNext
-                                opacity: enabled ? 1 : 0.4
-                                onActive: root.lecteur.Next()
+                    }
+                    // Clic sur l'icône : bascule ; clic sur la tuile : liste.
+                    Row {
+                        id: tuilesReseau
+                        spacing: root.ecart
+                        readonly property real largeurTuile: (panneauDroit.width - spacing) / 2
+                        Tuile {
+                            width: tuilesReseau.largeurTuile
+                            height: root.cote
+                            onActive: root.ouvrirSousPage("wifi")
+                            TuileTexte {
+                                icone: "network-wireless-symbolic"
+                                actif: root.wifiActif
+                                bascule: true
+                                onBasculer: root.basculerWifi()
+                                titre: "Wi-Fi"
+                                sousTitre: root.nomReseau.replace(/^[^:]{1,20}:\s*/, "")     // « Wi-Fi: Connecté à … » : préfixe déjà dans le titre
                             }
                         }
+                        Tuile {
+                            width: tuilesReseau.largeurTuile
+                            height: root.cote
+                            onActive: root.ouvrirSousPage("bluetooth")
+                            TuileTexte {
+                                icone: "network-bluetooth-symbolic"
+                                actif: root.bluetoothActif
+                                bascule: true
+                                onBasculer: root.basculerBluetooth()
+                                titre: "Bluetooth"
+                                sousTitre: root.bluetoothActif ? "Activé" : "Désactivé"
+                            }
+                        }
+                    }
+                    // Luminosité : un curseur par écran réglable.
+                    LignesLuminosite {
+                        Layout.fillWidth: true
                     }
                 }
             }
 
             // Hub de réglages : même principe que le contenu déplié, sur sa propre largeur.
-            Item {
-                anchors.fill: parent
-                clip: true
+            Panneau {
+                bulle: 2
                 visible: opacity > 0
                 opacity: root.deplie && root.page === "reglages" ? 1 : 0
                 Behavior on opacity {
@@ -2031,22 +2415,19 @@ PlasmoidItem {
                         easing.type: Easing.InQuad
                     }
                 }
-                transform: Translate {
-                    x: root.deplie ? (1 - root.niveau) * root.glissement : 0
-                    Behavior on x {
-                        NumberAnimation {
-                            duration: Style.ressort
-                            easing.type: Easing.OutQuint
-                        }
-                    }
+                Ressort {
+                    id: glissement1
+                    cible: root.deplie ? (1 - root.niveau) * root.glissement : 0
+                    reponse: 0.81 * root.dureeRessort
+                    amortissement: 1
                 }
 
                 ColumnLayout {
                     id: hub
-                    x: root.margeDepliee
+                    x: root.margeDepliee + parent.decalage + glissement1.valeur
                     y: root.margeDepliee
                     width: root.largeurHub - 2 * root.margeDepliee
-                    spacing: 14
+                    spacing: Style.espaceBloc
 
                     // En-tête : retour, titre.
                     RowLayout {
@@ -2055,9 +2436,9 @@ PlasmoidItem {
                         Bouton {
                             icone: "go-previous-symbolic"
                             nom: "Retour"
-                            onActive: root.page = ""
+                            onActive: root.retour()
                         }
-                        Text {
+                        Texte {
                             Layout.fillWidth: true
                             text: "Réglages"
                             color: root.texte
@@ -2092,7 +2473,7 @@ PlasmoidItem {
                                     actif: root.wifiActif
                                     onActive: root.basculerWifi()
                                     avecDetails: true
-                                    onDetails: root.page = "wifi"
+                                    onDetails: root.ouvrirSousPage("wifi")
                                 }
                                 Rond {
                                     width: root.rondConnexions
@@ -2101,7 +2482,7 @@ PlasmoidItem {
                                     actif: root.bluetoothActif
                                     onActive: root.basculerBluetooth()
                                     avecDetails: true
-                                    onDetails: root.page = "bluetooth"
+                                    onDetails: root.ouvrirSousPage("bluetooth")
                                 }
                                 Rond {
                                     width: root.rondConnexions
@@ -2154,7 +2535,7 @@ PlasmoidItem {
                             hauteurCases: 3
                             icone: root.iconeVolume
                             avecDetails: true
-                            onDetails: root.page = "audio"
+                            onDetails: root.ouvrirSousPage("audio")
                             valeur: root.muet ? 0 : root.volume
                             onAppuyeChanged: root.curseurAppuye = appuye
                             onDeplace: v => root.reglerVolume(v)
@@ -2195,9 +2576,8 @@ PlasmoidItem {
             }
 
             // Sous-pages du hub : réseaux Wi-Fi, appareils Bluetooth, sorties audio.
-            Item {
-                anchors.fill: parent
-                clip: true
+            Panneau {
+                bulle: 2
                 visible: opacity > 0
                 opacity: root.deplie && root.sousPage ? 1 : 0
                 Behavior on opacity {
@@ -2206,22 +2586,19 @@ PlasmoidItem {
                         easing.type: Easing.InQuad
                     }
                 }
-                transform: Translate {
-                    x: root.deplie ? (2 - root.niveau) * root.glissement : 0
-                    Behavior on x {
-                        NumberAnimation {
-                            duration: Style.ressort
-                            easing.type: Easing.OutQuint
-                        }
-                    }
+                Ressort {
+                    id: glissement2
+                    cible: root.deplie ? (2 - root.niveau) * root.glissement : 0
+                    reponse: 0.81 * root.dureeRessort
+                    amortissement: 1
                 }
 
                 ColumnLayout {
                     id: sousPageContenu
-                    x: root.margeDepliee
+                    x: root.margeDepliee + parent.decalage + glissement2.valeur
                     y: root.margeDepliee
                     width: root.largeurHub - 2 * root.margeDepliee
-                    spacing: 10
+                    spacing: Style.espaceBloc
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -2229,11 +2606,11 @@ PlasmoidItem {
                         Bouton {
                             icone: "go-previous-symbolic"
                             nom: "Retour"
-                            onActive: root.page = "reglages"
+                            onActive: root.retour()
                         }
-                        Text {
+                        Texte {
                             Layout.fillWidth: true
-                            text: root.page === "wifi" ? "Wi-Fi" : root.page === "bluetooth" ? "Bluetooth" : "Sortie audio"
+                            text: root.page === "wifi" ? "Wi-Fi" : root.page === "bluetooth" ? "Bluetooth" : "Son"
                             color: root.texte
                             font.pixelSize: Style.titre
                             font.weight: Font.DemiBold
@@ -2312,8 +2689,20 @@ PlasmoidItem {
                         }
                     }
 
+                    // Volume de chaque application en cours de lecture.
+                    Loader {
+                        id: volumesApplis
+                        Layout.fillWidth: true
+                        visible: active && item !== null && item.nombre > 0
+                        active: root.page === "audio"
+                        sourceComponent: VolumesApplis {
+                            hauteurLigne: root.hauteurLigne
+                            onAppuyeChanged: root.curseurAppuye = appuye
+                        }
+                    }
+
                     // Liste vide ou bascule coupée.
-                    Text {
+                    Texte {
                         Layout.fillWidth: true
                         visible: (root.page === "wifi" && !root.wifiActif) || (root.page === "bluetooth" && (!root.bluetoothActif || listeAppareils.contentHeight === 0))
                         text: root.page === "wifi" ? "Wi-Fi désactivé" : !root.bluetoothActif ? "Bluetooth désactivé"
@@ -2322,6 +2711,126 @@ PlasmoidItem {
                         font.pixelSize: Style.corps
                         horizontalAlignment: Text.AlignHCenter
                     }
+                }
+            }
+        }
+
+        // --- Contenu des bulles au repos, au-dessus de l'îlot : il suit chaque bulle, panneau ouvert à côté compris ---
+        Item {
+            id: contenuBulles
+            y: root.hautContenu
+            width: fenetre.width
+            height: root.hauteurPilule
+            // Bulles à côté du panneau ouvert : clic (sous leurs icônes, qui gardent le leur).
+            Repeater {
+                model: 3
+                Item {
+                    id: zoneVoisine
+                    required property int index
+                    readonly property bool active: root.separe && root.bulle !== index
+                    readonly property rect zone: fondBarre.zone(index)
+                    x: zone.x
+                    width: zone.width
+                    height: parent.height
+                    enabled: active
+                    TapHandler {
+                        enabled: zoneVoisine.active
+                        onTapped: root.ouvrirBulle(zoneVoisine.index)
+                    }
+                }
+            }
+            // Contenu de la pilule : absorbé par la barre étendue, rendu au retour.
+            Item {
+                id: contenuPilule
+                Component.onCompleted: root.pilule = contenuPilule      // ancre des menus
+                opacity: Math.max(0, 1 - 2 * fondBarre.progres)
+                x: Math.round((parent.width - width) / 2)
+                width: root.largeurCible
+                height: root.hauteurPilule
+                Replie {
+                    id: contenuReplie
+                    x: -contenuPilule.x         // abscisses des bulles : celles de la fenêtre
+                    width: fenetre.width
+                    height: parent.height
+                }
+            }
+            // Horloge commune : la même en pilule et en barre étendue, au centre de l'écran ; ne bouge ni ne
+            // s'efface pendant l'étalement. Cachée pendant une activité, une notification, ou quand sa bulle est dépliée.
+            Texte {
+                id: horlogeCommune
+                // Dans la bulle du centre, l'heure se décale pour la date (et le minuteur) ; en barre étendue, elle revient
+                // au milieu de l'écran.
+                x: Math.round(fondBarre.centre1 - width / 2
+                              + (8 + dateCentre.width + (root.minuteur.actif ? puceMinuteur.width + 12 : 0)) / 2
+                                * Math.max(0, 1 - fondBarre.progres))
+                scale: 1 - 0.1 * bousculade.tasses.y * fondBarre.libre
+                y: Math.round((root.hauteurPilule - height) / 2)
+                text: Qt.formatTime(root.maintenant, "HH:mm")
+                color: root.texte
+                font.pixelSize: Style.corps
+                font.weight: Font.DemiBold
+                opacity: root.reposVisible(1) ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Style.rapide
+                    }
+                }
+            }
+
+            // Date du jour, avant l'heure ; en barre étendue, elle est déjà à droite.
+            Texte {
+                id: dateCentre
+                x: horlogeCommune.x - 8 - width
+                y: horlogeCommune.y
+                scale: horlogeCommune.scale
+                text: root.dateCourte
+                color: root.texteDoux
+                font.pixelSize: Style.corps
+                opacity: horlogeCommune.opacity * Math.max(0, 1 - 2 * fondBarre.progres)
+                visible: opacity > 0
+            }
+
+            // Minuteur en cours : anneau et décompte à gauche de l'heure, en pilule comme en barre étendue.
+            Row {
+                id: puceMinuteur
+                visible: root.minuteur.actif && opacity > 0
+                x: horlogeCommune.x - (8 + dateCentre.width) * Math.max(0, 1 - fondBarre.progres) - 12 - width
+                height: root.hauteurPilule
+                spacing: 6
+                opacity: horlogeCommune.opacity
+                Anneau {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14
+                    height: 14
+                    epaisseur: 2.5
+                    valeur: root.minuteur.progres
+                    couleur: root.minuteur.pause ? root.texteDoux : Style.orange
+                }
+                Texte {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.minuteur.texte
+                    color: root.minuteur.pause ? root.texteDoux : root.texte
+                    font.pixelSize: Style.corps
+                    font.features: { "tnum": 1 }
+                }
+                TapHandler {
+                    margin: 4
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: root.ouvrirBulle(1)
+                }
+            }
+        }
+        // Appui sur une bulle, icônes comprises : au-dessus d'elles (elles gardent l'appui pour elles), en prise
+        // passive, qui ne gêne aucun clic.
+        Item {
+            anchors.fill: parent
+            PointHandler {
+                acceptedButtons: Qt.LeftButton
+                onActiveChanged: {
+                    const i = active && point.position.y <= root.ecartHaut + root.hauteurPilule && (!root.deplie || root.separe)
+                        ? fondBarre.bulleSous(point.position.x) : -1;
+                    root.bulleAppuyee = root.separe && i === root.bulle ? -1 : i;
                 }
             }
         }
@@ -2392,7 +2901,19 @@ PlasmoidItem {
         }
     }
     onHeightChanged: Qt.callLater(masquerFondPanneau)
+    // Panneau de Plasma vide, sans place réservée : il laisse passer la souris vers les fenêtres montées derrière
+    // lui, sauf en mode édition de Plasma.
+    readonly property bool panneauTraverse: !(Plasmoid.containment && Plasmoid.containment.corona && Plasmoid.containment.corona.editMode)
+    onPanneauTraverseChanged: traverserPanneau(panneauTraverse)
+    Window.onWindowChanged: traverserPanneau(panneauTraverse)
+    function traverserPanneau(oui) {
+        const p = root.Window.window;
+        if (p) {
+            p.flags = oui ? p.flags | Qt.WindowTransparentForInput : p.flags & ~Qt.WindowTransparentForInput;
+        }
+    }
     Component.onDestruction: {
+        traverserPanneau(false);
         fondMasque = false;
         if (zoneNotifItem && conteneurTray) {
             zoneNotifItem.parent = conteneurTray;

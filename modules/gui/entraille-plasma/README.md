@@ -10,7 +10,7 @@ Thème Plasma **Entraille** : fonds des panneaux, du dock, des menus et popups d
 - Popups : matière commune du thème (`matiere` de `entraille-variables`). Opaque : quasi opaques
   (`opacite_popups`, 97 %) ; transparent : teinte à `matiere_opacite`, sans flou ; verre et aquarelle : teinte à
   `matiere_opacite` et flou de KWin derrière (`plasmarc`, `@@matiere:floue@@` ; un popup ne peut pas afficher le
-  fond d'écran, l'aquarelle s'y replie sur le verre). Jamais de contraste.
+  fond d'écran, l'aquarelle s'y replie sur le verre). Verre dégradé : même fondu haut → bas que les autres surfaces. Jamais de contraste.
 - Panneaux (barre du haut, dock) : fond SVG opaque, mais jamais visible ni flouté : l'îlot et le dock passent
   leur panneau en « sans fond » et dessinent eux-mêmes leur matière.
 - Gestionnaire de tâches : aucun fond clair derrière les icônes des applis ouvertes (`widgets/tasks.svg` vide).

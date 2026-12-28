@@ -12,13 +12,15 @@ pub enum Tab {
     Pilule,
     Dock,
     Spotlight,
+    /// Disposition des écrans (kscreen-doctor), pas un réglage du thème.
+    Ecrans,
     /// Pilule ⚙️ : ouvre le panneau Réglages de l'app, jamais l'onglet affiché.
     Settings,
 }
 
 impl Tab {
     /// Onglets de la barre principale (Réglages a sa pilule en bas à gauche).
-    pub const ALL: [Tab; 4] = [Tab::General, Tab::Pilule, Tab::Dock, Tab::Spotlight];
+    pub const ALL: [Tab; 5] = [Tab::General, Tab::Pilule, Tab::Dock, Tab::Spotlight, Tab::Ecrans];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -26,6 +28,7 @@ impl Tab {
             Tab::Pilule => t!("Pilule", "Pill"),
             Tab::Dock => "Dock",
             Tab::Spotlight => "Spotlight",
+            Tab::Ecrans => t!("Écrans", "Screens"),
             Tab::Settings => t!("Réglages", "Settings"),
         }
     }
@@ -37,6 +40,7 @@ impl Tab {
             Tab::Pilule => "pilule",
             Tab::Dock => "dock",
             Tab::Spotlight => "spotlight",
+            Tab::Ecrans => "ecrans",
             Tab::Settings => "settings",
         }
     }
@@ -58,6 +62,8 @@ pub struct VisceralApp {
     prefs_dirty: Option<std::time::Instant>,
     /// Matière de la fenêtre pendant que l'app tourne (synchro, flou du système, fond d'écran).
     matiere: crate::matiere::Matiere,
+    /// Onglet Écrans (disposition lue et modifiée).
+    ecrans: tabs::ecrans::Ecrans,
 }
 
 impl VisceralApp {
@@ -76,6 +82,7 @@ impl VisceralApp {
             prefs,
             prefs_dirty: None,
             matiere: Default::default(),
+            ecrans: Default::default(),
         };
         // Développement, avec VISCERAL_CAPTURE : onglet (VISCERAL_CAPTURE_TAB=<clé>), section ouverte
         // (VISCERAL_CAPTURE_SECTION=<n>) et
@@ -127,6 +134,7 @@ impl eframe::App for VisceralApp {
         egui::CentralPanel::no_frame().frame(bg.inner_margin(margin)).show(ui, |ui| match current {
             // Les Réglages sont un panneau superposé (pilule ⚙️), jamais l'onglet affiché.
             Tab::Settings => {}
+            Tab::Ecrans => tabs::ecrans::show(ui, &mut self.ecrans, theme::rgb(self.prefs.theme.palette().accent)),
             tab => tabs::show(ui, tab, &mut self.tabs, &mut self.store, &mut self.applier),
         });
 

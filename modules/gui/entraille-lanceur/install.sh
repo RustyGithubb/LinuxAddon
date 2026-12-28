@@ -15,8 +15,8 @@ script() { "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluat
 RENDU="$(mktemp -d)"
 trap 'rm -rf "$RENDU"' EXIT
 cp -r "$ICI/$ID" "$RENDU/$ID"
-# Fichiers partagés du thème (entraille-variables) : matière du fond (Matiere.qml), son ombre (ombre.frag.qsb) et fond d'écran.
-cp "$ICI/../entraille-variables/qml/Matiere.qml" "$ICI/../entraille-variables/qml/fond-ecran.sh" \
+# Fichiers partagés du thème (entraille-variables) : matière du fond (Matiere.qml), son ombre (ombre.frag.qsb), fond d'écran et ressort (Ressort.qml).
+cp "$ICI/../entraille-variables/qml/Matiere.qml" "$ICI/../entraille-variables/qml/fond-ecran.sh" "$ICI/../entraille-variables/qml/Ressort.qml" "$ICI/../entraille-variables/qml/Texte.qml" \
     "$ICI/../entraille-variables/qml/ombre.frag.qsb" "$RENDU/$ID/contents/ui/"
 python3 "$ICI/../entraille-variables/theme.py" rendre "$RENDU"
 if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$ID" ]]; then

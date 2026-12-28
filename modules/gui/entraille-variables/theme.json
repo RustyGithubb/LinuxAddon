@@ -62,6 +62,8 @@
   "matiere": {
     "matiere": "opaque",
     "matiere_opacite": 0.6,
+    "matiere_opacite_haut": 0.75,
+    "matiere_opacite_bas": 0.25,
     "matiere_flou": 3,
     "matiere_saturation": 0.3
   },
@@ -105,11 +107,12 @@
     "duree_fondu": 260,
     "duree_ressort": 420,
     "largeur_ilot": 440,
-    "hauteur_pilule": 28,
+    "hauteur_pilule": 36,
     "ecart_haut": 5,
     "marge_pilule": 16,
     "marge_depliee": 22,
     "zoom_pilule": 1.04,
+    "elasticite_pilule": 0.5,
     "delai_repli": 300,
     "delai_fermeture_hub": 1200,
     "glissement_pages": 48,
@@ -120,7 +123,7 @@
     "seuil_faible_2": 10,
     "seuil_faible_3": 5,
     "duree_notif": 5000,
-    "hauteur_notif": 72,
+    "hauteur_notif": 88,
     "format_date_pilule": "ddd d MMM",
     "format_date_deplie": "dddd d MMMM",
     "lignes_max": 6,
@@ -129,9 +132,17 @@
     "icone_curseur": 0.495,
     "barre_etendue": true,
     "bouton_musique": true,
-    "icones_arriere_plan": true
+    "ranger_plein_ecran": true,
+    "ilot_ecrans": "principal",
+    "icones_arriere_plan": true,
+    "quotas_claude": true,
+    "etagere_ilot": true,
+    "codes_notif": true,
+    "accent_fond_ecran": false,
+    "onde_sonore": false
   },
   "dock": {
+    "dock_ecrans": "principal",
     "vague_dock": 1.7,
     "temps_suivi_dock": 0.12,
     "temps_apparition_dock": 0.18,
@@ -181,7 +192,8 @@
     "alim_veille": true,
     "alim_deconnexion": true,
     "alim_redemarrer": true,
-    "alim_eteindre": true
+    "alim_eteindre": true,
+    "largeur_alt_tab": 220
   },
   "plasma": {
     "opacite_popups": 0.97
