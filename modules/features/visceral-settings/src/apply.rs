@@ -21,20 +21,25 @@ const ORDER: &[&str] = &[
     "entraille-ilot",
     "entraille-dock",
     "entraille-lanceur",
+    "entraille-presse-papiers",
+    "entraille-alt-tab",
     "entraille-verrouillage",
+    "entraille-deconnexion",
+    "entraille-chargement",
     "entraille-fenetres",
     "entraille-decoration",
+    "entraille-konsole",
 ];
 
 /// Widgets de Plasma : pris en compte au redémarrage de plasmashell seulement.
-const PLASMA: &[&str] = &["entraille-ilot", "entraille-dock", "entraille-lanceur"];
+const PLASMA: &[&str] = &["entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-presse-papiers"];
 
 /// Jamais lancés par l'app : remplacement de la décoration active (Aurorae).
 const MANUAL: &[&str] = &["entraille-fenetres"];
 
-/// Peuvent demander sudo (greffons copiés dans /usr : décoration native, verre) : mot de passe par la
-/// fenêtre de KDE ; le verre ne le demande que si son greffon a changé.
-const SUDO: &[&str] = &["entraille-decoration", "entraille-verre"];
+/// Peuvent demander sudo (greffons copiés dans /usr : décoration native, verre, Konsole) : mot de passe par la
+/// fenêtre de KDE, demandé seulement si le greffon a changé.
+const SUDO: &[&str] = &["entraille-decoration", "entraille-verre", "entraille-konsole"];
 
 /// Fenêtre de mot de passe de KDE (paquet ksshaskpass).
 const ASKPASS: &str = "/usr/bin/ksshaskpass";
@@ -181,6 +186,11 @@ mod tests {
         let p = Plan::new(&["entraille-gtk", "entraille-animations"]);
         assert!(!p.restart_plasma && !p.needs_confirm() && !p.sudo);
         assert!(std::path::Path::new(ASKPASS).exists(), "ksshaskpass absent");
+        // Un module cité par un réglage mais absent d'ORDER ne serait jamais réinstallé, sans erreur.
+        let store = crate::store::Store::load();
+        for m in crate::schema::modules_for(&store.keys().collect::<Vec<_>>()) {
+            assert!(ORDER.contains(&m), "{m} absent d'ORDER");
+        }
         for m in ORDER {
             assert!(module_dir(m).join("install.sh").exists(), "{m}");
         }

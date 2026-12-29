@@ -317,7 +317,6 @@ Item {
 
         // ── Bloc du bas : avatar, nom, champ ──
         ColumnLayout {
-            id: bloc
             anchors.horizontalCenter: parent.horizontalCenter
             // Avatar, nom et champ centrés aux deux tiers de la hauteur, depuis le haut (le message et les
             // médias en dessous ne comptent pas) ; monte de 12 px en apparaissant.
@@ -435,7 +434,6 @@ Item {
 
                 // Flèche « valider »
                 Rectangle {
-                    id: fleche
                     anchors.right: parent.right
                     anchors.rightMargin: 5
                     anchors.verticalCenter: parent.verticalCenter
@@ -503,9 +501,6 @@ Item {
             }
         }
 
-        // ── Boutons centrés en bas, DA des boutons de fenêtre (decoration Entraille) : disque plein,
-        //    liseré sombre, symbole en teinte foncée du disque, couleur « glyphe » sur tous dès que l'un est survolé, plus foncé
-        //    à l'appui. Rouge : éteindre (deuxième clic pour confirmer, anneau qui pulse). Orange : changer d'utilisateur.
         // ── En haut à droite : Wi-Fi et batterie, comme dans la pilule de l'îlot : icône de la
         //    connexion (force du signal, filaire ou déconnecté), pile dessinée (vert en charge, rouge à
         //    20 % ou moins).
@@ -534,6 +529,9 @@ Item {
             }
         }
 
+        // ── Boutons centrés en bas, DA des boutons de fenêtre (decoration Entraille) : disque plein,
+        //    liseré sombre, symbole en teinte foncée du disque, couleur « glyphe » sur tous dès que l'un est survolé, plus foncé
+        //    à l'appui. Rouge : éteindre (deuxième clic pour confirmer, anneau qui pulse). Orange : changer d'utilisateur.
         Row {
             id: boutons
             property bool survol: false
@@ -642,6 +640,7 @@ Item {
             }
         }
 
+        // Repère ci-dessous : apercu.sh y insère le code des captures.
         // APERCU
     }
 

@@ -602,6 +602,7 @@ PlasmoidItem {
                     id: nom
                     anchors.centerIn: parent
                     text: tache.model.display || ""
+                    textFormat: Text.PlainText      // titre de fenêtre : balises jamais interprétées
                     color: Kirigami.Theme.textColor
                     font.pixelSize: 12
                 }
@@ -1270,7 +1271,6 @@ PlasmoidItem {
 
                             // Contenu de la carte ; le flou n'est calculé que pendant l'animation.
                             Item {
-                                id: carte
                                 anchors.fill: parent
                                 layer.enabled: apercu.flou > 0.001
                                 layer.effect: MultiEffect {
@@ -1404,6 +1404,7 @@ PlasmoidItem {
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 6; bottomMargin: 5 }
                                     height: 15
                                     text: apercu.modelData.reduite ? apercu.modelData.titre + "  (réduite)" : apercu.modelData.titre
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideRight
                                     horizontalAlignment: Text.AlignHCenter
                                     color: apercu.modelData.active || apercu.survole ? Kirigami.Theme.textColor

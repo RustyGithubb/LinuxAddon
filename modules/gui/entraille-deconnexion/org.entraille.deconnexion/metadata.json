@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Dorian" } ],
+        "Category": "",
+        "Description": "Thème global Entraille : écran de déconnexion et valeurs par défaut du thème",
+        "Id": "org.entraille.deconnexion",
+        "License": "GPL-2.0-or-later",
+        "Name": "Entraille",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

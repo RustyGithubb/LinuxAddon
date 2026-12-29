@@ -9,7 +9,6 @@ Rectangle {
     property int hauteurCases: 1
     property real cote: 68
     property real ecart: 12
-    readonly property alias survolee: zone.containsMouse
     signal active()
     Layout.columnSpan: largeurCases
     Layout.rowSpan: hauteurCases

@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Dorian" } ],
+        "Category": "",
+        "Description": "Écran de chargement du thème Entraille",
+        "Id": "org.entraille.chargement",
+        "License": "GPL-2.0-or-later",
+        "Name": "Entraille (écran de chargement)",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

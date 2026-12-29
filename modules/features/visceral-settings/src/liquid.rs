@@ -151,11 +151,8 @@ impl Liquid {
             let color = fill.gamma_multiply((anim.opacity * alpha).clamp(0.0, 1.0));
             ui.painter().set(self.slot, Shape::rect_filled(r, CornerRadius::same(rr), color));
         }
-        let en_mouvement = if anim.curve == Curve::Ressort && state.from.is_some() && state.to.is_some() {
-            !ressorts(&state, now, &anim).2
-        } else {
-            progress(&state, now, &anim) < 1.0
-        };
+        let en_mouvement =
+            if anim.curve == Curve::Ressort && state.from.is_some() && state.to.is_some() { !ressorts(&state, now, &anim).2 } else { progress(&state, now, &anim) < 1.0 };
         if en_mouvement {
             ctx.request_repaint();
         }

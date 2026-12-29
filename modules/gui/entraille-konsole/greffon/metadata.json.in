@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "Entraille",
+        "Description": "Barre d'outils et boutons de fenêtre fusionnés",
+        "Version": "@VERSION_KONSOLE@"
+    }
+}

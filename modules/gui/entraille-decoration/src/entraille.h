@@ -26,10 +26,12 @@ public:
 
 private:
     void majGeometrie();
+    bool fusionnee() const;
     void majOmbre();
     void majContour();
 
     KDecoration3::DecorationButtonGroup *m_droite = nullptr;
+    bool m_fusionnee = false;   // la fenêtre dessine elle-même ses boutons
 };
 
 class Bouton : public KDecoration3::DecorationButton

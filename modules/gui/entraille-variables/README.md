@@ -25,7 +25,7 @@ dock, lanceur). Base de la future interface de réglage du thème.
   En aquarelle, `qml/fond-ecran.sh <écran>` donne le fond du bureau de l'écran de Plasma indiqué (activité en
   cours) ; `Matiere.qml` lui passe sa propriété `ecran` (`Plasmoid.containment.screen` dans le dock et le lanceur).
 - **Ressort** : `qml/Ressort.qml`, mouvement commun (`cible` → `valeur`), copié comme `Matiere.qml` par les
-  modules qui l'utilisent (`entraille-ilot`, `entraille-dock`, `entraille-lanceur`, `entraille-verrouillage`). Il garde sa vitesse quand la cible change en route, ne tourne
+  modules qui l'utilisent (`entraille-ilot`, `entraille-dock`, `entraille-lanceur`, `entraille-verrouillage`, `entraille-deconnexion`). Il garde sa vitesse quand la cible change en route, ne tourne
   que pendant le mouvement et saute à la cible si les animations de KDE sont coupées. Réglages : `reponse` (ms),
   `amortissement` (1 = sans rebond), `seuil`. Banc d'essai : `qml-qt6 banc/ressort.qml` (clic ou Espace),
   mesures avec `-- auto`.
@@ -55,7 +55,7 @@ theme.py rendre <dossier>     # remplace les @@…@@ sur place
 - Sans `sudo`. Dépendance : `python3`.
 - Requis par : entraille-couleurs, entraille-fenetres, entraille-decoration, entraille-plasma,
   entraille-kvantum, entraille-gtk, entraille-firefox, entraille-animations, entraille-ilot, entraille-dock,
-  entraille-lanceur (ils lisent `theme.py` dans ce dossier ; sans `~/.config/entraille/theme.json`, ils
+  entraille-lanceur, entraille-deconnexion, entraille-chargement, entraille-konsole (ils lisent `theme.py` dans ce dossier ; sans `~/.config/entraille/theme.json`, ils
   prennent les valeurs de référence).
 
 ## Fichiers touchés

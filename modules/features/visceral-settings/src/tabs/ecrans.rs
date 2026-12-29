@@ -234,22 +234,21 @@ fn apercu(ui: &mut egui::Ui, s: &mut Ecrans, accent: Color32, h: f32) {
         if r.clicked() || r.drag_started() {
             s.choisi = i;
         }
-        if r.drag_started() {
-            if let Some(pt) = r.interact_pointer_pos() {
-                let logique = ((pt - vue.origine) / vue.echelle).to_pos2();
-                s.glisse = Some(Glisse { index: i, decalage: logique - s.edition[i].rect().min, vue });
-            }
+        if r.drag_started()
+            && let Some(pt) = r.interact_pointer_pos()
+        {
+            let logique = ((pt - vue.origine) / vue.echelle).to_pos2();
+            s.glisse = Some(Glisse { index: i, decalage: logique - s.edition[i].rect().min, vue });
         }
-        if r.dragged() {
-            if let (Some(g), Some(pt)) = (&s.glisse, r.interact_pointer_pos()) {
-                if g.index == i {
-                    let logique = ((pt - g.vue.origine) / g.vue.echelle).to_pos2();
-                    let voulu = Rect::from_min_size(logique - g.decalage, s.edition[i].rect().size());
-                    let place = ecrans::aimanter(voulu, &s.autres(i), AIMANT / g.vue.echelle);
-                    s.edition[i].x = place.left().round() as i32;
-                    s.edition[i].y = place.top().round() as i32;
-                }
-            }
+        if r.dragged()
+            && let (Some(g), Some(pt)) = (&s.glisse, r.interact_pointer_pos())
+            && g.index == i
+        {
+            let logique = ((pt - g.vue.origine) / g.vue.echelle).to_pos2();
+            let voulu = Rect::from_min_size(logique - g.decalage, s.edition[i].rect().size());
+            let place = ecrans::aimanter(voulu, &s.autres(i), AIMANT / g.vue.echelle);
+            s.edition[i].x = place.left().round() as i32;
+            s.edition[i].y = place.top().round() as i32;
         }
         if r.drag_stopped() {
             s.glisse = None;
@@ -322,10 +321,11 @@ fn reglages(ui: &mut egui::Ui, s: &mut Ecrans, accent: Color32) {
             s.edition[i].y = 0;
         }
         s.edition[i].active = actif;
-        if !actif && e.priorite == 1 {
-            if let Some(autre) = s.edition.iter().find(|x| x.active).map(|x| x.nom.clone()) {
-                ecrans::definir_principal(&mut s.edition, &autre);
-            }
+        if !actif
+            && e.priorite == 1
+            && let Some(autre) = s.edition.iter().find(|x| x.active).map(|x| x.nom.clone())
+        {
+            ecrans::definir_principal(&mut s.edition, &autre);
         }
         s.recoller(i);
     }
@@ -356,11 +356,12 @@ fn reglages(ui: &mut egui::Ui, s: &mut Ecrans, accent: Color32) {
     ligne(ui, t!("Résolution", "Resolution"), "", |ui| {
         egui::ComboBox::from_id_salt(("ecran_res", &e.nom)).selected_text(nom_res(lc, hc)).width(230.0).show_ui(ui, |ui| {
             for (w, h) in e.resolutions() {
-                if ui.selectable_label((w, h) == (lc, hc), nom_res(w, h)).clicked() && (w, h) != (lc, hc) {
-                    if let Some(m) = e.frequences(w, h).first() {
-                        s.edition[i].mode = m.id.clone();
-                        changement = true;
-                    }
+                if ui.selectable_label((w, h) == (lc, hc), nom_res(w, h)).clicked()
+                    && (w, h) != (lc, hc)
+                    && let Some(m) = e.frequences(w, h).first()
+                {
+                    s.edition[i].mode = m.id.clone();
+                    changement = true;
                 }
             }
         });
@@ -475,11 +476,12 @@ fn suivre(ctx: &egui::Context, s: &mut Ecrans) {
         }
         Phase::Retour => {
             if let Some(r) = s.resultat() {
+                s.phase = Phase::Repos;
+                s.recharger();
+                // Après la relecture, qui efface l'erreur précédente.
                 if let Err(e) = r {
                     s.erreur = Some(tf!("Retour impossible : {e}", "Revert failed: {e}"));
                 }
-                s.phase = Phase::Repos;
-                s.recharger();
             }
             ctx.request_repaint_after(Duration::from_millis(100));
         }

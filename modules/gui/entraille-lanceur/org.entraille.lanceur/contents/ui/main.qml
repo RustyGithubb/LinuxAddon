@@ -816,7 +816,6 @@ PlasmoidItem {
                         // Ronds d'alimentation (DA de l'écran de verrouillage et des boutons de fenêtre) : symbole
                         // fin, discret au repos, net au survol de la rangée.
                         Row {
-                            id: ronds
                             Layout.alignment: Qt.AlignVCenter
                             spacing: 12
                             Repeater {

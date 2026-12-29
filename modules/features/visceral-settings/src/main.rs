@@ -9,6 +9,9 @@ mod app;
 mod apply;
 mod ecrans;
 mod liquid;
+// Fichier partagé tel quel entre les apps egui : gardé identique à ses copies, style compris.
+#[rustfmt::skip]
+#[allow(clippy::derivable_impls, clippy::collapsible_if, clippy::type_complexity)]
 mod matiere;
 mod overlay;
 mod prefs;

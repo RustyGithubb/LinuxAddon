@@ -81,12 +81,8 @@ impl Backdrop {
         self.closing.is_some() && self.progress() <= 0.0
     }
 
-    /// Dessine le fond ; renvoie (avancement du fondu 0..1, clic sur le fond).
-    pub fn show(&mut self, ctx: &egui::Context, id: &str) -> (f32, bool) {
-        self.show_in(ctx, id, egui::Order::Tooltip)
-    }
-
-    /// Même fond, à un autre niveau (Réglages : leurs listes déroulantes passent devant).
+    /// Dessine le fond au niveau `order` (Réglages : leurs listes déroulantes passent devant) ;
+    /// renvoie (avancement du fondu 0..1, clic sur le fond).
     pub fn show_in(&mut self, ctx: &egui::Context, id: &str, order: egui::Order) -> (f32, bool) {
         let screen = ctx.content_rect();
         if let Some(img) = self.shot.lock().ok().and_then(|mut s| s.take()) {

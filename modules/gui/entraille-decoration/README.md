@@ -17,6 +17,8 @@ contenu compris**.
   `entraille-variables`), lue pendant que KWin tourne dans `~/.config/entraille/decoration.conf` (écrit par
   `install.sh`) et relue à chaque rechargement de KWin : un changement d'ombre s'applique aux fenêtres tout de
   suite, sans recompiler ni sudo. Le greffon n'est recopié (sudo) que si son empreinte a changé.
+- Fenêtre « fusionnée » (`entraille-konsole`) : si le titre contient la marque invisible U+2060, la fenêtre dessine elle-même
+  ses boutons ; la barre de titre disparaît, les coins, le contour, l'ombre et le redimensionnement restent.
 - Pas de bordures visibles : redimensionnement par une zone invisible de 5 px autour de la fenêtre.
 
 ## Construction

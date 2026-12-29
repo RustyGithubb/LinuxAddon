@@ -30,9 +30,8 @@ Item {
     readonly property vector3d tasses: Qt.vector3d(tasse0.valeur, tasse1.valeur, tasse2.valeur)           // 0 à 1
     readonly property vector3d gonfles: Qt.vector3d(gonfle0.valeur, gonfle1.valeur, gonfle2.valeur)       // 0 à 1
     readonly property vector3d pousses: Qt.vector3d(pousse0.valeur, pousse1.valeur, pousse2.valeur)       // px
-    readonly property bool enMouvement: gonfle0.running || gonfle1.running || gonfle2.running
-        || tasse0.running || tasse1.running || tasse2.running || pousse0.running || pousse1.running || pousse2.running
 
+    // Déplacement visé d'une bulle : elle s'écarte de celle qui est survolée, un peu moins si on la presse.
     function poussee(i) {
         return survol < 0 ? 0 : Math.sign(i - survol) * (etirement / 2 - (ecrasee >= 0 ? 4 : 0));
     }

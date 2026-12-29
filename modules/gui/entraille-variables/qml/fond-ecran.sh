@@ -1,8 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Chemin de l'image du fond d'écran Plasma en cours (matière « aquarelle » : îlot, Matiere.qml).
 # Argument facultatif : numéro d'écran de Plasma (`Plasmoid.containment.screen`) → fond du bureau de cet
 # écran pour l'activité en cours. Sans argument, ou bureau sans image : premier fond trouvé, sinon celui du
 # thème global ; un paquet de fond d'écran (dossier) donne sa plus grande image.
+# Pas de « set -e » : chaque recherche peut échouer, la suivante prend le relais ; rien trouvé = rien affiché.
 f="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 i=""
 if [[ "${1:-}" =~ ^[0-9]+$ ]]; then

@@ -5,10 +5,8 @@ Rectangle {
     id: bouton
     property string texte: ""
     signal active()
-    width: libelle.implicitWidth + 24
-    height: Style.rondMoyen
-    implicitWidth: width
-    implicitHeight: height
+    implicitWidth: libelle.implicitWidth + 24
+    implicitHeight: Style.rondMoyen
     radius: height / 2
     color: survol.hovered ? Style.controleSurvol : Style.controle
     Texte {

@@ -8,7 +8,7 @@ Column {
     id: liste
     property int lignesMax: 4
     property real hauteurLigne: 44
-    property bool appuye: false
+    property bool appuye: false         // un curseur est en cours de glissé : l'îlot reste ouvert
     readonly property int nombre: vue.count
     spacing: Style.espaceGroupe
 

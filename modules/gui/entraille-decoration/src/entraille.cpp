@@ -164,7 +164,11 @@ bool Decoration::init()
         update();
     });
     connect(w, &KDecoration3::DecoratedWindow::captionChanged, this, [this] {
-        update(titleBar());
+        if (fusionnee() != m_fusionnee) {
+            majGeometrie();
+        } else {
+            update(titleBar());
+        }
     });
 
     // KWin rechargé (install.sh, Visceral Settings) : ombre relue.
@@ -183,13 +187,20 @@ void Decoration::majGeometrie()
     auto *w = window();
     const bool maxi = w->isMaximized();
 
-    setBorders(QMarginsF(0, HAUTEUR, 0, 0));
+    // Fenêtre qui dessine elle-même ses boutons (entraille-konsole) : pas de barre de titre ; coins, contour, ombre et
+    // bords de redimensionnement gardés.
+    m_fusionnee = fusionnee();
+    const qreal hauteur = m_fusionnee ? 0 : HAUTEUR;
+    setBorders(QMarginsF(0, hauteur, 0, 0));
     setResizeOnlyBorders(maxi ? QMarginsF() : QMarginsF(POIGNEE, POIGNEE, POIGNEE, POIGNEE));
-    setTitleBar(QRectF(0, 0, w->width(), HAUTEUR));
+    setTitleBar(QRectF(0, 0, w->width(), hauteur));
     setBorderRadius(maxi ? KDecoration3::BorderRadius() : KDecoration3::BorderRadius(RAYON));
     majContour();
 
     if (m_droite) {
+        for (auto *b : m_droite->buttons()) {
+            b->setVisible(!m_fusionnee);
+        }
         m_droite->setPos(QPointF(w->width() - MARGE - m_droite->geometry().width(), (HAUTEUR - BOUTON) / 2));
     }
     update();
@@ -211,6 +222,11 @@ void Decoration::majOmbre()
     setShadow(ombre(window()->isActive()));
 }
 
+bool Decoration::fusionnee() const
+{
+    return window()->caption().contains(QChar(0x2060));   // marque invisible posée par la fenêtre dans son titre
+}
+
 bool Decoration::survolBoutons() const
 {
     if (!m_droite) {
@@ -226,6 +242,9 @@ bool Decoration::survolBoutons() const
 
 void Decoration::paint(QPainter *painter, const QRectF &repaintArea)
 {
+    if (m_fusionnee) {
+        return;
+    }
     auto *w = window();
     const bool actif = w->isActive();
     const bool maxi = w->isMaximized();

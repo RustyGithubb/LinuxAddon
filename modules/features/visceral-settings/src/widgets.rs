@@ -86,12 +86,10 @@ pub fn side_label(ui: &mut egui::Ui, text: &str) {
     ui.add_space(4.0);
 }
 
-/// Ton d'un élément de liste : normal, en alerte (problème : fond rouge) ou éteint
-/// (arrêté, coupé : fond plus sombre, texte estompé).
+/// Ton d'un élément de liste : normal ou éteint (coupé : fond plus sombre, texte estompé).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     Normal,
-    Alert,
     Off,
 }
 
@@ -100,7 +98,6 @@ impl Tone {
     pub fn fill(self, selected: bool) -> egui::Color32 {
         match self {
             Tone::Normal => theme::gray(if selected { 0x26 } else { 0x1C }),
-            Tone::Alert => theme::blend(theme::gray(0x1C), theme::DANGER(), if selected { 0.42 } else { 0.28 }),
             // Éteint : « creusé » dans le panneau (couleur du fond de la fenêtre), avec un contour.
             Tone::Off => {
                 if selected {
@@ -116,7 +113,6 @@ impl Tone {
     pub fn text(self, selected: bool) -> egui::Color32 {
         match self {
             Tone::Off if !selected => theme::TEXT_FAINT(),
-            Tone::Alert => theme::TEXT(),
             _ if selected => theme::TEXT(),
             _ => theme::TEXT_MUTED(),
         }
@@ -185,86 +181,9 @@ pub fn pane_title(ui: &mut egui::Ui, title: &str, right: impl FnOnce(&mut egui::
     ui.add_space(8.0);
 }
 
-/// Élément de liste (carte arrondie). Le sélectionné est surligné ; en alerte, fond rouge et
-/// liseré rouge à gauche ; éteint, fond plus sombre. Renvoie la réponse au clic.
-pub fn list_item(ui: &mut egui::Ui, selected: bool, tone: Tone, body: impl FnOnce(&mut egui::Ui)) -> egui::Response {
-    let fill = tone.fill(selected);
-    let bar = (tone == Tone::Alert).then(theme::DANGER);
-    let stroke = if tone == Tone::Off { Stroke::new(1.0, theme::BORDER()) } else { Stroke::NONE };
-    let out = egui::Frame::new().fill(fill).stroke(stroke).corner_radius(CornerRadius::same(8)).inner_margin(Margin { left: 22, right: 12, top: 8, bottom: 8 }).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        body(ui);
-    });
-    let rect = out.response.rect;
-    let resp = ui.interact(rect, ui.scope_id().with(("vs_item", rect.min.x as i32, rect.min.y as i32)), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    if let Some(c) = bar {
-        let b = egui::Rect::from_min_size(rect.min, egui::vec2(3.0, rect.height()));
-        ui.painter().rect_filled(b, CornerRadius { nw: 8, sw: 8, ne: 0, se: 0 }, c);
-    }
-    if resp.hovered() && !selected {
-        ui.painter().rect_filled(rect, CornerRadius::same(8), theme::overlay(5));
-    }
-    ui.add_space(6.0);
-    resp
-}
-
 /// Fin d'un groupe de `nav_row` : dessine la pastille liquide (couleur de WorkTable).
 pub fn nav_end(ui: &mut egui::Ui, hl: Liquid) {
     hl.end(ui, theme::gray(0x2A), 8.0);
-}
-
-/// Titre de section : police « Titres ».
-pub fn section_title(text: &str) -> RichText {
-    RichText::new(text).font(theme::title_font(15.0)).color(theme::TEXT())
-}
-
-/// Remet un champ protégé en lecture seule (édition abandonnée, ex. panneau refermé).
-pub fn reset_locked_field(ctx: &egui::Context, salt: &str) {
-    let id = egui::Id::unique(("locked_field", salt));
-    ctx.data_mut(|d| {
-        d.remove::<String>(id);
-        d.remove::<bool>(id.with("focus"));
-    });
-}
-
-/// Champ protégé : lecture seule tant qu'on n'a pas cliqué sur « Éditer » ; « Valider » (ou Entrée)
-/// garde la saisie et renvoie `true`, « Annuler » remet l'ancienne valeur. `password` masque le texte.
-pub fn locked_field(ui: &mut egui::Ui, salt: &str, label: &str, label_w: f32, value: &mut String, hint: &str, password: bool) -> bool {
-    let id = egui::Id::unique(("locked_field", salt));
-    let backup: Option<String> = ui.ctx().data(|d| d.get_temp(id));
-    let mut validated = false;
-    ui.horizontal(|ui| {
-        ui.add_sized([label_w, 24.0], egui::Label::new(RichText::new(label).color(theme::TEXT_MUTED())));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| match &backup {
-            None => {
-                if ui.button(t!("Éditer", "Edit")).clicked() {
-                    ui.ctx().data_mut(|d| {
-                        d.insert_temp(id, value.clone());
-                        d.insert_temp(id.with("focus"), true);
-                    });
-                }
-                ui.add(egui::TextEdit::singleline(value).hint_text(hint).password(password).interactive(false).desired_width(ui.available_width()));
-            }
-            Some(old) => {
-                let cancel = ui.button(t!("Annuler", "Cancel")).clicked();
-                let save = ui.button(t!("Valider", "Save")).clicked();
-                let r = ui.add(egui::TextEdit::singleline(value).hint_text(hint).desired_width(ui.available_width()));
-                // Première image en édition : le curseur est déjà dans le champ.
-                if ui.ctx().data_mut(|d| d.remove_temp::<bool>(id.with("focus"))).is_some() {
-                    r.request_focus();
-                }
-                let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if cancel {
-                    *value = old.clone();
-                    ui.ctx().data_mut(|d| d.remove::<String>(id));
-                } else if save || enter {
-                    ui.ctx().data_mut(|d| d.remove::<String>(id));
-                    validated = true;
-                }
-            }
-        });
-    });
-    validated
 }
 
 /// Sélecteur segmenté : la pastille de sélection glisse (animation liquide) d'une option à l'autre.

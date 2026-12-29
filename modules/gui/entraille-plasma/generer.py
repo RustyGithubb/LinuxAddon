@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "entraille-variables"))
 import theme  # noqa: E402  (variables du thème : module entraille-variables)
+import controles  # noqa: E402  (boutons, champs, curseurs, listes…)
 
 V = theme.charger()
 
@@ -35,11 +36,12 @@ OMBRE = round(V["ombre_taille"] * 0.75)   # taille de l'ombre des popups
 OMBRE_ALPHA = V["ombre_opacite"]
 
 FRAMES = {  # fichier : rayon des coins
-    "dialogs/background.svg": V["rayon_popup"],        # menus, popups des widgets
+    "dialogs/background.svg": V["rayon_ilot"],         # popups des widgets : coins de l'îlot déplié
     "widgets/background.svg": V["rayon_popup"],        # widgets posés sur le bureau
     "widgets/tooltip.svg": V["rayon_petit"],           # infobulles
     "widgets/panel-background.svg": V["rayon_popup"],  # dock (et panneaux flottants)
 }
+MARGE_POPUP = 16   # place entre le bord d'un popup et son contenu (coins très arrondis)
 # ---------------------------------------------------------------------------
 
 C = 8  # taille des pièces centrales
@@ -103,30 +105,41 @@ def neuf(prefixe, ox, oy, r, fond, alpha, contour=True, masque=False):
     return o, 2 * f + C
 
 
-def ombre(prefixe, ox, oy, defs):
-    """Pièces shadow-* : dessinées par KWin autour de la popup."""
+def ombre(prefixe, ox, oy, defs, r=0):
+    """Pièces shadow-* : dessinées par KWin autour de la popup.
+    r : rayon de la popup. Les pièces d'angle rentrent alors de r sous la fenêtre et l'ombre suit l'arrondi, au lieu
+    de partir de l'angle droit (vide visible avec de grands rayons). Les marges donnent à KWin la part extérieure."""
     s, o = OMBRE, []
+    q = s + r   # côté d'une pièce d'angle
     a = OMBRE_ALPHA
 
     def st():
         return "".join(f'<stop offset="{t}" stop-color="#000" stop-opacity="{a * k:.3f}"/>' for t, k in FONDU)
 
-    x = [ox, ox + s, ox + s + C]
-    y = [oy, oy + s, oy + s + C]
+    def st_angle():
+        return "".join(f'<stop offset="{(r + t * s) / q:.4f}" stop-color="#000" stop-opacity="{a * k:.3f}"/>' for t, k in FONDU)
+
+    x = [ox, ox + q, ox + q + C]
+    y = [oy, oy + q, oy + q + C]
     for j, rang in enumerate((("topleft", "top", "topright"), ("left", None, "right"),
                               ("bottomleft", "bottom", "bottomright"))):
         for i, nom in enumerate(rang):
             if nom is None:
                 continue
-            w = C if i == 1 else s
-            h = C if j == 1 else s
+            angle = i != 1 and j != 1
+            w = C if i == 1 else q if angle else s
+            h = C if j == 1 else q if angle else s
             px, py = x[i], y[j]
+            forme = f'<rect x="{px}" y="{py}" width="{w}" height="{h}" '
             gid = f"g-{prefixe}{nom}".replace("/", "")
             if i != 1 and j != 1:
-                cx = px + s if i == 0 else px
-                cy = py + s if j == 0 else py
+                cx = px + q if i == 0 else px
+                cy = py + q if j == 0 else py
                 defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" '
-                            f'r="{s}">{st()}</radialGradient>')
+                            f'r="{q}">{st_angle()}</radialGradient>')
+                if r:   # rien sous la fenêtre : l'ombre se verrait à travers une matière translucide
+                    sx, sy = (-1 if i == 0 else 1), (-1 if j == 0 else 1)
+                    forme = f'<path fill-rule="evenodd" d="M{px},{py} h{q} v{q} h-{q} Z {quart(cx, cy, r, sx, sy)}" '
             else:
                 if j == 1:
                     x1, x2 = (px + s, px) if i == 0 else (px, px + s)
@@ -136,13 +149,23 @@ def ombre(prefixe, ox, oy, defs):
                     x1 = x2 = 0
                 defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" '
                             f'x2="{x2}" y2="{y2}">{st()}</linearGradient>')
-            o.append(f'<g id="{prefixe}shadow-{nom}"><rect x="{px}" y="{py}" width="{w}" height="{h}" '
-                     f'fill="url(#{gid})"/></g>')
+            o.append(f'<g id="{prefixe}shadow-{nom}">{forme}fill="url(#{gid})"/></g>')
+    if r:
+        for i, cote in enumerate(("left", "right", "top", "bottom")):
+            w, h = (s, 2) if i < 2 else (2, s)
+            o.append(f'<rect id="{prefixe}shadow-hint-{cote}-margin" x="{ox}" y="{y[2] + q + 4}" width="{w}" '
+                     f'height="{h}" fill="#000" fill-opacity="0.001"/>')
     return o
 
 
-def fichier(r, alpha, panneau=False):
+def fichier(r, alpha, panneau=False, marge=None):
+    """marge : place laissée au contenu ; sans elle, Plasma prend le rayon."""
     defs, corps, ox = [], [], 0
+    if marge:
+        for i, cote in enumerate(("left", "right", "top", "bottom")):
+            w, h = (marge, 2) if i < 2 else (2, marge)
+            corps.append(f'<rect id="hint-{cote}-margin" x="0" y="0" width="{w}" height="{h}" '
+                         f'fill="#000" fill-opacity="0.001"/>')
     for prefixe, rayon, masque in (("", r, False), ("mask-", r, True)):
         pieces, taille = neuf(prefixe, ox, 0, rayon, FOND, alpha, masque=masque)
         corps += pieces
@@ -156,9 +179,11 @@ def fichier(r, alpha, panneau=False):
     if not panneau and OMBRE > 0:
         # Pas d'ombre KWin sur les panneaux : la barre du haut n'en a pas besoin et
         # le dock (entraille-dock) dessine la sienne, son panneau étant transparent en haut.
-        corps += ombre("", ox, 0, defs)
-    largeur = ox + 2 * OMBRE + C
-    hauteur = 2 * (2 * OMBRE + C) + 10
+        corps += ombre("", ox, 0, defs, r if marge else 0)
+    # Côtés étirés et non répétés : sinon le fondu du verre dégradé y devient une suite de petites bandes.
+    corps.append('<rect id="hint-stretch-borders" x="0" y="0" width="2" height="2" fill="#000" fill-opacity="0.001"/>')
+    largeur = ox + 2 * (OMBRE + r) + C
+    hauteur = 2 * (2 * (OMBRE + r) + C) + 10
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{largeur}" height="{hauteur}">'
             f'<defs>{"".join(defs)}</defs>{"".join(corps)}</svg>\n')
 
@@ -188,8 +213,11 @@ def main():
         for dossier, alpha in (("", OPACITE), ("translucent/", OPACITE_FLOU), ("opaque/", 1.0)):
             cible = SORTIE / dossier / chemin
             cible.parent.mkdir(parents=True, exist_ok=True)
-            cible.write_text(fichier(r, 1.0 if panneau else alpha, panneau))
+            cible.write_text(fichier(r, 1.0 if panneau else alpha, panneau,
+                                     MARGE_POPUP if chemin == "dialogs/background.svg" else None))
     (SORTIE / "widgets/tasks.svg").write_text(taches())
+    for chemin, svg in controles.fichiers(V).items():
+        (SORTIE / chemin).write_text(svg)
     print(f"Thème généré dans {SORTIE}")
 
 

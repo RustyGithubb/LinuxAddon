@@ -46,8 +46,6 @@ ShaderEffect {
     // --- Bulles au repos (abscisses, dans l'élément), aussi lues par le contenu et les clics -------------
     readonly property real milieu: width / 2
     readonly property real demiGroupe: largeurCentre / 2 + ecart + largeurCote
-    readonly property real xGauche: milieu - demiGroupe
-    readonly property real xDroite: milieu + largeurCentre / 2 + ecart
     // Bousculade : visible au repos seulement, s'efface dès que les bulles se réunissent ou s'étalent.
     readonly property real libre: 1 - avancee
     // Déplacement d'un bord de bulle (cote : -1 gauche, 1 droite).

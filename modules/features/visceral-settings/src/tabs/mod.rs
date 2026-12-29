@@ -259,10 +259,11 @@ fn row(ui: &mut egui::Ui, param: &Param, store: &mut Store) {
                     // Place du « ↺ » toujours réservée (contrôles alignés).
                     let custom = store.is_custom(key);
                     let reset = ui.add_visible(custom, egui::Button::new(RichText::new("↺").color(theme::TEXT_MUTED())).frame(false).min_size(egui::vec2(20.0, 20.0)));
-                    if custom && reset.on_hover_text(t!("Valeur de référence", "Reference value")).clicked() {
-                        if let Some(v) = store.reference(key).cloned() {
-                            store.set(key, v);
-                        }
+                    if custom
+                        && reset.on_hover_text(t!("Valeur de référence", "Reference value")).clicked()
+                        && let Some(v) = store.reference(key).cloned()
+                    {
+                        store.set(key, v);
                     }
                     if let Some(v) = control(ui, key, param.ctrl, store.get(key).cloned().unwrap_or_default()) {
                         store.set(key, v);

@@ -1,0 +1,13 @@
+// Variables du thème Entraille (module entraille-variables), remplies par install.sh.
+#pragma once
+#include <QColor>
+
+const QColor ROUGE("@@rouge@@");
+const QColor ORANGE("@@orange@@");
+const QColor VERT("@@vert@@");
+const QColor GRIS_INACTIF("@@bouton_inactif@@");
+const QColor GLYPHE("@@glyphe@@");
+constexpr qreal BORD_ALPHA = @@bord_bouton_alpha@@;
+constexpr int BOUTON = @@bouton_fenetre@@;
+constexpr int ECART = @@ecart_boutons_fenetre@@;
+constexpr int MARGE = @@marge_boutons_fenetre@@;

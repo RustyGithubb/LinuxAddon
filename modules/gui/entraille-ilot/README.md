@@ -63,6 +63,18 @@
   sinon devant la vidéo). Ni notification ni activité (volume, luminosité, batterie) pendant le plein écran ;
   la pilule revient à la sortie. Détection : `TasksModel` filtré par écran, rôle `IsFullScreen`.
 
+## Écran de déconnexion
+- Tant que l'écran de déconnexion de KDE est ouvert (service D-Bus `org.kde.LogoutPrompt`), l'îlot est rangé comme en
+  plein écran, quel que soit `ranger_plein_ecran` ; il revient si l'on annule.
+
+## Popups de la zone de notification
+- `HabillagePopups.qml` retouche les popups de KDE (volume, réseau, Bluetooth…) à leur ouverture : titre à 1,5 fois
+  `police_titre`, boutons orange (réglages), vert (garder ouvert, point visible quand c'est actif) et rouge (fermer) à droite
+  comme sur les fenêtres, boutons pleins et listes déroulantes en pilule, popup détaché de la barre (8 px) pour garder
+  ses quatre coins ronds.
+- L'en-tête vient du code de KDE, sans point d'entrée prévu : si une pièce attendue manque après une mise à jour de Plasma,
+  l'en-tête d'origine reste en place.
+
 ## Étape 2 : déploiement au clic
 - La fenêtre de l'îlot grandit vers le bas (ressort commun) ; le survol est lu sur toute la fenêtre (`survolFenetre`),
   sinon les icônes des bulles le prendraient et l'îlot se refermerait sous la souris.
@@ -183,8 +195,7 @@
   Barre unique : la fenêtre de l'îlot (largeur de l'écran × 36 px) dessine les bulles comme la barre étendue ; la zone de
   notification et le menu global y sont déplacés, rendus au panneau à la désinstallation. La barre du panneau
   ne dessine plus rien et reste toujours visible, sans réserver de place (voir « Fenêtres derrière les bulles ») : plus de changement de mode ni
-  de glissement (cause des saccades et artefacts du tiroir). Au démarrage, une barre laissée en masquage
-  automatique par l'ancien tiroir est remise toujours visible.
+  de glissement (cause des saccades et artefacts de l'ancien tiroir).
 
 ## Minuteur, quotas, étagère et ajouts (0.71)
 - **Minuteur** : « timer 10 », « timer 90s », « timer 1h30 », « timer stop » dans le lanceur (`entraille-lanceur`), ou

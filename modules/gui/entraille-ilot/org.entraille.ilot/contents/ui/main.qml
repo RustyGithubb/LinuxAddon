@@ -35,17 +35,15 @@ import org.kde.plasma.private.batterymonitor as Batterie
 import org.kde.taskmanager as TaskManager
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.clock as Horloge
+import org.kde.plasma.workspace.dbus as BusSession
 import org.kde.kquickcontrolsaddons as Outils
 
 PlasmoidItem {
     id: root
 
     // --- Réglages -------------------------------------------------------------
-    // Largeur UNIQUE de l'îlot : pilule, îlot déplié, notifications, page musique, hub et sous-pages ont
-    // toujours la même largeur (les cases du hub s'y adaptent, voir « cote »). Réglée dans theme.json.
+    // Largeur UNIQUE de l'îlot : panneaux, notifications, activités, hub et sous-pages ont toujours la même largeur (les cases du hub s'y adaptent, voir « cote »). Réglée dans theme.json.
     readonly property real largeurIlot: @@largeur_ilot@@
-    readonly property real largeurRepliee: largeurIlot
-    readonly property real largeurDepliee: largeurIlot
     readonly property int dureeActivite: @@duree_activite@@    // ms d'affichage après le dernier changement
     readonly property int dureeBatterie: @@duree_batterie@@    // ms pour branché / débranché
     readonly property int dureeFaible: @@duree_faible@@      // ms pour batterie faible
@@ -68,9 +66,6 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-
-    // Largeur de l'îlot replié : élargi pendant une activité.
-    readonly property real largeurCible: largeurIlot
 
     // --- Activités (volume, luminosité) --------------------------------------------
     property string activite: ""          // "", "volume", "luminosite" ou "batterie"
@@ -228,7 +223,6 @@ PlasmoidItem {
     readonly property int iconeTuile: Math.round(cote * 0.36)      // icônes seules d'une tuile (écrans, réglages)
     readonly property int iconeLigne: Math.round(largeurIlot * 0.052) // volume et luminosité de la page principale
     readonly property real ecart: @@ecart_hub@@
-    readonly property real largeurHub: largeurIlot
     readonly property real hauteurHub: hub.implicitHeight + 2 * margeDepliee
     // Sous-pages du hub : "wifi", "bluetooth", "audio".
     readonly property bool sousPage: page === "wifi" || page === "bluetooth" || page === "audio"
@@ -239,7 +233,6 @@ PlasmoidItem {
         page = nom;
     }
     readonly property real hauteurSousPage: sousPageContenu.implicitHeight + 2 * margeDepliee
-    readonly property real largeurOuverte: largeurIlot
     readonly property real hauteurOuverte: page === "reglages" ? hauteurHub : sousPage ? hauteurSousPage
                                          : page === "musique" ? panneauGauche.implicitHeight + 2 * margeDepliee
                                          : page === "controle" ? panneauDroit.implicitHeight + 2 * margeDepliee : hauteurDepliee
@@ -331,6 +324,14 @@ PlasmoidItem {
     }
     property bool pleinEcran: false
 
+    // --- Écran de déconnexion de KDE ouvert (son service D-Bus existe) : îlot rangé, comme en plein écran.
+    BusSession.DBusServiceWatcher {
+        id: ecranDeconnexion
+        busType: BusSession.BusType.Session
+        watchedService: "org.kde.LogoutPrompt"
+    }
+    readonly property bool deconnexion: ecranDeconnexion.registered
+
     // --- Plusieurs écrans (réglage ilot_ecrans) ------------------------------------------------------
     // « principal » : une seule pilule. « tous » : une pilule par écran, notifications et activités sur
     // l'écran du curseur seulement. « curseur » : seule la pilule de l'écran du curseur est affichée (les autres
@@ -341,8 +342,8 @@ PlasmoidItem {
     readonly property bool ecranCourant: modeEcrans === "principal"
                                          || (ecranActif === "" ? Plasmoid.containment.screen <= 0 : ecranActif === root.Screen.name)
     // Ni notification ni activité ; rangée : pilule masquée.
-    readonly property bool silencieux: pleinEcran || !ecranCourant
-    readonly property bool rangee: pleinEcran || (modeEcrans === "curseur" && !ecranCourant)
+    readonly property bool silencieux: pleinEcran || deconnexion || !ecranCourant
+    readonly property bool rangee: pleinEcran || deconnexion || (modeEcrans === "curseur" && !ecranCourant)
     function majPleinEcran() {
         let plein = false;
         for (let i = 0; i < pleinsEcrans.count; i++) {
@@ -393,7 +394,7 @@ PlasmoidItem {
     // --- Barre longue ------------------------------------------------------------------------
     // Fenêtre agrandie : la pilule s'élargit en barre noire sur toute la largeur de l'écran, collée en haut,
     // comme la barre de menus de macOS (menu global à gauche, heure au centre, zone de notification et date à
-    // droite). Le panneau ne dessine rien et réserve seulement le haut de l'écran (toujours visible).
+    // droite). Le panneau de Plasma ne dessine rien et ne réserve aucune place (script KWin entraille_ilot_haut).
     property bool barreLongue: false
     // Forme : une goutte par bulle (Goutte.qml), ressorts décalés ; une inversion en route garde position et vitesse.
     // contenuBarre : 0 = contenu de la barre (menu global, zone de notification, date et heure) flou et
@@ -570,6 +571,7 @@ PlasmoidItem {
         if (conteneurTray && zoneNotifItem) {
             deplacer(zoneNotifItem, porteTray);
             brouiller(porteTray);
+            habillagePopups.fenetre = fenetreWidgets();
         }
         appliquerBarre();
     }
@@ -589,14 +591,10 @@ PlasmoidItem {
             f.visualParent = zoneNotifItem;
         }
     }
-    // Barre laissée en masquage automatique par l'ancien tiroir : remise toujours visible au démarrage.
     Component.onCompleted: {
         Qt.callLater(montrerIlot);
         lireFondEcran();
         tiroir.restart();
-        const script = "panels().forEach(function (p) { if (p.widgets(\"org.entraille.ilot\").length && p.hiding != \"none\") p.hiding = \"none\"; });";
-        commandes.connectSource("$(command -v qdbus-qt6 || command -v qdbus6 || echo qdbus) org.kde.plasmashell "
-                                + "/PlasmaShell org.kde.PlasmaShell.evaluateScript '" + script + "'");
     }
 
     // --- Heure, batterie ----------------------------------------------------------
@@ -653,6 +651,12 @@ PlasmoidItem {
             return null;
         };
         return chercher(zoneNotifItem, 0);
+    }
+    // Titre, boutons de fenêtre et pilules de ces popups (fenêtre donnée par onConteneurTrayChanged).
+    HabillagePopups {
+        id: habillagePopups
+        zone: root.zoneNotifItem
+        reglagesZone: root.zoneNotif ? root.zoneNotif.configuration : null
     }
     function ouvrirWidget(applet) {
         const f = fenetreWidgets();
@@ -773,13 +777,7 @@ PlasmoidItem {
         finNotif.restart();
         fermeture.stop();
         masquage.stop();
-        if (!fenetre.visible) {
-            const e = ecranDuPanneau();
-            if (e) {
-                fenetre.screen = e;
-            }
-            fenetre.visible = true;
-        }
+        montrerIlot();
     }
     function ouvrirNotification() {
         if (notifIndex && notifIndex.valid && lire(notifIndex, NotificationManager.Notifications.HasDefaultActionRole)) {
@@ -948,8 +946,7 @@ PlasmoidItem {
         }
         return null;
     }
-    // Fenêtre de l'îlot toujours affichée hors barre étendue : elle dessine la pilule elle-même, avec la place
-    // de grandir (et l'ombre) sous la barre du haut.
+    // Fenêtre de l'îlot : toujours affichée (bulles, barre étendue, panneaux), sauf rangée (plein écran, autre écran).
     function montrerIlot() {
         if (fenetre.visible || rangee) {
             return;
@@ -970,13 +967,7 @@ PlasmoidItem {
         }
         fermeture.stop();
         masquage.stop();
-        if (!fenetre.visible) {
-            const e = ecranDuPanneau();
-            if (e) {
-                fenetre.screen = e;
-            }
-            fenetre.visible = true;
-        }
+        montrerIlot();
         Qt.callLater(() => root.deplie = true);   // l'animation part de la pilule
         fermeture.restart();                      // refermé si la souris n'entre jamais
     }
@@ -1029,9 +1020,9 @@ PlasmoidItem {
             }
         }
     }
-    // Barre étendue : la place réservée par le panneau (36 px).
+    // Barre étendue : hauteur du panneau de Plasma (36 px), sous laquelle KWin pose les fenêtres agrandies.
     readonly property real hauteurBarre: root.Window.window ? root.Window.window.height : 36
-    // Bulles au repos : elles dépassent sous la place réservée, les fenêtres passent derrière.
+    // Bulles au repos : plus hautes que la barre étendue.
     readonly property real hauteurRepos: Math.max(hauteurBarre, ecartHaut + hauteurPilule + 3)
     // Haut du contenu : suit les bulles, puis se centre dans la barre étendue, moins haute.
     readonly property real hautContenu: ecartHaut + ((hauteurBarre - hauteurPilule) / 2 - ecartHaut) * Math.max(0, Math.min(1, progresBarre))
@@ -1173,7 +1164,6 @@ PlasmoidItem {
         }
     }
 
-    // Activité dans la pilule : icône, jauge, pourcentage.
     // Page de l'îlot déplié : découpée par la bulle qui la porte, qu'elle suit pendant que celle-ci grandit ou se range.
     component Panneau: Item {
         property int bulle: 1
@@ -1188,6 +1178,8 @@ PlasmoidItem {
         height: cadre.height
         clip: true
     }
+
+    // Activité dans la pilule : icône, jauge, pourcentage.
     component Activite: Item {
         Kirigami.Icon {
             id: iconeActivite
@@ -1296,6 +1288,8 @@ PlasmoidItem {
             cursorShape: Qt.PointingHandCursor
             onClicked: bouton.active()
         }
+        Accessible.role: Accessible.Button      // lecteurs d'écran : l'icône seule ne dit rien
+        Accessible.name: nom
     }
 
     // Contenu d'une tuile large : rond à icône, titre, sous-titre.
@@ -1508,7 +1502,7 @@ PlasmoidItem {
         id: zone
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumWidth: root.largeurRepliee
+        Layout.minimumWidth: root.largeurIlot
         // Barre unique : forme, pilule, contenu de la barre étendue (zone de notification, menu global,
         // date, heure) sont tous dans la fenêtre de l'îlot. Cette zone ne fait que réserver la place dans la
         // barre du panneau (en haut de l'écran).
@@ -1630,7 +1624,7 @@ PlasmoidItem {
             ventres: Qt.vector3d(goutteGauche.debord, goutteCentre.debord, goutteDroite.debord)
             ouvertures: Qt.vector3d(ouvertureGauche.valeur, ouvertureCentre.valeur, ouvertureDroite.valeur)
             elan: ouvertureGauche.vitesse + ouvertureCentre.vitesse + ouvertureDroite.vitesse
-            largeurPanneau: root.largeurOuverte
+            largeurPanneau: root.largeurIlot
             unions: Qt.vector3d(unionGauche.valeur, unionCentre.valeur, unionDroite.valeur)
             largeurCote: ressortCote.valeur
             largeurCentre: ressortCentre.valeur
@@ -1848,13 +1842,13 @@ PlasmoidItem {
 
         Ressort {
             id: recentrage
-            cible: root.separe ? fondBarre.xPanneau(root.bulle) - (fenetre.width - root.largeurOuverte) / 2 : 0
+            cible: root.separe ? fondBarre.xPanneau(root.bulle) - (fenetre.width - root.largeurIlot) / 2 : 0
             reponse: 0.81 * root.dureeRessort
             amortissement: 1
         }
         Forme {
             id: grande
-            width: root.deplie ? root.largeurOuverte : root.notifActive ? root.largeurDepliee : root.largeurCible
+            width: root.largeurIlot
             height: Math.max(root.hauteurPilule, ressortHauteur.valeur)
             // Centré, sauf panneau d'une bulle de côté. Fenêtre agrandie ou restaurée panneau ouvert : il glisse.
             x: Math.round((fenetre.width - width) / 2 + (surBarre ? recentrage.valeur : recentrage.cible))
@@ -1921,7 +1915,7 @@ PlasmoidItem {
                 RowLayout {
                     x: 18
                     y: (root.hauteurNotif - height) / 2
-                    width: root.largeurDepliee - 36
+                    width: root.largeurIlot - 36
                     spacing: 12
                     Kirigami.Icon {
                         visible: root.notifImage === ""
@@ -1972,7 +1966,7 @@ PlasmoidItem {
                     }
                     BoutonTexte {
                         visible: root.notifCode !== ""
-                        height: Style.rondPetit
+                        Layout.preferredHeight: Style.rondPetit
                         texte: root.notifCopie ? "Copié" : "Copier " + root.notifCode
                         onActive: {
                             pressePapiers.content = root.notifCode;
@@ -1985,7 +1979,7 @@ PlasmoidItem {
                         visible: root.notifImage !== ""
                         spacing: 8
                         BoutonTexte {
-                            height: Style.rondPetit
+                            Layout.preferredHeight: Style.rondPetit
                             texte: "Annoter"
                             onActive: {
                                 // Chemin entre apostrophes, apostrophes du nom échappées pour le shell.
@@ -1996,7 +1990,7 @@ PlasmoidItem {
                         }
                         BoutonTexte {
                             visible: root.avecEtagere
-                            height: Style.rondPetit
+                            Layout.preferredHeight: Style.rondPetit
                             texte: "Garder"
                             onActive: {
                                 const f = root.notifImage;
@@ -2106,7 +2100,7 @@ PlasmoidItem {
                     id: contenu
                     x: root.margeDepliee + parent.decalage + glissement0.valeur
                     y: root.margeDepliee
-                    width: root.largeurDepliee - 2 * root.margeDepliee
+                    width: root.largeurIlot - 2 * root.margeDepliee
                     spacing: Style.espaceBloc
 
                     // Heure et date.
@@ -2160,9 +2154,9 @@ PlasmoidItem {
                                     || (root.widgetUtile(model) && (model.effectiveStatus === PlasmaCore.Types.ActiveStatus
                                         || model.effectiveStatus === PlasmaCore.Types.NeedsAttentionStatus))
                                 visible: montree
-                                // Décompte des icônes affichées (rangée masquée s'il n'y en a aucune).
+                                // Décompte des icônes affichées (rangée masquée s'il n'y en a aucune). Le signal part aussi
+                                // à la création d'une icône montrée : ne pas la compter en plus dans onCompleted.
                                 onMontreeChanged: root.applisVisibles += montree ? 1 : -1
-                                Component.onCompleted: root.applisVisibles += montree ? 1 : 0
                                 Component.onDestruction: root.applisVisibles -= montree ? 1 : 0
                                 Layout.preferredWidth: 40
                                 Layout.preferredHeight: 40
@@ -2208,7 +2202,7 @@ PlasmoidItem {
                     id: panneauGauche
                     x: root.margeDepliee + parent.decalage
                     y: root.margeDepliee
-                    width: root.largeurDepliee - 2 * root.margeDepliee
+                    width: root.largeurIlot - 2 * root.margeDepliee
                     spacing: Style.espaceBloc
                     RowLayout {
                         Layout.fillWidth: true
@@ -2334,7 +2328,7 @@ PlasmoidItem {
                     id: panneauDroit
                     x: root.margeDepliee + parent.decalage + glissement0.valeur
                     y: root.margeDepliee
-                    width: root.largeurDepliee - 2 * root.margeDepliee
+                    width: root.largeurIlot - 2 * root.margeDepliee
                     spacing: Style.espaceBloc
 
                     RowLayout {
@@ -2358,8 +2352,8 @@ PlasmoidItem {
                         }
                         // Centre de contrôle (hub de réglages) : rond bleu bien visible, en haut à droite.
                         Rond {
-                            width: Style.rondMoyen
-                            height: Style.rondMoyen
+                            Layout.preferredWidth: Style.rondMoyen
+                            Layout.preferredHeight: Style.rondMoyen
                             icone: "adjustlevels-symbolic"
                             actif: true
                             onActive: root.page = "reglages"
@@ -2426,7 +2420,7 @@ PlasmoidItem {
                     id: hub
                     x: root.margeDepliee + parent.decalage + glissement1.valeur
                     y: root.margeDepliee
-                    width: root.largeurHub - 2 * root.margeDepliee
+                    width: root.largeurIlot - 2 * root.margeDepliee
                     spacing: Style.espaceBloc
 
                     // En-tête : retour, titre.
@@ -2597,7 +2591,7 @@ PlasmoidItem {
                     id: sousPageContenu
                     x: root.margeDepliee + parent.decalage + glissement2.valeur
                     y: root.margeDepliee
-                    width: root.largeurHub - 2 * root.margeDepliee
+                    width: root.largeurIlot - 2 * root.margeDepliee
                     spacing: Style.espaceBloc
 
                     RowLayout {
@@ -2618,8 +2612,8 @@ PlasmoidItem {
                         // Bascule de la page (Wi-Fi, Bluetooth).
                         Rond {
                             visible: root.page === "wifi" || root.page === "bluetooth"
-                            width: Style.rondPetit
-                            height: Style.rondPetit
+                            Layout.preferredWidth: Style.rondPetit
+                            Layout.preferredHeight: Style.rondPetit
                             icone: root.page === "wifi" ? "network-wireless-symbolic" : "network-bluetooth-symbolic"
                             actif: root.page === "wifi" ? root.wifiActif : root.bluetoothActif
                             onActive: root.page === "wifi" ? root.basculerWifi() : root.basculerBluetooth()
@@ -2691,7 +2685,6 @@ PlasmoidItem {
 
                     // Volume de chaque application en cours de lecture.
                     Loader {
-                        id: volumesApplis
                         Layout.fillWidth: true
                         visible: active && item !== null && item.nombre > 0
                         active: root.page === "audio"
@@ -2717,7 +2710,6 @@ PlasmoidItem {
 
         // --- Contenu des bulles au repos, au-dessus de l'îlot : il suit chaque bulle, panneau ouvert à côté compris ---
         Item {
-            id: contenuBulles
             y: root.hautContenu
             width: fenetre.width
             height: root.hauteurPilule
@@ -2745,7 +2737,7 @@ PlasmoidItem {
                 Component.onCompleted: root.pilule = contenuPilule      // ancre des menus
                 opacity: Math.max(0, 1 - 2 * fondBarre.progres)
                 x: Math.round((parent.width - width) / 2)
-                width: root.largeurCible
+                width: root.largeurIlot
                 height: root.hauteurPilule
                 Replie {
                     id: contenuReplie
@@ -2842,8 +2834,8 @@ PlasmoidItem {
     function masquer(item) {
         for (let i = 0; i < item.children.length; i++) {
             const enfant = item.children[i];
-            // Zone de notification (ou applet de notifications d'une ancienne version) : retirée de la mise en
-            // page ; la zone de notification est gardée pour ses icônes d'applis.
+            // Menu global et zone de notification : déplacés dans la fenêtre de l'îlot. Applet de notifications d'une
+            // ancienne version : masquée.
             if (enfant.applet && enfant.applet.plasmoid) {
                 const nom = enfant.applet.plasmoid.pluginName;
                 if (nom === "org.kde.plasma.appmenu") {
@@ -2855,7 +2847,7 @@ PlasmoidItem {
                     root.conteneurTray = enfant;
                     continue;           // déplacée dans la fenêtre de l'îlot (porteTray)
                 }
-                if ((nom === "org.kde.plasma.systemtray" || nom === "org.kde.plasma.notifications") && enfant.visible) {
+                if (nom === "org.kde.plasma.notifications" && enfant.visible) {
                     enfant.visible = false;
                     fondsMasques.push(enfant);
                     continue;
@@ -2863,8 +2855,7 @@ PlasmoidItem {
             }
             if (enfant.imagePath !== undefined && String(enfant.imagePath).indexOf("panel-background") !== -1
                     && fondsMasques.indexOf(enfant) < 0) {
-                // Plasma réanime l'opacité du fond (changement de mode de la barre par le tiroir, masquage
-                // automatique, transparence adaptative) : on la remet à 0 à chaque fois.
+                // Plasma réanime l'opacité du fond (changement de mode de la barre, transparence adaptative) : on la remet à 0 à chaque fois.
                 const fond = enfant;
                 fond.opacity = 0;
                 fond.opacityChanged.connect(() => {

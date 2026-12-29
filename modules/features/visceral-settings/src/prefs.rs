@@ -21,7 +21,7 @@ pub enum WindowStyle {
     MacCustom,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
     pub theme: ThemeId,
@@ -37,20 +37,6 @@ pub struct Prefs {
     pub window_style: WindowStyle,
     /// Matière de la fenêtre (règle 13 : opaque, transparent, verre, aquarelle, teinte, synchro).
     pub matiere: crate::matiere::MatierePrefs,
-}
-
-impl Default for Prefs {
-    fn default() -> Self {
-        Prefs {
-            theme: ThemeId::default(),
-            language: Language::default(),
-            animation: Animation::default(),
-            fonts: FontPrefs::default(),
-            system_frame: false,
-            window_style: WindowStyle::default(),
-            matiere: Default::default(),
-        }
-    }
 }
 
 fn path() -> Option<PathBuf> {

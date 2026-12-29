@@ -29,7 +29,7 @@ ColumnLayout {
         }
         BoutonTexte {
             visible: page.fichiers.length > 0
-            height: Style.rondPetit
+            Layout.preferredHeight: Style.rondPetit
             texte: "Vider"
             onActive: page.vider()
         }

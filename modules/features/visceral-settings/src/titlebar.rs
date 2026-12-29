@@ -3,17 +3,11 @@
 //! agrandir et fermer en haut à droite, bords pour redimensionner.
 //!
 //! Option « Fusionner avec le système » (Réglages › Apparence) : la fenêtre reprend le cadre du
-//! système (coins arrondis, boutons, déplacement, redimensionnement) ; la bande ne garde alors que
-//! les boutons propres à l'app (épingle), calés à droite.
+//! système (coins arrondis, boutons, déplacement, redimensionnement) ; rien n'est alors dessiné ici.
 //!
 //! Sans cadre du système, deux styles (Réglages › Apparence) : Windows (boutons rectangulaires,
 //! coins carrés) ou macOS Custom, repris de la décoration Entraille (`LinuxAddon`,
 //! `entraille-decoration`) : pastilles rondes de couleur à droite, coins arrondis de 10 px.
-//!
-//! Deux variantes, même dessin :
-//! - [`show`] : fenêtre principale ;
-//! - [`show_float`] : fenêtre de l'explorateur ou d'un onglet détaché (titre, épingle « toujours au
-//!   premier plan »).
 
 use eframe::egui::viewport::ResizeDirection;
 use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Sense, Stroke, ViewportCommand, vec2};
@@ -70,20 +64,9 @@ pub fn system_frame() -> bool {
 }
 
 /// Applique l'option « Fusionner avec le système » à la fenêtre principale (sans effet si rien
-/// ne change). Les fenêtres détachées suivent via [`sync_system_frame`].
+/// ne change).
 pub fn apply_system_frame(ctx: &egui::Context, on: bool) {
     if SYSTEM_FRAME.swap(on, Ordering::Relaxed) != on {
-        ctx.send_viewport_cmd(ViewportCommand::Decorations(on));
-    }
-}
-
-/// Fenêtre détachée (dans sa propre image) : reprend le cadre demandé quand l'option change
-/// alors qu'elle est ouverte (son cadre n'est sinon donné qu'à sa création).
-pub fn sync_system_frame(ctx: &egui::Context) {
-    let on = system_frame();
-    let id = egui::Id::unique(("wt_system_frame", ctx.viewport_id()));
-    if ctx.data(|d| d.get_temp::<bool>(id)) != Some(on) {
-        ctx.data_mut(|d| d.insert_temp(id, on));
         ctx.send_viewport_cmd(ViewportCommand::Decorations(on));
     }
 }
@@ -101,33 +84,12 @@ enum Button {
     Close,
 }
 
-/// Bouton en plus, à gauche de « Réduire ».
-enum Extra<'a> {
-    None,
-    /// Fenêtre détachée : titre affiché, épingle « toujours au premier plan ».
-    Float {
-        title: &'a str,
-        on_top: &'a mut bool,
-    },
-}
-
-/// Fenêtre principale.
-pub fn show(ctx: &egui::Context, window: Rect) {
-    show_inner(ctx, window, Extra::None);
-}
-
-/// Fenêtre volante (la fermer ramène l'explorateur ou l'onglet dans la console).
-pub fn show_float(ctx: &egui::Context, window: Rect, title: &str, on_top: &mut bool) {
-    show_inner(ctx, window, Extra::Float { title, on_top });
-}
-
 /// Bulle d'aide d'un bouton de fenêtre.
-fn tip(b: Button, maximized: bool, floating: bool) -> &'static str {
+fn tip(b: Button, maximized: bool) -> &'static str {
     match b {
         Button::Minimize => t!("Réduire", "Minimise"),
         Button::Maximize if maximized => t!("Restaurer", "Restore"),
         Button::Maximize => t!("Agrandir", "Maximise"),
-        Button::Close if floating => t!("Fermer (revient dans la console)", "Close (goes back into the console)"),
         Button::Close => t!("Fermer", "Close"),
     }
 }
@@ -135,7 +97,7 @@ fn tip(b: Button, maximized: bool, floating: bool) -> &'static str {
 /// Pastilles du style macOS Custom (décoration Entraille) : réduire orange, agrandir vert, fermer
 /// rouge, calées à droite ; grises si la fenêtre est inactive ; symboles sur les trois dès que l'une
 /// est survolée ; plus foncées à l'appui.
-fn mac_buttons(ui: &mut egui::Ui, bar: Rect, maximized: bool, floating: bool) {
+fn mac_buttons(ui: &mut egui::Ui, bar: Rect, maximized: bool) {
     let ctx = ui.ctx().clone();
     let active = ctx.input(|i| i.viewport().focused.unwrap_or(true));
     let step = MAC_DOT + MAC_GAP;
@@ -145,7 +107,7 @@ fn mac_buttons(ui: &mut egui::Ui, bar: Rect, maximized: bool, floating: bool) {
     let hit = |x: f32| Rect::from_center_size(Pos2::new(x, bar.center().y), vec2(MAC_DOT, MAC_DOT));
     let hovered = dots.iter().any(|d| ui.rect_contains_pointer(hit(d.1)));
     for (i, (b, x, color)) in dots.into_iter().enumerate() {
-        let resp = ui.interact(hit(x), egui::Id::unique(("wt_titlebar_dot", i)), Sense::click()).on_hover_text(tip(b, maximized, floating));
+        let resp = ui.interact(hit(x), egui::Id::unique(("wt_titlebar_dot", i)), Sense::click()).on_hover_text(tip(b, maximized));
         let mut fill = if active || hovered { color } else { MAC_INACTIVE };
         // Pastille survolée nettement assombrie (75 %), plus à l'appui (60 %).
         let shade = if resp.is_pointer_button_down_on() {
@@ -200,9 +162,9 @@ fn mac_buttons(ui: &mut egui::Ui, bar: Rect, maximized: bool, floating: bool) {
     }
 }
 
-fn show_inner(ctx: &egui::Context, window: Rect, mut extra: Extra) {
+/// Barre de titre de la fenêtre principale : déplacement, boutons, bords de redimensionnement.
+pub fn show(ctx: &egui::Context, window: Rect) {
     let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-    let floating = matches!(extra, Extra::Float { .. });
     let system = system_frame();
     let mac = mac_style();
     egui::Area::new(egui::Id::unique("wt_titlebar")).order(egui::Order::Foreground).fixed_pos(window.min).show(ctx, |ui| {
@@ -216,36 +178,12 @@ fn show_inner(ctx: &egui::Context, window: Rect, mut extra: Extra) {
             3.0 * BUTTON_W
         };
         let buttons = Rect::from_min_max(Pos2::new(bar.right() - own, bar.top()), bar.max);
-        let extra_w = if matches!(extra, Extra::None) { 0.0 } else { BUTTON_W };
-        let extra_rect = Rect::from_min_size(Pos2::new(buttons.left() - BUTTON_W, bar.top()), vec2(BUTTON_W, HEIGHT));
-        match &mut extra {
-            Extra::None => {}
-            Extra::Float { title, on_top } => {
-                // Cadre du système : le titre y est déjà.
-                if !system {
-                    ui.painter().text(Pos2::new(bar.left() + 14.0, bar.center().y), egui::Align2::LEFT_CENTER, *title, egui::FontId::proportional(12.5), theme::TEXT_MUTED());
-                }
-                // Épingle : garde la fenêtre au-dessus des autres (allumée quand c'est le cas).
-                let tip = if **on_top { t!("Ne plus garder au premier plan", "Stop keeping on top") } else { t!("Toujours au premier plan", "Always on top") };
-                let resp = ui.interact(extra_rect, egui::Id::unique("wt_titlebar_pin"), Sense::click()).on_hover_text(tip);
-                let p = ui.painter();
-                if **on_top {
-                    p.rect_filled(extra_rect, CornerRadius::ZERO, theme::overlay(16));
-                } else if resp.hovered() {
-                    p.rect_filled(extra_rect, CornerRadius::ZERO, theme::overlay(22));
-                }
-                pin_icon(p, extra_rect.center(), if **on_top { theme::TEXT() } else { theme::TEXT_MUTED() }, **on_top);
-                if resp.clicked() {
-                    **on_top = !**on_top;
-                }
-            }
-        }
         // Cadre du système : déplacement, boutons et bords sont les siens.
         if system {
             return;
         }
         // Déplacement : toute la bande sauf les boutons.
-        let drag = Rect::from_min_max(bar.min, Pos2::new(buttons.left() - extra_w, bar.bottom()));
+        let drag = Rect::from_min_max(bar.min, Pos2::new(buttons.left(), bar.bottom()));
         let resp = ui.interact(drag, egui::Id::unique("wt_titlebar_drag"), Sense::click_and_drag());
         if resp.double_clicked() {
             ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
@@ -253,12 +191,12 @@ fn show_inner(ctx: &egui::Context, window: Rect, mut extra: Extra) {
             ctx.send_viewport_cmd(ViewportCommand::StartDrag);
         }
         if mac {
-            mac_buttons(ui, bar, maximized, floating);
+            mac_buttons(ui, bar, maximized);
         }
         for (i, b) in [Button::Minimize, Button::Maximize, Button::Close].into_iter().enumerate().filter(|_| !mac) {
             let r = Rect::from_min_size(Pos2::new(buttons.left() + i as f32 * BUTTON_W, bar.top()), vec2(BUTTON_W, HEIGHT));
             let resp = ui.interact(r, egui::Id::unique(("wt_titlebar_btn", i)), Sense::click());
-            let resp = resp.on_hover_text(tip(b, maximized, floating));
+            let resp = resp.on_hover_text(tip(b, maximized));
             let p = ui.painter();
             let mut ink = theme::TEXT_MUTED();
             if resp.hovered() {
@@ -323,17 +261,4 @@ fn show_inner(ctx: &egui::Context, window: Rect, mut extra: Extra) {
             }
         }
     });
-}
-
-/// Punaise dessinée : tête, aiguille ; pleine quand l'option est active.
-fn pin_icon(p: &egui::Painter, c: Pos2, color: Color32, on: bool) {
-    let s = Stroke::new(1.2, color);
-    let head = Rect::from_center_size(c + vec2(0.0, -3.0), vec2(8.0, 6.0));
-    if on {
-        p.rect_filled(head, CornerRadius::same(1), color);
-    } else {
-        p.rect_stroke(head, CornerRadius::same(1), s, egui::StrokeKind::Middle);
-    }
-    p.line_segment([c + vec2(-6.0, 0.5), c + vec2(6.0, 0.5)], s);
-    p.line_segment([c + vec2(0.0, 0.5), c + vec2(0.0, 7.0)], s);
 }

@@ -8,7 +8,7 @@
 
 [meta]
 projet = "LinuxAddon (thème Entraille)"
-mis_a_jour = "2026-12-21"
+mis_a_jour = "2026-12-29"
 
 [meta.seuils]
 couleur_canal = 6
@@ -25,7 +25,7 @@ nom = "ILOT_BG"
 type = "couleur"
 valeur = "#000000"
 declaree = "G/entraille-ilot/.../ui/Style.qml:fond"
-usages = ["Style.qml:9 (fond, noir)", "G/entraille-variables/qml/Matiere.qml (teinte de la matière commune : dock, Spotlight)"]
+usages = ["Style.qml:9 (fond, noir)", "G/entraille-variables/qml/Matiere.qml (teinte de la matière commune : dock, Spotlight, déconnexion)"]
 parametre = "theme.fond_ilot"
 note = "noir pur ; commentaire de Style.qml : à changer avec le dock. INCOHERENT avec le noir du reste du thème (voir candidat SURFACE_*)."
 
@@ -34,7 +34,7 @@ nom = "MATIERE"
 type = "choix"
 valeur = "opaque | transparent | verre | verre_degrade | aquarelle (+ opacité 0,6, verre dégradé 0,75 en haut / 0,25 en bas, intensité du flou 3, saturation 0,3)"
 declaree = "G/entraille-variables/theme.json:matiere"
-usages = ["G/entraille-variables/qml/Matiere.qml (dock, Spotlight)", "Style.qml (îlot : forme dessinée par barre.frag, Verre.qml)", "G/entraille-plasma/Entraille/plasmarc + generer.py (popups en verre)", "G/entraille-verre/install.sh (kwinrc [Effect-blur] BlurStrength = matiere_flou)"]
+usages = ["G/entraille-variables/qml/Matiere.qml (dock, Spotlight, déconnexion)", "G/entraille-deconnexion (flou × 2 : Logout.qml accentFlou, flou-fond.sh)", "Style.qml (îlot : forme dessinée par barre.frag, Verre.qml)", "G/entraille-plasma/Entraille/plasmarc + generer.py (popups en verre)", "G/entraille-verre/install.sh (kwinrc [Effect-blur] BlurStrength = matiere_flou)"]
 parametre = "theme.matiere, theme.matiere_opacite, theme.matiere_opacite_haut, theme.matiere_opacite_bas, theme.matiere_flou, theme.matiere_saturation"
 note = "une seule matière pour toutes les interfaces (2026-12-21) ; remplace fond_aquarelle / fond_voile_alpha / fond_flou / fond_saturation (îlot) et flou_popups (Plasma)"
 
