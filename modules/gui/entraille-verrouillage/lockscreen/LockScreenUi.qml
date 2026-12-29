@@ -3,7 +3,7 @@
     Plasma). Le reste du dossier (LockScreen.qml, PasswordSync, LockOsd, MediaControls, réglages)
     reste celui de KDE. Couleurs : theme.json (module entraille-variables).
 
-    Au repos : fond d'écran net, date, heure, Wi-Fi et batterie. Au moindre geste : fond flouté et assombri, avatar,
+    Au repos : fond d'écran net, date, heure, Wi-Fi et batterie. Au moindre geste : fond dans le verre du thème, avatar,
     nom et champ de mot de passe en pilule ; en bas au centre, boutons rouge (éteindre) et orange
     (changer d'utilisateur) dans la DA des boutons de fenêtre.
 */
@@ -37,10 +37,12 @@ Item {
     readonly property bool degrade: matiere === "verre_degrade"
     readonly property color teinte: "@@fond_ilot@@"
     readonly property real alphaTeinte: matiere === "opaque" ? 1 : @@matiere_opacite@@
-    readonly property bool flouMatiere: matiere === "verre" || degrade || matiere === "aquarelle"
-    readonly property int rayonFlou: flouMatiere ? @@matiere_flou@@ * 8 : 64
-    readonly property real saturationFond: matiere === "aquarelle" ? @@matiere_saturation@@ : -0.15
+    readonly property int rayonFlou: enVerre ? Math.min(64, @@matiere_flou@@ * 8 * 2) : 64
+    readonly property real saturationFond: enVerre ? @@matiere_saturation@@ : -0.15
     readonly property int fondu: 320
+    // Fond quand le champ est affiché : verre de l'écran de déconnexion (Matiere.qml, Logout.qml), sauf en matière opaque :
+    // flou du thème × 2 (64 px au plus), saturation, teinte et voile. Opaque : flou et assombrissement.
+    readonly property bool enVerre: matiere !== "opaque"
 
     function message(msg) {
         if (!msg) {
@@ -246,12 +248,28 @@ Item {
             blurEnabled: true
             blurMax: ui.rayonFlou
             blur: lockScreenRoot.f
-            brightness: -0.08 - 0.12 * lockScreenRoot.f
+            brightness: ui.enVerre ? -0.08 * (1 - lockScreenRoot.f) : -0.08 - 0.12 * lockScreenRoot.f
             saturation: ui.saturationFond * lockScreenRoot.f
+        }
+        // Teinte du verre, puis voile léger.
+        Rectangle {
+            anchors.fill: parent
+            visible: ui.enVerre
+            opacity: lockScreenRoot.f
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.alpha(ui.teinte, ui.degrade ? @@matiere_opacite_haut@@ : ui.alphaTeinte) }
+                GradientStop { position: 1; color: Qt.alpha(ui.teinte, ui.degrade ? @@matiere_opacite_bas@@ : ui.alphaTeinte) }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: ui.enVerre
+            color: Qt.rgba(0, 0, 0, @@voile_spotlight@@ * lockScreenRoot.f)
         }
         // Voile en dégradé : lisibilité de l'heure en haut et du champ en bas.
         Rectangle {
             anchors.fill: parent
+            opacity: ui.enVerre ? 1 - lockScreenRoot.f : 1
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.28) }
                 GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.05) }

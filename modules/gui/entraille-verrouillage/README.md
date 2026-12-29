@@ -7,7 +7,7 @@ façon macOS :
   la pilule de l'îlot, à la même hauteur visible (16 px, `hauteurStatut`) et centrés sur la même ligne
   (icône de la connexion, pile dessinée sans pourcentage : verte en charge, rouge à 20 % ou moins ;
   masquée sans batterie) ;
-- au moindre geste : fond flouté et assombri ; aux deux tiers de la hauteur : avatar (96 px), nom, champ de
+- au moindre geste : fond dans le verre du thème ; aux deux tiers de la hauteur : avatar (96 px), nom, champ de
   mot de passe en pilule translucide (290 px, flèche ronde pour valider), message d'échec en rouge du
   thème avec secousse ; contrôles média si activés dans KDE ;
 - en bas au centre (64 px du bord), deux disques de 34 px sans texte, translucides et légèrement
@@ -23,9 +23,9 @@ façon macOS :
 
 ## Matière commune
 Le champ de mot de passe prend la teinte de la matière du thème (section `matiere` de `theme.json`, comme
-la pilule, le dock et Spotlight) : pleine en opaque, à `matiere_opacite` sinon, en dégradé avec le verre dégradé. En verre et aquarelle, le fond
-d'écran affiché au moindre geste est flouté au rayon `matiere_flou` × 8 (64 px sinon) et, en aquarelle,
-saturé de `matiere_saturation`. Pas de flou de KWin : il montrerait le bureau derrière l'écran verrouillé.
+la pilule, le dock et Spotlight) : pleine en opaque, à `matiere_opacite` sinon, en dégradé avec le verre dégradé. Sauf en matière opaque
+(fond flouté à 64 px et assombri), le fond d'écran affiché au moindre geste prend le verre de l'écran de déconnexion :
+flou `matiere_flou` × 8 × 2 (64 px au plus), saturation `matiere_saturation`, teinte et voile `voile_spotlight`. Pas de flou de KWin : il montrerait le bureau derrière l'écran verrouillé.
 Valeurs lues à l'installation : relancer `install.sh` après un changement de matière (Visceral Settings le fait).
 
 ## Fonctionnement

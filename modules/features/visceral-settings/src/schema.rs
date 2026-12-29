@@ -685,7 +685,7 @@ const SPOTLIGHT: &[Section] = &[
                 "Noir translucide (aussi l'écran de déconnexion)",
                 ratio(0.0, 0.6),
                 Plasma,
-                &["entraille-lanceur", "entraille-presse-papiers", "entraille-deconnexion"],
+                &["entraille-lanceur", "entraille-presse-papiers", "entraille-deconnexion", "entraille-verrouillage"],
             ),
             p("trait_spotlight", "Séparateurs", "Blanc translucide (le contour suit « Contour blanc »)", ratio(0.0, 0.3), Plasma, PALETTES),
             p("selection_spotlight", "Sélection", "Blanc translucide", ratio(0.0, 0.3), Plasma, PALETTES_ALT_TAB),
@@ -866,7 +866,8 @@ mod tests {
         }
         for e in std::fs::read_dir(&gui).unwrap().flatten() {
             let nom = e.file_name().to_string_lossy().to_string();
-            if nom == "entraille-variables" || !e.path().is_dir() {
+            // entraille-demarrage refait l'image de démarrage du noyau : relancé à la main, jamais par un réglage.
+            if ["entraille-variables", "entraille-demarrage"].contains(&nom.as_str()) || !e.path().is_dir() {
                 continue;
             }
             let mut t = String::new();

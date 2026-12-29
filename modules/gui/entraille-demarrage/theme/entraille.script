@@ -1,0 +1,70 @@
+// Démarrage et extinction Entraille : écran noir, rien d'autre. Si le système demande un mot de passe ou une
+// réponse : la pilule de l'écran de verrouillage, aux deux tiers de la hauteur. Messages du système en bas.
+// Échap : détails texte de Plymouth.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+// Tailles de l'écran de verrouillage, pour un écran de 1280 px de haut.
+echelle = Window.GetHeight() / 1280;
+fun image(nom, l, h) { return Image(nom).Scale(Math.Int(l * echelle), Math.Int(h * echelle)); }
+fun centrer(s, i, y) {
+    s.SetX(Window.GetX() + Math.Int((Window.GetWidth() - i.GetWidth()) / 2));
+    s.SetY(Window.GetY() + Math.Int(y - i.GetHeight() / 2));
+}
+
+champ.y = Window.GetHeight() * 2 / 3;
+champ.image = image("pilule.png", 290, 34);
+champ.sprite = Sprite(champ.image);
+champ.sprite.SetZ(1);
+champ.sprite.SetOpacity(0);
+centrer(champ.sprite, champ.image, champ.y);
+rond = image("rond.png", 10, 10);
+pas = Math.Int(12 * echelle);
+max = 20;
+for (i = 0; i < max; i++) {
+    ronds[i] = Sprite(rond);
+    ronds[i].SetY(Window.GetY() + Math.Int(champ.y - rond.GetHeight() / 2));
+    ronds[i].SetZ(2);
+    ronds[i].SetOpacity(0);
+}
+invite = Sprite();
+saisie = Sprite();
+info = Sprite();
+fun texte(s, t, y) {
+    i = Image.Text(t, @@texte@@);
+    s.SetImage(i);
+    s.SetZ(2);
+    centrer(s, i, y);
+}
+
+fun montrer(question, n) {
+    champ.sprite.SetOpacity(1);
+    texte(invite, question, champ.y - 40 * echelle);
+    if (n > max) n = max;
+    x = Window.GetX() + Math.Int((Window.GetWidth() - n * pas) / 2 + (pas - rond.GetWidth()) / 2);
+    for (i = 0; i < max; i++) {
+        ronds[i].SetX(x + i * pas);
+        if (i < n) ronds[i].SetOpacity(1); else ronds[i].SetOpacity(0);
+    }
+}
+fun mot_de_passe(question, n) {
+    texte(saisie, "", champ.y);
+    montrer(question, n);
+}
+fun reponse(question, entree) {
+    montrer(question, 0);
+    texte(saisie, entree, champ.y);
+}
+fun normal() {
+    montrer("", 0);
+    texte(saisie, "", champ.y);
+    champ.sprite.SetOpacity(0);
+}
+fun message(t) { texte(info, t, Window.GetHeight() - 60 * echelle); }
+fun fin_message(t) { message(""); }
+
+Plymouth.SetDisplayPasswordFunction(mot_de_passe);
+Plymouth.SetDisplayQuestionFunction(reponse);
+Plymouth.SetDisplayNormalFunction(normal);
+Plymouth.SetDisplayMessageFunction(message);
+Plymouth.SetHideMessageFunction(fin_message);

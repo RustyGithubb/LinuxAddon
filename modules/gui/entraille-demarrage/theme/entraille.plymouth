@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Entraille
+Description=Écran noir, champ de mot de passe en pilule (LinuxAddon)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/entraille
+ScriptFile=/usr/share/plymouth/themes/entraille/entraille.script

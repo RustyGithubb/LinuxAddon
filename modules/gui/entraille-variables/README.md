@@ -55,7 +55,7 @@ theme.py rendre <dossier>     # remplace les @@…@@ sur place
 - Sans `sudo`. Dépendance : `python3`.
 - Requis par : entraille-couleurs, entraille-fenetres, entraille-decoration, entraille-plasma,
   entraille-kvantum, entraille-gtk, entraille-firefox, entraille-animations, entraille-ilot, entraille-dock,
-  entraille-lanceur, entraille-deconnexion, entraille-chargement, entraille-konsole (ils lisent `theme.py` dans ce dossier ; sans `~/.config/entraille/theme.json`, ils
+  entraille-lanceur, entraille-deconnexion, entraille-chargement, entraille-konsole, entraille-connexion, entraille-demarrage (ils lisent `theme.py` dans ce dossier ; sans `~/.config/entraille/theme.json`, ils
   prennent les valeurs de référence).
 
 ## Fichiers touchés
