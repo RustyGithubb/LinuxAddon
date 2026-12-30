@@ -53,17 +53,32 @@ FocusScope {
         property string promptForSecret
         signal failed(int kind)
         signal succeeded()
+        signal depart()     // l'écran s'efface ; le mot de passe part ensuite (voir adapter.py)
+        property string attente
         function startAuthenticating() {}
         function respond(motDePasse) {
             if (enCours) {
                 return;
             }
             enCours = true;
+            attente = motDePasse;
+            depart();
+            envoi.start();
+        }
+        function envoyer() {
+            const motDePasse = attente;
+            attente = "";
             const sessions = PlasmaLogin.SessionModel;
             const session = sessions.index(PlasmaLogin.GreeterState.sessionIndex, 0);
             PlasmaLogin.GreeterState.handleLoginRequest(root.donnee(PlasmaLogin.UserModel.NameRole), motDePasse,
                 sessions.data(session, PlasmaLogin.SessionModel.TypeRole), sessions.data(session, PlasmaLogin.SessionModel.FileNameRole));
         }
+    }
+    // Durée de la sortie (« fondu » de LockScreenUi.qml), plus une image.
+    Timer {
+        id: envoi
+        interval: 340
+        onTriggered: authenticator.envoyer()
     }
     Connections {
         target: PlasmaLogin.Authenticator

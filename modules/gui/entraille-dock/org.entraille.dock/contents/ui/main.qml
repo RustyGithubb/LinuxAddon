@@ -27,11 +27,14 @@ PlasmoidItem {
 
     // --- Réglages ---------------------------------------------------------
     readonly property real zoom: Plasmoid.configuration.zoom   // taille max / taille au repos
-    readonly property int pad: @@pad_dock@@          // marge entre le fond et les icônes
-    readonly property int ecart: @@ecart_dock@@        // espace entre deux icônes
+    // Taille du dock (1 = 100 %) : icônes, marge, écart, arrondi et point suivent ensemble. La hauteur du panneau,
+    // dont dépend la taille des icônes, est calculée par install.sh avec la même échelle.
+    readonly property real echelle: @@taille_dock@@ / 100
+    readonly property int pad: Math.round(@@pad_dock@@ * echelle)      // marge entre le fond et les icônes
+    readonly property int ecart: Math.round(@@ecart_dock@@ * echelle)  // espace entre deux icônes
     readonly property int marge: @@marge_dock@@        // espace sous le dock
     // Valeurs entre doubles arobases (ici et plus bas) : variables du thème (module entraille-variables), écrites par install.sh.
-    readonly property int rayon: @@rayon_popup@@       // arrondi du fond
+    readonly property int rayon: Math.round(@@rayon_popup@@ * echelle)   // arrondi du fond
     readonly property int hauteurEtiquette: @@etiquette_dock@@   // place en haut pour le nom de l'appli survolée
     readonly property real tempsSuivi: @@temps_suivi_dock@@      // s : temps pour que le zoom rejoigne la souris (plus haut = plus doux)
     readonly property real tempsApparition: @@temps_apparition_dock@@ // s : montée / descente du zoom à l'entrée / sortie
@@ -571,9 +574,9 @@ PlasmoidItem {
             // Point sous les applis ouvertes (plus clair pour l'appli active).
             Rectangle {
                 visible: !tache.model.IsLauncher && !tache.model.IsStartup
-                width: 4
-                height: 4
-                radius: 2
+                width: Math.round(4 * root.echelle)
+                height: width
+                radius: width / 2
                 color: tache.model.IsActive ? "@@texte@@" : "@@texte_discret@@"
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.bottom

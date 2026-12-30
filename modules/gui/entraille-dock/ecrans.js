@@ -1,4 +1,4 @@
-// Dock sur les autres écrans (theme.json, clé dock_ecrans ; MODE et ZOOM_DOCK remplacés par install.sh) :
+// Dock sur les autres écrans (theme.json, clé dock_ecrans ; MODE, ZOOM_DOCK et HAUTEUR_DOCK remplacés par install.sh) :
 //   "principal" : dock sur l'écran 0 seulement, panneaux du bas ajoutés par ce script retirés ;
 //   "tous" : un panneau du bas avec le dock sur chaque autre écran, mêmes applis épinglées (copiées à la
 //   création) et même réglage que l'écran principal. Un panneau du bas déjà présent sans dock est laissé tel quel.
@@ -20,6 +20,8 @@ bas.forEach(function (p) {
     if (ajoute && mode == "principal") {
         bilan.push("écran " + p.screen + " : dock retiré");
         p.remove();
+    } else if (ajoute) {
+        p.height = HAUTEUR_DOCK;     // taille du dock changée depuis la création du panneau
     }
 });
 if (principal && mode != "principal") {
@@ -51,7 +53,7 @@ if (principal && mode != "principal") {
         }
         p.floating = false;
         p.hiding = "autohide";
-        p.height = Math.round(gridUnit * 7);
+        p.height = HAUTEUR_DOCK;
         bilan.push("écran " + i + " : dock ajouté");
     }
 }

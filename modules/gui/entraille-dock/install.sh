@@ -70,13 +70,19 @@ kwriteconfig6 --file kwinrc --group Plugins --key screenedgeEnabled false
 # 4. Remplacement et réglage du panneau.
 #    Zoom au survol : valeur de theme.json écrite dans la configuration du dock.
 ZOOM="$(python3 "$ICI/../entraille-variables/theme.py" valeur zoom_dock)"
-resultat="$(script "$(sed "s/ZOOM_DOCK/$ZOOM/" "$ICI/remplacer.js")")"
+#    Hauteur du panneau : 7 × gridUnit à 100 %. Seule la part des icônes suit taille_dock (en %), pas la marge
+#    basse ni la place du nom : les icônes changent ainsi exactement de ce pourcentage.
+valeur() { python3 "$ICI/../entraille-variables/theme.py" valeur "$1"; }
+TAILLE="$(valeur taille_dock)"
+FIXE="($(valeur marge_dock) + $(valeur etiquette_dock))"
+HAUTEUR="Math.round($FIXE + (gridUnit * 7 - $FIXE) * $TAILLE \/ 100)"
+resultat="$(script "$(sed -e "s/ZOOM_DOCK/$ZOOM/" -e "s/HAUTEUR_DOCK/$HAUTEUR/" "$ICI/remplacer.js")")"
 echo "$resultat"
 [[ "$resultat" == OK* ]] || exit 1
 
 # 5. Dock sur les autres écrans (dock_ecrans : principal, tous) : panneaux du bas ajoutés ou retirés.
 MODE_ECRANS="$(python3 "$ICI/../entraille-variables/theme.py" valeur dock_ecrans)"
-script "$(sed -e "s/MODE/\"$MODE_ECRANS\"/" -e "s/ZOOM_DOCK/$ZOOM/" "$ICI/ecrans.js")"
+script "$(sed -e "s/MODE/\"$MODE_ECRANS\"/" -e "s/ZOOM_DOCK/$ZOOM/" -e "s/HAUTEUR_DOCK/$HAUTEUR/" "$ICI/ecrans.js")"
 
 # Une mise à jour du widget n'est prise en compte qu'au redémarrage de plasmashell.
 echo "Si le dock n'a pas changé après une mise à jour : systemctl --user restart plasma-plasmashell"

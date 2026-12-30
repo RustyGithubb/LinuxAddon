@@ -17,8 +17,9 @@ const PAS = 16;                 // ms entre deux points de la trajectoire
 // haut transparent est réservé au zoom : le dock paraît ainsi dès les premières images. Même calcul que « base »
 // dans le widget. Valeurs entre doubles arobases : variables du thème, écrites par install.sh.
 function courseVisible(hauteur) {
-    const icone = Math.max(16, (hauteur - @@marge_dock@@ - @@pad_dock@@ - @@etiquette_dock@@) / @@zoom_dock@@);
-    return Math.min(hauteur, Math.ceil(icone + 2 * @@pad_dock@@ + @@marge_dock@@ + @@ombre_taille@@ * 0.25));
+    const pad = Math.round(@@pad_dock@@ * @@taille_dock@@ / 100);
+    const icone = Math.max(16, (hauteur - @@marge_dock@@ - pad - @@etiquette_dock@@) / @@zoom_dock@@);
+    return Math.min(hauteur, Math.ceil(icone + 2 * pad + @@marge_dock@@ + @@ombre_taille@@ * 0.25));
 }
 
 // Écart à la cible et vitesse après dt secondes : mêmes formules que Ressort.qml (avancer).

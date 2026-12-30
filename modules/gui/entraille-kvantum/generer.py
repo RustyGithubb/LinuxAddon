@@ -106,6 +106,59 @@ def cadre(nom, ox, oy, r, style):
     return o, 2 * f + C
 
 
+def ombre(nom, ox, oy, d, r, style):
+    """Ombre d'un menu ou d'une infobulle (nom-shadow-côté) : d px d'ombre autour du bord (r px) de l'élément.
+    Sans ces pièces, Kvantum prend celles de son thème par défaut, avec leur cadre gris."""
+    gv, _, ca = style
+    f, op = d + r, V["ombre_opacite"] if V["ombre"] else 0
+    x, y = [ox, ox + f, ox + f + C], [oy, oy + f, oy + f + C]
+    cotes = [["topleft", "top", "topright"], ["left", None, "right"], ["bottomleft", "bottom", "bottomright"]]
+    # Fondu en trois paliers, de l'élément vers l'extérieur.
+    def fondu(debut):
+        return "".join(f'<stop offset="{debut + (1 - debut) * t:.4f}" stop-color="#000" stop-opacity="{op * a:.4f}"/>'
+                       for t, a in ((0, .8), (.35, .4), (.7, .12), (1, 0)))
+    o = []
+    for j in range(3):
+        for i in range(3):
+            if i == 1 and j == 1:
+                continue
+            w, h = C if i == 1 else f, C if j == 1 else f
+            px, py = x[i], y[j]
+            ident = f"{nom}-shadow-{cotes[j][i]}"
+            sx, sy = i - 1, j - 1                                    # vers l'extérieur
+            cx, cy = (px + f if i == 0 else px), (py + f if j == 0 else py)   # coin côté intérieur
+            c = [f'<rect x="{px}" y="{py}" width="{w}" height="{h}" {BORNE}/>']
+            if sx and sy:
+                o.append(f'<defs><radialGradient id="g-{ident}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" '
+                         f'r="{f}">{fondu(r / f)}</radialGradient></defs>')
+                c.append(f'<path d="{quart(cx, cy, f, sx, sy)} {quart(cx, cy, r, sx, sy)}" fill-rule="evenodd" '
+                         f'fill="url(#g-{ident})"/>')
+                c.append(f'<path d="{quart(cx, cy, r, sx, sy)}" fill="{gris(gv)}"/>')
+                c.append(f'<path d="{quart(cx, cy, r, sx, sy)} {quart(cx, cy, r - 1, sx, sy)}" fill-rule="evenodd" '
+                         f'fill="rgb({BLANC})" fill-opacity="{ca}"/>')
+            else:
+                o.append(f'<defs><linearGradient id="g-{ident}" gradientUnits="userSpaceOnUse" x1="{cx}" y1="{cy}" '
+                         f'x2="{cx + sx * f}" y2="{cy + sy * f}">{fondu(r / f)}</linearGradient></defs>')
+
+                def bande(de, a, remplissage):   # de..a : distance au bord intérieur
+                    if sx:
+                        return (f'<rect x="{cx + (de if sx > 0 else -a)}" y="{py}" width="{a - de}" height="{h}" '
+                                f'{remplissage}/>')
+                    return (f'<rect x="{px}" y="{cy + (de if sy > 0 else -a)}" width="{w}" height="{a - de}" '
+                            f'{remplissage}/>')
+                c.append(bande(r, f, f'fill="url(#g-{ident})"'))
+                c.append(bande(0, r, f'fill="{gris(gv)}"'))
+                c.append(bande(r - 1, r, f'fill="rgb({BLANC})" fill-opacity="{ca}"'))
+            o.append(f'<g id="{ident}">{"".join(c)}</g>')
+    # Repères lus par Kvantum : part de l'ombre dans chaque côté.
+    hx = ox + 2 * f + C + 4
+    for k, cote in enumerate(("top", "bottom", "left", "right")):
+        o.append(f'<rect id="{nom}-shadow-hint-{cote}" x="{hx + 6 * k}" y="{oy}" width="{2 if k < 2 else d}" '
+                 f'height="{d if k < 2 else 2}" fill="#000"/>')
+        hx += d
+    return o, 2 * f + C
+
+
 def chevron(direction, cx, cy, v, t=3.0):
     pts = {"down": [(-t, -t / 2), (0, t / 2), (t, -t / 2)], "up": [(-t, t / 2), (0, -t / 2), (t, t / 2)],
            "right": [(-t / 2, -t), (t / 2, 0), (-t / 2, t)], "left": [(t / 2, -t), (-t / 2, 0), (t / 2, t)]}
@@ -170,6 +223,13 @@ def main():
             ligne_h = max(ligne_h, taille)
         x, y = 0, y + ligne_h + 6
         ligne_h = 0
+    for nom, part in (("menu", .25), ("tooltip", .17)):   # mêmes parts que *_shadow_depth dans Entraille.kvconfig
+        r, etats = CADRES[nom]
+        pieces, taille = ombre(nom, x, y, round(V["ombre_taille"] * part), r, etats["normal"])
+        corps += pieces
+        x += taille + 80
+        ligne_h = max(ligne_h, taille)
+    y += ligne_h + 6
     pieces, largeur = indicateurs(0, y)
     corps += pieces
     hauteur = y + 20

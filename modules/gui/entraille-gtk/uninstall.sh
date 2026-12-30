@@ -7,7 +7,16 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 OVERRIDES="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/overrides/global"
 QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
 [[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
+UNITES="$HOME/.config/systemd/user"
 IMPORT="@import 'entraille.css';"
+
+# 0. Service qui remet l'import : retiré d'abord.
+if [[ -f "$UNITES/entraille-gtk.path" ]]; then
+    systemctl --user disable --quiet --now entraille-gtk.path entraille-gtk.service || true
+    rm -f "$UNITES/entraille-gtk.path" "$UNITES/entraille-gtk.service"
+    systemctl --user daemon-reload
+fi
+rm -rf "$HOME/.local/share/linuxaddon/entraille-gtk"
 
 # 1. Feuilles Entraille et leur import.
 for v in 3 4; do

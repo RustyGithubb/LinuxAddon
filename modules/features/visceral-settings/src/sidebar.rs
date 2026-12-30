@@ -77,27 +77,76 @@ pub fn bottom_buttons(ctx: &egui::Context, window: Rect, open: bool) -> Option<T
     clicked
 }
 
-/// Logo de l'app, dessiné en vectoriel : équerres aux coins (comme WorkTable et NAS), pilule de
-/// l'îlot en haut et deux curseurs de réglage dessous.
+/// Logo de l'app, dessiné en vectoriel : gros intestin autour de l'intestin grêle. Mêmes tracés que `assets/logo.svg`
+/// (point de départ, puis trois points par courbe de Bézier).
+const GROS: &[(f32, f32)] = &[
+    (88.0, 190.0),
+    (70.0, 188.0),
+    (70.0, 170.0),
+    (72.0, 152.0),
+    (74.0, 134.0),
+    (70.0, 120.0),
+    (71.0, 104.0),
+    (72.0, 78.0),
+    (86.0, 68.0),
+    (108.0, 72.0),
+    (122.0, 75.0),
+    (134.0, 75.0),
+    (148.0, 72.0),
+    (172.0, 68.0),
+    (185.0, 80.0),
+    (185.0, 104.0),
+    (185.0, 122.0),
+    (181.0, 134.0),
+    (184.0, 150.0),
+    (187.0, 176.0),
+    (172.0, 188.0),
+    (152.0, 186.0),
+    (136.0, 185.0),
+    (128.0, 192.0),
+    (128.0, 210.0),
+];
+const GRELE: &[(f32, f32)] = &[
+    (106.0, 101.0),
+    (118.0, 97.0),
+    (132.0, 105.0),
+    (146.0, 100.0),
+    (162.0, 97.0),
+    (163.0, 121.0),
+    (147.0, 121.0),
+    (134.0, 121.0),
+    (124.0, 117.0),
+    (112.0, 121.0),
+    (95.0, 124.0),
+    (96.0, 143.0),
+    (112.0, 142.0),
+    (124.0, 141.0),
+    (134.0, 138.0),
+    (147.0, 141.0),
+    (162.0, 144.0),
+    (160.0, 163.0),
+    (146.0, 162.0),
+    (134.0, 161.0),
+    (122.0, 158.0),
+    (106.0, 163.0),
+];
+
 pub fn paint_logo(p: &Painter, r: Rect, color: Color32) {
-    let k = r.width() / 100.0;
-    let at = |x: f32, y: f32| r.min + vec2(x * k, y * k);
-    let w = 5.0 * k;
-    let stroke = Stroke::new(w, color);
-    for (x0, y0, dx, dy) in [(8.0, 8.0, 1.0, 1.0), (92.0, 8.0, -1.0, 1.0), (8.0, 92.0, 1.0, -1.0), (92.0, 92.0, -1.0, -1.0)] {
-        let pts = [at(x0, y0 + 14.0 * dy), at(x0, y0), at(x0 + 14.0 * dx, y0)];
-        p.line_segment([pts[0], pts[1]], stroke);
-        p.line_segment([pts[1], pts[2]], stroke);
-        for q in pts {
-            p.circle_filled(q, w / 2.0, color);
+    // La forme occupe 158 unités de haut, à partir de (49, 61), dans le dessin de 256.
+    let k = r.width() / 158.0;
+    let at = |(x, y): (f32, f32)| r.min + vec2((x - 49.0) * k, (y - 61.0) * k);
+    for (trace, epaisseur) in [(GROS, 17.0), (GRELE, 12.0)] {
+        let stroke = Stroke::new(epaisseur * k, color);
+        let mut points = vec![at(trace[0])];
+        for i in (0..trace.len() - 1).step_by(3) {
+            let courbe = [at(trace[i]), at(trace[i + 1]), at(trace[i + 2]), at(trace[i + 3])];
+            let b = egui::epaint::CubicBezierShape::from_points_stroke(courbe, false, Color32::TRANSPARENT, stroke);
+            points.extend(b.flatten(Some(0.05)).into_iter().skip(1));
         }
-    }
-    // Pilule (îlot) pleine.
-    p.rect_filled(Rect::from_min_max(at(28.0, 26.0), at(72.0, 42.0)), CornerRadius::same((8.0 * k).round() as u8), color);
-    // Curseurs : rail et bouton rond.
-    for (y, knob) in [(58.0, 40.0), (74.0, 62.0)] {
-        p.line_segment([at(26.0, y), at(74.0, y)], stroke);
-        p.circle_filled(at(knob, y), 6.5 * k, color);
+        for bout in [points[0], points[points.len() - 1]] {
+            p.circle_filled(bout, stroke.width / 2.0, color);
+        }
+        p.add(egui::Shape::line(points, stroke));
     }
 }
 

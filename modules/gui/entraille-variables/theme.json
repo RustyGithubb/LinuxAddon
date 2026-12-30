@@ -143,6 +143,7 @@
   },
   "dock": {
     "dock_ecrans": "principal",
+    "taille_dock": 100,
     "vague_dock": 1.7,
     "temps_suivi_dock": 0.12,
     "temps_apparition_dock": 0.18,

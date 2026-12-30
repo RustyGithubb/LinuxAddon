@@ -1,0 +1,12 @@
+[Unit]
+Description=Couleurs Entraille des consoles texte (LinuxAddon)
+After=systemd-vconsole-setup.service
+ConditionPathExists=/dev/tty1
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/setvtrgb -C /dev/tty1 /etc/entraille-consoles.vtrgb
+
+[Install]
+WantedBy=multi-user.target

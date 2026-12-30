@@ -29,6 +29,10 @@ const ORDER: &[&str] = &[
     "entraille-fenetres",
     "entraille-decoration",
     "entraille-konsole",
+    "entraille-editeur",
+    "entraille-configuration",
+    "entraille-discover",
+    "entraille-moniteur",
 ];
 
 /// Widgets de Plasma : pris en compte au redémarrage de plasmashell seulement.

@@ -7,6 +7,47 @@ changé, l'adaptation est à revoir.
 import sys
 from pathlib import Path
 
+# KDE coupe l'écran environ 0,2 s après avoir accepté le mot de passe : trop court pour animer la sortie. Elle se joue donc
+# avant l'envoi (authenticator.depart, Connexion.qml) : panneau et heure effacés, fond presque noir. Accepté : noir complet,
+# d'où part l'écran de chargement. Refusé : tout revient, puis le champ est secoué.
+DEPART = """    property real noir: 0
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        opacity: ui.noir
+    }
+    Connections {
+        target: authenticator
+        function onDepart() {
+            retour.stop();
+            lockScreenRoot.enabled = false;
+            lockScreenRoot.uiVisible = false;
+            partir.start();
+        }
+    }
+    ParallelAnimation {
+        id: partir
+        NumberAnimation { target: ui; property: "sortie"; to: 1; duration: ui.fondu; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: ui; property: "noir"; to: 0.65; duration: ui.fondu; easing.type: Easing.InQuad }
+    }
+    NumberAnimation { id: finirNoir; target: ui; property: "noir"; to: 1; duration: 120 }
+    function revenir() {
+        partir.stop();
+        lockScreenRoot.enabled = true;
+        lockScreenRoot.uiVisible = true;
+        retour.start();
+    }
+    SequentialAnimation {
+        id: retour
+        ParallelAnimation {
+            NumberAnimation { target: ui; property: "sortie"; to: 0; duration: ui.fondu; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: ui; property: "noir"; to: 0; duration: ui.fondu; easing.type: Easing.OutQuad }
+        }
+        ScriptAction { script: { champ.forceActiveFocus(); secousse.start(); } }
+    }
+
+"""
+
 CHANGEMENTS = [
     # Éteindre : objet de l'écran de connexion (l'autre passe par la session ouverte).
     ("import org.kde.plasma.private.sessions\n", "import org.kde.plasma.login as PlasmaLogin\n"),
@@ -20,11 +61,17 @@ CHANGEMENTS = [
     # Clavier : l'écran de connexion ne transmet les touches que par ce signal tant que le champ est caché.
     # Après l'événement en cours : la touche Entrée qui réveille l'écran ne valide rien.
     ("    function valider() {\n",
-     "    Connections {\n"
+     DEPART
+     + "    Connections {\n"
      "        target: greeterEventFilter\n"
      "        function onKeyPressed() { if (lockScreenRoot.enabled) Qt.callLater(() => lockScreenRoot.uiVisible = true); }\n"
      "    }\n\n"
      "    function valider() {\n"),
+    # Départ et retour de l'écran (voir DEPART).
+    ("            if (authenticator.hadPrompt) {\n                ui.deverrouiller();\n",
+     "            if (authenticator.hadPrompt) {\n                finirNoir.start();\n"),
+    ("            secousse.start();\n        }\n        function onSucceeded()",
+     "            ui.revenir();\n        }\n        function onSucceeded()"),
     # La session s'ouvre d'elle-même : le programme de connexion ne doit pas se fermer.
     ("        onFinished: Qt.quit()\n", ""),
     ('i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unlocking failed")',

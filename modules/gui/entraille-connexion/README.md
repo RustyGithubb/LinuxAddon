@@ -5,7 +5,8 @@
 ## Aspect
 Celui de `entraille-verrouillage` : même fichier `LockScreenUi.qml`, repris à l'installation (voir son README). Différences :
 - bouton orange « Changer d'utilisateur » : passe à l'utilisateur suivant ; masqué s'il n'y en a qu'un ;
-- à la réussite, le fond redevient net, puis la session s'ouvre (pas de fondu vers le bureau) ;
+- à la validation, le panneau et l'heure s'effacent et le fond s'assombrit (0,3 s), **puis** le mot de passe est envoyé : KDE coupe
+  l'écran environ 0,2 s après l'avoir accepté. Accepté : fondu au noir, d'où part `entraille-chargement`. Refusé : tout revient ;
 - pas de contrôles média.
 
 ## Fonctionnement

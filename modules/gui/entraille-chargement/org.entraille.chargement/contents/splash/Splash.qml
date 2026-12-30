@@ -1,5 +1,5 @@
-// Écran de chargement Entraille (ksplashqml) : écran noir d'où le fond d'écran apparaît à mesure que KDE se charge ;
-// complet à la dernière étape visible, il se confond avec le bureau qui prend sa place.
+// Écran de chargement Entraille (ksplashqml) : écran noir d'où le fond d'écran apparaît à vitesse constante ; il se confond
+// ensuite avec le bureau, dans lequel KWin le fond (effet « login »).
 import QtQuick
 import org.kde.plasma.plasma5support as P5Support
 
@@ -7,9 +7,9 @@ Rectangle {
     id: root
     color: "black"
 
-    // Étape de KDE, donnée par ksplashqml : 1 (noir) à 5 (fond complet) ; la 6e ferme l'écran.
+    // Étape de KDE, écrite par ksplashqml. Non suivie : tout le chargement dure environ une seconde, les étapes arrivent
+    // groupées et le fondu, relancé à chacune, n'avait pas le temps de finir.
     property int stage
-    readonly property real avancement: Math.max(0, Math.min(1, (stage - 1) / 4))
 
     // Fond d'écran du bureau principal (Plasma n'est pas encore là : lu dans sa configuration).
     property string fond: ""
@@ -29,8 +29,7 @@ Rectangle {
         sourceSize.width: root.width * Screen.devicePixelRatio
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        // Linéaire : les étapes arrivent par à-coups, chacune est rejointe à vitesse constante.
-        opacity: status === Image.Ready ? root.avancement : 0
+        opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: @@duree_fondu@@ * 3; easing.type: Easing.Linear } }
     }
 }

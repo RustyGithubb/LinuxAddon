@@ -30,6 +30,6 @@ if (!bas) {
     });
     bas.floating = false;
     bas.hiding = "autohide";          // masquage automatique façon macOS
-    bas.height = Math.round(gridUnit * 7);   // zoom + nom de l’appli survolée
+    bas.height = HAUTEUR_DOCK;        // zoom + nom de l’appli survolée (calcul écrit par install.sh)
     print("OK");
 }

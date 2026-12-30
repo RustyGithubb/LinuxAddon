@@ -86,7 +86,7 @@ use Apply::*;
 use Ctrl::{Color, Toggle};
 
 // Modules par famille de fichiers.
-const COULEURS_QT_GTK: &[&str] = &["entraille-couleurs", "entraille-kvantum", "entraille-gtk"];
+const COULEURS_QT_GTK: &[&str] = &["entraille-couleurs", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-gtk"];
 const FENETRES: &[&str] = &["entraille-decoration", "entraille-fenetres"];
 const BOUTONS: &[&str] = &[
     "entraille-decoration",
@@ -99,11 +99,26 @@ const BOUTONS: &[&str] = &[
     "entraille-deconnexion",
     "entraille-ilot",
     "entraille-konsole",
+    "entraille-editeur",
+    "entraille-configuration",
+    "entraille-discover",
+    "entraille-moniteur",
 ];
 const ANIMATIONS: &[&str] = &["entraille-animations"];
 // Ombre commune (section « ombre » de theme.json).
-const OMBRE: &[&str] =
-    &["entraille-decoration", "entraille-fenetres", "entraille-plasma", "entraille-kvantum", "entraille-lanceur", "entraille-dock", "entraille-ilot", "entraille-presse-papiers"];
+const OMBRE: &[&str] = &[
+    "entraille-decoration",
+    "entraille-fenetres",
+    "entraille-plasma",
+    "entraille-kvantum",
+    "entraille-configuration",
+    "entraille-discover",
+    "entraille-moniteur",
+    "entraille-lanceur",
+    "entraille-dock",
+    "entraille-ilot",
+    "entraille-presse-papiers",
+];
 const OMBRE_DECALAGE: &[&str] = &["entraille-decoration", "entraille-lanceur", "entraille-dock", "entraille-ilot", "entraille-presse-papiers"];
 
 const GENERAL: &[Section] = &[
@@ -116,7 +131,18 @@ const GENERAL: &[Section] = &[
                 "Applis, panneaux, popups",
                 Color,
                 Compile,
-                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-plasma", "entraille-decoration", "entraille-fenetres"],
+                &[
+                    "entraille-couleurs",
+                    "entraille-kvantum",
+                    "entraille-configuration",
+                    "entraille-discover",
+                    "entraille-moniteur",
+                    "entraille-gtk",
+                    "entraille-plasma",
+                    "entraille-decoration",
+                    "entraille-fenetres",
+                    "entraille-editeur",
+                ],
             ),
             p(
                 "texte",
@@ -124,16 +150,27 @@ const GENERAL: &[Section] = &[
                 "Applis, dock, verrouillage",
                 Color,
                 Reinstall,
-                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-dock", "entraille-verrouillage", "entraille-konsole"],
+                &[
+                    "entraille-couleurs",
+                    "entraille-kvantum",
+                    "entraille-configuration",
+                    "entraille-discover",
+                    "entraille-moniteur",
+                    "entraille-gtk",
+                    "entraille-dock",
+                    "entraille-verrouillage",
+                    "entraille-konsole",
+                    "entraille-editeur",
+                ],
             ),
-            p("texte_discret", "Texte secondaire", "Applis, points du dock", Color, Reinstall, &["entraille-couleurs", "entraille-dock", "entraille-konsole"]),
+            p("texte_discret", "Texte secondaire", "Applis, points du dock", Color, Reinstall, &["entraille-couleurs", "entraille-dock", "entraille-konsole", "entraille-editeur"]),
             p(
                 "selection",
                 "Sélection",
                 "Applis, Spotlight",
                 Color,
                 Reinstall,
-                &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-lanceur", "entraille-presse-papiers"],
+                &["entraille-couleurs", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-gtk", "entraille-lanceur", "entraille-presse-papiers", "entraille-editeur"],
             ),
             p(
                 "fond_ilot",
@@ -161,6 +198,10 @@ const GENERAL: &[Section] = &[
                     "entraille-deconnexion",
                     "entraille-alt-tab",
                     "entraille-konsole",
+                    "entraille-editeur",
+                    "entraille-configuration",
+                    "entraille-discover",
+                    "entraille-moniteur",
                 ],
             ),
             p("orange", "Orange (bouton réduire)", "Fenêtres, GTK, Firefox, Spotlight, verrouillage, déconnexion", Color, Compile, BOUTONS),
@@ -180,6 +221,10 @@ const GENERAL: &[Section] = &[
                     "entraille-ilot",
                     "entraille-verrouillage",
                     "entraille-konsole",
+                    "entraille-editeur",
+                    "entraille-configuration",
+                    "entraille-discover",
+                    "entraille-moniteur",
                 ],
             ),
             p("glyphe", "Symbole des boutons ronds", "Croix, tiret au survol ; texte des boutons de Spotlight", Color, Compile, BOUTONS),
@@ -189,7 +234,7 @@ const GENERAL: &[Section] = &[
                 "Popups, pilule, dock, Spotlight",
                 ratio(0.0, 0.3),
                 Reinstall,
-                &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"],
+                &["entraille-plasma", "entraille-ilot", "entraille-dock", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "bord_bouton_alpha",
@@ -197,7 +242,18 @@ const GENERAL: &[Section] = &[
                 "GTK, Firefox, dock, Spotlight, déconnexion",
                 ratio(0.0, 0.6),
                 Reinstall,
-                &["entraille-gtk", "entraille-firefox", "entraille-dock", "entraille-lanceur", "entraille-deconnexion", "entraille-ilot", "entraille-konsole"],
+                &[
+                    "entraille-gtk",
+                    "entraille-firefox",
+                    "entraille-dock",
+                    "entraille-lanceur",
+                    "entraille-deconnexion",
+                    "entraille-ilot",
+                    "entraille-konsole",
+                    "entraille-configuration",
+                    "entraille-discover",
+                    "entraille-moniteur",
+                ],
             ),
             p(
                 "rayon_popup",
@@ -205,7 +261,7 @@ const GENERAL: &[Section] = &[
                 "Plasma, GTK, Qt, fond du dock",
                 px(0.0, 20.0),
                 Reinstall,
-                &["entraille-plasma", "entraille-gtk", "entraille-kvantum", "entraille-dock"],
+                &["entraille-plasma", "entraille-gtk", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-dock"],
             ),
             p("duree_agrandir", "Agrandissement", "Fenêtres", ms(100.0, 800.0), Kwin, &["entraille-animations"]),
             p(
@@ -267,14 +323,28 @@ const GENERAL: &[Section] = &[
                 Compile,
                 &["entraille-couleurs", "entraille-gtk", "entraille-decoration", "entraille-fenetres"],
             ),
-            p("fond_vue", "Fond des contenus", "Listes, champs de saisie", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-konsole"]),
+            p(
+                "fond_vue",
+                "Fond des contenus",
+                "Listes, champs de saisie",
+                Color,
+                Reinstall,
+                &["entraille-couleurs", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-gtk", "entraille-konsole", "entraille-editeur"],
+            ),
             p("fond_dialogue", "Fond des dialogues", "Dialogues, popovers, infobulles", Color, Reinstall, COULEURS_QT_GTK),
             p("fond_complementaire", "Fond complémentaire", "Panneaux KDE", Color, Reinstall, &["entraille-couleurs"]),
-            p("fond_bouton_qt", "Fond des boutons Qt", "Repos", Color, Reinstall, &["entraille-couleurs"]),
-            p("fond_bouton_qt_alt", "Fond des boutons Qt (alterné)", "Alterné, Kvantum", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum"]),
-            p("texte_inactif_qt", "Texte inactif (Qt)", "Fenêtre inactive", Color, Reinstall, &["entraille-kvantum"]),
-            p("texte_desactive_qt", "Texte désactivé (Qt)", "Éléments grisés", Color, Reinstall, &["entraille-kvantum"]),
-            p("accent", "Accent", "Liens, focus", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-gtk", "entraille-konsole"]),
+            p("fond_bouton_qt", "Fond des boutons Qt", "Repos", Color, Reinstall, &["entraille-couleurs", "entraille-editeur", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("fond_bouton_qt_alt", "Fond des boutons Qt (alterné)", "Alterné, Kvantum", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p(
+                "texte_inactif_qt",
+                "Texte inactif (Qt)",
+                "Fenêtre inactive",
+                Color,
+                Reinstall,
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-editeur", "entraille-konsole"],
+            ),
+            p("texte_desactive_qt", "Texte désactivé (Qt)", "Éléments grisés", Color, Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-editeur"]),
+            p("accent", "Accent", "Liens, focus", Color, Reinstall, &["entraille-couleurs", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-gtk"]),
             p("negatif", "Erreur", "Messages d'erreur", Color, Reinstall, &["entraille-couleurs", "entraille-gtk"]),
             p("neutre", "Avertissement", "Messages d'avertissement", Color, Reinstall, &["entraille-couleurs", "entraille-gtk"]),
             p("positif", "Succès", "Messages de réussite", Color, Reinstall, &["entraille-couleurs", "entraille-gtk"]),
@@ -284,7 +354,14 @@ const GENERAL: &[Section] = &[
     Section {
         title: "Fenêtres",
         params: &[
-            p("rayon_fenetre", "Rayon des coins", "Décoration native et Aurorae", px(0.0, 20.0), Compile, FENETRES),
+            p(
+                "rayon_fenetre",
+                "Rayon des coins",
+                "Décoration native et Aurorae",
+                px(0.0, 20.0),
+                Compile,
+                &["entraille-decoration", "entraille-fenetres", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
+            ),
             p("hauteur_barre_titre", "Hauteur de la barre de titre", "Décoration native", px(22.0, 40.0), Compile, &["entraille-decoration"]),
             p(
                 "bouton_fenetre",
@@ -292,7 +369,7 @@ const GENERAL: &[Section] = &[
                 "Fermer, réduire, agrandir",
                 px(10.0, 20.0),
                 Compile,
-                &["entraille-decoration", "entraille-fenetres", "entraille-ilot", "entraille-konsole"],
+                &["entraille-decoration", "entraille-fenetres", "entraille-ilot", "entraille-konsole", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "ecart_boutons_fenetre",
@@ -300,7 +377,7 @@ const GENERAL: &[Section] = &[
                 "Barre de titre",
                 px(0.0, 24.0),
                 Compile,
-                &["entraille-decoration", "entraille-fenetres", "entraille-ilot", "entraille-konsole"],
+                &["entraille-decoration", "entraille-fenetres", "entraille-ilot", "entraille-konsole", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p("marge_boutons_fenetre", "Marge du bord", "Bord → premier bouton", px(0.0, 24.0), Compile, &["entraille-decoration", "entraille-fenetres", "entraille-konsole"]),
             fixe("Côté des boutons", "Décoration native : toujours à droite", "Droite", Ctrl::Choice(&["Gauche", "Droite"]), Reinstall),
@@ -320,6 +397,10 @@ const GENERAL: &[Section] = &[
                     "entraille-verrouillage",
                     "entraille-deconnexion",
                     "entraille-konsole",
+                    "entraille-editeur",
+                    "entraille-configuration",
+                    "entraille-discover",
+                    "entraille-moniteur",
                 ],
             ),
             p("bouton_desactive", "Boutons désactivés", "Gris foncé", Color, Compile, FENETRES),
@@ -337,7 +418,14 @@ const GENERAL: &[Section] = &[
     Section {
         title: "Menus et popups",
         params: &[
-            p("rayon_petit", "Rayon des petits éléments", "Infobulles, boutons, champs", px(0.0, 12.0), Reinstall, &["entraille-plasma", "entraille-gtk", "entraille-kvantum"]),
+            p(
+                "rayon_petit",
+                "Rayon des petits éléments",
+                "Infobulles, boutons, champs",
+                px(0.0, 12.0),
+                Reinstall,
+                &["entraille-plasma", "entraille-gtk", "entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
+            ),
             p("opacite_popups", "Opacité des popups", "En matière opaque", ratio(0.8, 1.0), Reinstall, &["entraille-plasma"]),
         ],
     },
@@ -350,7 +438,7 @@ const GENERAL: &[Section] = &[
                 "Niveau de gris 0–255",
                 Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
                 Reinstall,
-                &["entraille-kvantum"],
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "gris_bouton_survol_qt",
@@ -358,7 +446,7 @@ const GENERAL: &[Section] = &[
                 "Niveau de gris 0–255",
                 Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
                 Reinstall,
-                &["entraille-kvantum"],
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "gris_bouton_appui_qt",
@@ -366,7 +454,7 @@ const GENERAL: &[Section] = &[
                 "Niveau de gris 0–255",
                 Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
                 Reinstall,
-                &["entraille-kvantum"],
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "gris_bouton_coche_qt",
@@ -374,29 +462,36 @@ const GENERAL: &[Section] = &[
                 "Niveau de gris 0–255",
                 Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
                 Reinstall,
-                &["entraille-kvantum"],
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
-            p("contour_bouton_qt", "Contour des boutons", "Opacité au repos", ratio(0.0, 0.3), Reinstall, &["entraille-kvantum"]),
-            p("contour_bouton_actif_qt", "Contour des boutons (appui, coché)", "Opacité", ratio(0.0, 0.3), Reinstall, &["entraille-kvantum"]),
-            p("contour_champ_actif_qt", "Contour d'un champ actif", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum", "entraille-plasma"]),
-            p("defilement_qt", "Barre de défilement", "Largeur", px(4.0, 16.0), Reinstall, &["entraille-kvantum"]),
-            p("defilement_alpha", "Barre de défilement : opacité", "Repos", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum", "entraille-plasma"]),
-            p("defilement_survol_alpha", "Barre de défilement : survol", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum", "entraille-plasma"]),
-            p("defilement_appui_alpha", "Barre de défilement : appui", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum"]),
-            p("curseur_qt", "Curseurs (sliders) : épaisseur", "Rail", px(2.0, 12.0), Reinstall, &["entraille-kvantum", "entraille-plasma"]),
-            p("poignee_curseur_qt", "Curseurs (sliders) : poignée", "Taille", px(8.0, 24.0), Reinstall, &["entraille-kvantum", "entraille-plasma"]),
-            p("icones_petites_qt", "Petites icônes", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum"]),
-            p("icones_grandes_qt", "Grandes icônes", "Qt", px(24.0, 64.0), Reinstall, &["entraille-kvantum"]),
-            p("icones_boutons_qt", "Icônes des boutons", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum"]),
-            p("espacement_qt", "Espacement des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
-            p("marge_qt", "Marge des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum"]),
+            p("contour_bouton_qt", "Contour des boutons", "Opacité au repos", ratio(0.0, 0.3), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("contour_bouton_actif_qt", "Contour des boutons (appui, coché)", "Opacité", ratio(0.0, 0.3), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("contour_champ_actif_qt", "Contour d'un champ actif", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-plasma"]),
+            p("defilement_qt", "Barre de défilement", "Largeur", px(4.0, 16.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("defilement_alpha", "Barre de défilement : opacité", "Repos", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-plasma"]),
+            p(
+                "defilement_survol_alpha",
+                "Barre de défilement : survol",
+                "Opacité",
+                ratio(0.0, 1.0),
+                Reinstall,
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-plasma"],
+            ),
+            p("defilement_appui_alpha", "Barre de défilement : appui", "Opacité", ratio(0.0, 1.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("curseur_qt", "Curseurs (sliders) : épaisseur", "Rail", px(2.0, 12.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-plasma"]),
+            p("poignee_curseur_qt", "Curseurs (sliders) : poignée", "Taille", px(8.0, 24.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-plasma"]),
+            p("icones_petites_qt", "Petites icônes", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("icones_grandes_qt", "Grandes icônes", "Qt", px(24.0, 64.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("icones_boutons_qt", "Icônes des boutons", "Qt", px(12.0, 32.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("espacement_qt", "Espacement des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
+            p("marge_qt", "Marge des mises en page", "Qt", px(0.0, 16.0), Reinstall, &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
             p(
                 "symboles_qt",
                 "Gris des symboles",
                 "Flèches, coches",
                 Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
                 Reinstall,
-                &["entraille-kvantum", "entraille-plasma"],
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur", "entraille-plasma"],
             ),
             p(
                 "symboles_off_qt",
@@ -404,7 +499,7 @@ const GENERAL: &[Section] = &[
                 "Flèches, coches",
                 Ctrl::Slider { min: 0.0, max: 255.0, step: 1.0, unit: "", decimals: 0 },
                 Reinstall,
-                &["entraille-kvantum"],
+                &["entraille-kvantum", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
         ],
     },
@@ -436,7 +531,6 @@ const GENERAL: &[Section] = &[
         params: &[
             p("theme_curseur", "Thème de curseur", "Nom d'un thème installé", Ctrl::Text, Reinstall, &["entraille-curseur", "entraille-deconnexion"]),
             fixe("Hauteur de la barre du haut", "En unités de grille KDE", "1,6", ratio(1.0, 3.0), Reinstall),
-            fixe("Hauteur du dock", "= taille des icônes", "3,5", ratio(2.0, 6.0), Reinstall),
             fixe("Dock flottant", "Jamais masqué", "Activé", Toggle, Reinstall),
         ],
     },
@@ -484,7 +578,7 @@ const PILULE: &[Section] = &[
                 "Îlot, Spotlight, déconnexion",
                 Color,
                 Plasma,
-                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab", "entraille-deconnexion"],
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab", "entraille-deconnexion", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "texte_doux_ilot",
@@ -492,13 +586,20 @@ const PILULE: &[Section] = &[
                 "Légendes, secondaires (îlot, Spotlight)",
                 Color,
                 Plasma,
-                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"],
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p("encre_ilot", "Encre", "Icône sur fond clair", Color, Plasma, &["entraille-ilot", "entraille-alt-tab"]),
-            p("bleu_ilot", "Bleu", "Contrôles actifs (Wi-Fi, Bluetooth…)", Color, Plasma, &["entraille-ilot", "entraille-konsole", "entraille-plasma"]),
-            p("orange_ilot", "Orange", "Contrôles", Color, Plasma, ILOT),
-            p("jaune_ilot", "Jaune", "Contrôles", Color, Plasma, ILOT),
-            p("violet_ilot", "Violet", "Ne pas déranger", Color, Plasma, &["entraille-ilot", "entraille-konsole"]),
+            p(
+                "bleu_ilot",
+                "Bleu",
+                "Contrôles actifs (Wi-Fi, Bluetooth…)",
+                Color,
+                Plasma,
+                &["entraille-ilot", "entraille-konsole", "entraille-plasma", "entraille-editeur", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
+            ),
+            p("orange_ilot", "Orange", "Contrôles", Color, Plasma, &["entraille-ilot", "entraille-moniteur"]),
+            p("jaune_ilot", "Jaune", "Contrôles", Color, Plasma, &["entraille-ilot", "entraille-moniteur"]),
+            p("violet_ilot", "Violet", "Ne pas déranger", Color, Plasma, &["entraille-ilot", "entraille-konsole", "entraille-editeur", "entraille-moniteur"]),
             p("survol_alpha", "Gris de survol", "Blanc translucide", ratio(0.0, 0.5), Plasma, &["entraille-ilot", "entraille-plasma"]),
             p(
                 "tuile_alpha",
@@ -506,7 +607,7 @@ const PILULE: &[Section] = &[
                 "Blanc translucide (aussi les mots-clés de Spotlight)",
                 ratio(0.0, 0.5),
                 Plasma,
-                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-plasma"],
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-plasma", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
             p(
                 "tuile_survol_alpha",
@@ -514,9 +615,16 @@ const PILULE: &[Section] = &[
                 "Blanc translucide (aussi les mots-clés de Spotlight)",
                 ratio(0.0, 0.5),
                 Plasma,
-                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab"],
+                &["entraille-ilot", "entraille-lanceur", "entraille-presse-papiers", "entraille-alt-tab", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
             ),
-            p("controle_alpha", "Gris des contrôles", "Blanc translucide", ratio(0.0, 0.5), Plasma, &["entraille-ilot", "entraille-deconnexion", "entraille-plasma"]),
+            p(
+                "controle_alpha",
+                "Gris des contrôles",
+                "Blanc translucide",
+                ratio(0.0, 0.5),
+                Plasma,
+                &["entraille-ilot", "entraille-deconnexion", "entraille-plasma", "entraille-configuration", "entraille-discover", "entraille-moniteur"],
+            ),
             p(
                 "controle_survol_alpha",
                 "Gris des contrôles (survol)",
@@ -526,13 +634,13 @@ const PILULE: &[Section] = &[
                 &["entraille-ilot", "entraille-deconnexion", "entraille-plasma"],
             ),
             p("remplissage_alpha", "Remplissage des grands curseurs", "Volume, luminosité", alpha(), Plasma, ILOT),
-            p("police_legende", "Texte : légende", "Taille", px(8.0, 16.0), Plasma, ILOT),
+            p("police_legende", "Texte : légende", "Taille", px(8.0, 16.0), Plasma, &["entraille-ilot", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
             p("police_corps", "Texte : corps", "Taille", px(10.0, 18.0), Plasma, ILOT_DECONNEXION),
             p("police_titre", "Texte : titre", "Taille", px(12.0, 22.0), Plasma, ILOT_DECONNEXION),
             p("police_heure", "Texte : heure", "Taille, déplié", px(24.0, 56.0), Plasma, ILOT),
             p("rayon_tuile", "Rayon des tuiles", "Hub", px(0.0, 32.0), Plasma, &["entraille-ilot", "entraille-plasma"]),
-            p("rayon_ligne", "Rayon des lignes", "Listes", px(0.0, 24.0), Plasma, ILOT),
-            p("rayon_bouton", "Rayon des boutons", "Petits boutons", px(0.0, 16.0), Plasma, ILOT),
+            p("rayon_ligne", "Rayon des lignes", "Listes", px(0.0, 24.0), Plasma, &["entraille-ilot", "entraille-discover", "entraille-moniteur"]),
+            p("rayon_bouton", "Rayon des boutons", "Petits boutons", px(0.0, 16.0), Plasma, &["entraille-ilot", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
             p("rond_petit", "Bouton rond : petit", "Diamètre", px(20.0, 40.0), Plasma, ILOT),
             p("rond_moyen", "Bouton rond : moyen", "Diamètre", px(28.0, 52.0), Plasma, ILOT),
             p("rond_grand", "Bouton rond : grand", "Diamètre", px(36.0, 64.0), Plasma, ILOT_DECONNEXION),
@@ -543,7 +651,7 @@ const PILULE: &[Section] = &[
         title: "Mouvement",
         params: &[
             p("duree_ressort", "Ressort", "Dépliage, pages", ms(100.0, 1000.0), Plasma, ILOT),
-            p("duree_rapide", "Animation rapide", "Survols, petits changements", ms(50.0, 500.0), Plasma, ILOT_DECONNEXION),
+            p("duree_rapide", "Animation rapide", "Survols, petits changements", ms(50.0, 500.0), Plasma, &["entraille-ilot", "entraille-deconnexion", "entraille-configuration", "entraille-discover", "entraille-moniteur"]),
             p(
                 "duree_fondu",
                 "Fondu",
@@ -612,6 +720,17 @@ const PILULE: &[Section] = &[
 ];
 
 const DOCK_SECTIONS: &[Section] = &[
+    Section {
+        title: "Taille",
+        params: &[p(
+            "taille_dock",
+            "Taille du dock",
+            "Icônes, écarts et fond, proportions gardées",
+            Ctrl::Slider { min: 60.0, max: 150.0, step: 5.0, unit: " %", decimals: 0 },
+            Plasma,
+            DOCK,
+        )],
+    },
     Section {
         title: "Zoom",
         params: &[
@@ -770,6 +889,7 @@ const MAJEURS: &[&str] = &[
     "quotas_claude",
     "etagere_ilot",
     // Dock
+    "taille_dock",
     "dock_ecrans",
     "zoom_dock",
     "nom_dock",
@@ -866,8 +986,8 @@ mod tests {
         }
         for e in std::fs::read_dir(&gui).unwrap().flatten() {
             let nom = e.file_name().to_string_lossy().to_string();
-            // entraille-demarrage refait l'image de démarrage du noyau : relancé à la main, jamais par un réglage.
-            if ["entraille-variables", "entraille-demarrage"].contains(&nom.as_str()) || !e.path().is_dir() {
+            // Demandent toujours sudo (image de démarrage, consoles texte) : relancés à la main, jamais par un réglage.
+            if ["entraille-variables", "entraille-demarrage", "entraille-consoles"].contains(&nom.as_str()) || !e.path().is_dir() {
                 continue;
             }
             let mut t = String::new();

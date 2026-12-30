@@ -28,9 +28,10 @@ def melange(a, b, part):
 FOND, TEXTE, BLANC = V["fond_vue"], V["texte"], "#ffffff"
 # Ordre ANSI : noir, rouge, vert, jaune, bleu, magenta, cyan, blanc. Bleu et violet éclaircis pour rester lisibles sur
 # le fond sombre ; pas de cyan dans le thème : mélange du bleu et du vert.
+# Blanc : gris clair du thème, pas l'accent (réglable, il peut être coloré).
 BLEU = melange(V["bleu_ilot"], BLANC, 0.2)
 NORMALES = [V["bouton_inactif"], V["rouge"], V["vert"], V["orange"], BLEU, melange(V["violet_ilot"], BLANC, 0.3),
-            melange(melange(V["bleu_ilot"], V["vert"], 0.5), BLANC, 0.2), V["accent"]]
+            melange(melange(V["bleu_ilot"], V["vert"], 0.5), BLANC, 0.2), V["texte_inactif_qt"]]
 
 
 def palette():

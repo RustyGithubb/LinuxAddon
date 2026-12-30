@@ -1,0 +1,10 @@
+[Unit]
+Description=Entraille GTK : retouches gardées dans gtk.css
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/linuxaddon/entraille-gtk/garder-import.sh
+
+[Install]
+WantedBy=default.target

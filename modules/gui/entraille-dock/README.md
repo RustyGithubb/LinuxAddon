@@ -40,7 +40,7 @@ et ajoute le **zoom au survol façon macOS**.
 
 ## Comment le zoom déborde
 Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas est donc plus haut
-(≈ 7 × gridUnit) que le dock visible : sa partie haute est transparente et accueille les icônes agrandies.
+(≈ 7 × gridUnit à 100 %) que le dock visible : sa partie haute est transparente et accueille les icônes agrandies.
 - Le widget dessine lui-même le fond et l'ombre du dock, et **masque le fond du panneau Plasma**
   (vérifié au démarrage et quand la hauteur du panneau change).
 - Comme sur macOS, le point survolé reste exactement sous la souris : les icônes sont placées à la main et
@@ -85,7 +85,9 @@ Plasma ne laisse pas un widget dessiner hors de son panneau. Le panneau du bas e
 ## Modifier
 - Zoom : clé `zoom` (défaut 1.7) dans `contents/config/main.xml`.
 - Marges, écarts, arrondi, douceur du zoom (`tempsSuivi`, `tempsApparition`, `largeurVague`) : réglages en haut de `org.entraille.dock/contents/ui/main.qml`.
-- Hauteur du panneau : `remplacer.js`. Après modification : `./install.sh` puis, si besoin,
+- Taille du dock : `taille_dock` (Visceral Settings › Dock, 60 à 150 %, défaut 100). Icônes, écart, marge du fond, arrondi
+  et point suivent ensemble ; nom au survol, marge basse et aperçus gardent leur taille.
+- Hauteur du panneau : calculée par `install.sh` (`HAUTEUR`). Après modification : `./install.sh` puis, si besoin,
   `systemctl --user restart plasma-plasmashell`.
 
 ## Plusieurs écrans

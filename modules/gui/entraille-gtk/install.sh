@@ -9,6 +9,7 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 OVERRIDES="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/overrides/global"
 QDBUS="$(command -v qdbus-qt6 || command -v qdbus6 || command -v qdbus || true)"
 [[ -n "$QDBUS" ]] || { echo "qdbus introuvable (paquet qt6-qttools)." >&2; exit 1; }
+UNITES="$HOME/.config/systemd/user"
 IMPORT="@import 'entraille.css';"
 
 mkdir -p "$ETAT"
@@ -32,6 +33,7 @@ for v in 3 4; do
         touch "$ETAT/gtk$v.css.absent"
     fi
     if ! grep -qxF "$IMPORT" "$dossier/gtk.css" 2>/dev/null; then
+        [[ -s "$dossier/gtk.css" && -n "$(tail -c1 "$dossier/gtk.css")" ]] && echo >> "$dossier/gtk.css"
         echo "$IMPORT" >> "$dossier/gtk.css"
     fi
 done
@@ -47,5 +49,12 @@ if command -v flatpak >/dev/null; then
     fi
     flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro
 fi
+
+# 4. Service utilisateur : KDE réécrit gtk.css à l'ouverture de session et enlève l'import.
+install -D -m 755 "$ICI/garder-import.sh" "$HOME/.local/share/linuxaddon/entraille-gtk/garder-import.sh"
+install -D -m 644 -t "$UNITES" "$ICI/entraille-gtk.service" "$ICI/entraille-gtk.path"
+systemctl --user daemon-reload
+systemctl --user enable --quiet entraille-gtk.service entraille-gtk.path
+systemctl --user restart entraille-gtk.path
 
 echo "Entraille GTK installé. Relance les applis GTK ouvertes pour voir le changement."

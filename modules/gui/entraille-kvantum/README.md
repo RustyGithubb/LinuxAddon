@@ -6,6 +6,7 @@ barres de défilement, cases à cocher… Étape 4 du thème Entraille.
 ## Aspect
 - Contrôles arrondis (6 px, menus 10 px), gris neutres, contour blanc très léger.
 - Sélection et survol en gris, cases et radios cochées en gris clair avec coche sombre.
+- Menus et infobulles : ombre du thème (`ombre_taille`, `ombre_opacite`), dessinée par `generer.py`.
 - Barres de défilement fines et discrètes (apparaissent au survol).
 - Palette alignée sur `entraille-couleurs` (section `[GeneralColors]` du `.kvconfig`).
 

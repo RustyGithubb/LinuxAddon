@@ -1,10 +1,10 @@
 # entraille-chargement
 
-Écran affiché à l'ouverture de session, le temps que le bureau se charge : écran noir d'où le fond d'écran apparaît
-peu à peu, au rythme des étapes de KDE (1 : noir, 5 : complet). Rien d'autre à l'écran ; le bureau prend sa place
-sur la même image.
+Écran affiché à l'ouverture de session, le temps que le bureau se charge : écran noir (celui où finit `entraille-connexion`)
+d'où le fond d'écran apparaît à vitesse constante. Rien d'autre à l'écran ; KWin le fond ensuite dans le bureau, sur la même image.
+Les étapes de KDE ne sont pas suivies : elles arrivent groupées, en une seconde environ.
 
-Le fond est celui du bureau (`fond-ecran.sh`), relu à chaque ouverture. Durée du fondu entre deux étapes :
+Le fond est celui du bureau (`fond-ecran.sh`), relu à chaque ouverture. Durée du fondu :
 `duree_fondu` × 3 de `theme.json`, lue à l'installation. Pas de matière ici : aucune surface à dessiner.
 
 ## Installation
