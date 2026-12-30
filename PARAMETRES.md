@@ -136,7 +136,6 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 | Thème de curseur | MacTahoe-cursors | liste (thèmes installés) | `entraille-curseur/install.sh` | oui | R |
 | Taille du curseur | réglage KDE | curseur | (KDE) | non | — |
 | Hauteur de la barre du haut | 1,6 × gridUnit | curseur | `disposition.js` | non | R |
-| ★ Hauteur du dock (= taille des icônes) | 3,5 × gridUnit | curseur | `disposition.js` | non | R |
 | Dock flottant, masquage | flottant, jamais masqué | inter, liste | `disposition.js` | non | R |
 
 ---
@@ -216,6 +215,7 @@ Les valeurs « à trancher » de l'audit des variables sont des paramètres sép
 
 | Paramètre | Valeur | Contrôle | Source | TJ | Appl. |
 |---|---|---|---|---|---|
+| ★ Taille du dock (`taille_dock` : icônes, écart, marge, arrondi, point) | 100 % | curseur 60–150 | `main.qml`, `install.sh` (hauteur du panneau) | oui | R+P |
 | ★ Zoom au survol (taille max / repos) | 1,7 | curseur 1–2,5 | `config/main.xml` `zoom` | oui (écrit dans la config du dock) | à chaud |
 | ★ Dock sur plusieurs écrans (`dock_ecrans`) | principal | liste (principal, tous) | `ecrans.js` | oui | R+P |
 | ★ Étendue de la vague de zoom | 1,7 icône | curseur 0,5–3 | `largeurVague` | oui | R+P |
