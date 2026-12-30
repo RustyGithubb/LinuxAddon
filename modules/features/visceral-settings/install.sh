@@ -28,4 +28,8 @@ Categories=Settings;DesktopSettings;
 StartupWMClass=VisceralSettings
 DESKTOP
 update-desktop-database "$(dirname "$LANCEUR")" >/dev/null 2>&1 || true
+# Plasma garde les icônes en mémoire : sans ce signal, le dock montrerait l'ancien logo jusqu'à la prochaine session.
+gtk-update-icon-cache -q -t "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" >/dev/null 2>&1 || true
+dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 >/dev/null 2>&1 || true
+kbuildsycoca6 >/dev/null 2>&1 || true
 echo "Visceral Settings installé ($BIN)."
